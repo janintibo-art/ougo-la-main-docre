@@ -19,11 +19,12 @@ func _ready() -> void:
 func _controle() -> void: # verifie un .exe tout juste fabrique : -- controle dossier (sans fenetre, il ne fait pas de photo)
 	var ou: String = OS.get_cmdline_user_args()[-1]; Etat.fichier = "user://controle.json"; var im := func(n: int) -> void: for i in n: await get_tree().process_frame
 	await im.call(60); await _photo(ou + "/exe_titre.jpg")
-	nouvelle(); hud.lignes = []; heros.bloque = false; for id in Empreintes.TOUT: Etat.apprendre(id)
+	nouvelle(); var texte := not hud.lignes.is_empty(); hud.lignes = []; heros.bloque = false; for id in Empreintes.TOUT: Etat.apprendre(id)
 	Etat.choisi = 0; await im.call(30); heros.e.coup("peindre"); await im.call(60); var bon := heros.copies.size() == 1; var pose: bool = heros.au_sol
-	charger("grotte"); await im.call(60); charger("vallee", Vector3(1.5, 0, 21)); heros.bloque = false; lacet = 0.3; tangage = -0.45; await im.call(90); await _photo(ou + "/exe_village.jpg")
-	var son := Sons.flux("m_vallee") != null; var v := str(ProjectSettings.get_setting("application/config/version")); var tout := bon and pose and son
-	print("CONTROLE %s version=%s vr=%s peindre=%s sol=%s son=%s images/s=%d vr_actif=%s" % ["TOUT BON" if tout else "ECHEC", v, OS.has_feature("vr"), bon, pose, son, Engine.get_frames_per_second(), get_viewport().use_xr]); get_tree().quit(0 if tout else 1)
+	charger("grotte"); await im.call(60); var grotte: bool = monde.cuit != null and monde.boss != null; charger("vallee", Vector3(1.5, 0, 21)); heros.bloque = false; lacet = 0.3; tangage = -0.45; await im.call(90); await _photo(ou + "/exe_village.jpg")
+	pose = pose and heros.au_sol and monde.cuit != null; var son := Sons.flux("m_vallee") != null
+	var vrai_vr := OS.has_feature("vr"); var openxr := bool(ProjectSettings.get_setting_with_override("xr/openxr/enabled")); var v := str(ProjectSettings.get_setting("application/config/version")); var tout := bon and pose and son and texte and grotte and openxr == vrai_vr
+	print("CONTROLE %s version=%s vr=%s openxr=%s peindre=%s sol=%s son=%s texte=%s grotte=%s images/s=%d vr_actif=%s" % ["TOUT BON" if tout else "ECHEC", v, vrai_vr, openxr, bon, pose, son, texte, grotte, Engine.get_frames_per_second(), get_viewport().use_xr]); get_tree().quit(0 if tout else 1)
 func _photo(f: String) -> void:
 	if DisplayServer.get_name() != "headless": await RenderingServer.frame_post_draw; get_viewport().get_texture().get_image().save_jpg(f, 0.9)
 func oreille() -> Vector3: return get_viewport().get_camera_3d().global_position if get_viewport().get_camera_3d() else Vector3.ZERO
@@ -74,6 +75,7 @@ func commandes() -> void:
 	else: l = ["ZQSD ou flèches : marcher     Souris : tourner la caméra", "Espace : sauter     E : agir, toucher, parler", "Clic gauche : peindre     Molette : changer d'empreinte     Tab : toutes", "Clic droit : liane     F : inverser la liane     R : tout effacer", "M : carte     Échap : pause     La manette marche aussi"]
 	var r: Array = []
 	for s in l: r.append([s, func() -> void: pass])
+	r.append(["Fait avec Godot Engine : godotengine.org/license", func() -> void: pass])
 	r.append(["Retour", _retour]); hud.ouvrir_menu("Commandes", r); hud.sel = r.size() - 1
 func _retour() -> void:
 	if joue: pause()

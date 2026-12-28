@@ -1,7 +1,7 @@
 name: Fabrication du jeu
 
 # Chaque changement du jeu est essaye puis compile. Les deux .exe se trouvent en bas de la page de la fabrication.
-# Pour publier une version : changer config/version dans jeu/project.godot et ecrire docs/notes_de_version.md.
+# Pour publier une version : changer config/version dans jeu/project.godot et ecrire docs/notes_de_version.md, avec ce numero.
 on:
   push:
     branches: [main]
@@ -117,7 +117,7 @@ jobs:
             if (-not $fini) { $p.Kill(); $p.WaitForExit() }
             Get-Content "sortie_$n.txt", "erreurs_$n.txt" | Select-Object -First 40
             $attendu = if ($n -eq 'VR') { 'vr=true' } else { 'vr=false' }
-            $bon = $fini -and $p.ExitCode -eq 0 -and (Select-String -Path "sortie_$n.txt" -Pattern "CONTROLE TOUT BON.*$attendu" -Quiet) -and -not (Select-String -Path "sortie_$n.txt", "erreurs_$n.txt" -Pattern 'SCRIPT ERROR' -Quiet)
+            $bon = $fini -and $p.ExitCode -eq 0 -and (Select-String -Path "sortie_$n.txt" -Pattern "CONTROLE TOUT BON.*$attendu" -Quiet) -and -not (Select-String -Path "sortie_$n.txt", "erreurs_$n.txt" -Pattern 'SCRIPT ERROR|SHADER ERROR' -Quiet)
             if (-not $bon) { Write-Host "::error::OUGO-$n.exe a rate son controle (fini : $fini, code : $($p.ExitCode))"; $rate = $true }
           }
           if ($rate) { exit 1 }
@@ -141,15 +141,4 @@ jobs:
       - name: Publier si le numéro de version est nouveau
         env:
           GH_TOKEN: ${{ github.token }}
-        run: |
-          V=$(sed -n 's/^config\/version="\([0-9.]*\)".*/\1/p' jeu/project.godot)
-          [ -n "$V" ] || { echo "::error::pas de version dans jeu/project.godot"; exit 1; }
-          ETAT=$(gh release list --limit 200 --json tagName,isDraft --jq ".[] | select(.tagName == \"v$V\") | .isDraft")
-          if [ "$ETAT" = false ]; then
-            echo "::notice::La version $V est deja publiee. Rien de nouveau a publier : les .exe de cette fabrication sont en bas de cette page."
-            exit 0
-          fi
-          [ "$ETAT" = true ] && gh release delete "v$V" --yes   # un envoi interrompu
-          gh release create "v$V" livraison/OUGO-PC.exe livraison/OUGO-VR.exe livraison/LICENCES.txt \
-            --target "$GITHUB_SHA" --title "OUGO, la Main d'Ocre $V" --notes-file docs/notes_de_version.md --latest
-          echo "::notice::Version $V publiee"
+        run: bash outils/publier.sh

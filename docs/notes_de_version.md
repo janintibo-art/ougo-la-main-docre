@@ -1,3 +1,5 @@
+**Version 0.1.1**, la première fabriquée et essayée par GitHub. Le contenu du jeu est le même que dans la 0.1.0.
+
 **Un jeu d'aventure et d'énigmes, pour PC Windows et PC VR.** Ougo est un petit homme préhistorique. Sa main d'ocre se souvient des choses qu'elle touche, et il les repeint où il veut pour résoudre les énigmes.
 
 **Télécharger**

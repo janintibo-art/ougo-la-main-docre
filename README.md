@@ -16,7 +16,7 @@ Jeu d'aventure et d'énigmes pour PC Windows et PC VR. Ougo est un petit homme p
 
 Chaque fichier pèse 116 Mo et se lance sans installation. Le jeu n'a pas de signature payante : si Windows affiche une fenêtre bleue, choisir « Informations complémentaires », puis « Exécuter quand même ».
 
-## Version 0.1.0
+## Contenu actuel
 
 - Une première région, la Vallée des Fougères : dix énigmes et des perles d'ambre à trouver.
 - La Grotte des Premières Mains, avec son gardien, l'Auroch Blanc.
@@ -51,7 +51,7 @@ Le mode VR a été essayé avec un casque simulé, pas encore avec un vrai casqu
 
 À chaque changement du jeu, [la fabrication](https://github.com/janintibo-art/ougo-la-main-docre/actions/workflows/fabrication.yml) résout toutes les énigmes, joue avec un casque simulé, compile les deux `.exe`, puis les lance sous Windows. Les fichiers sont en bas de la page de chaque fabrication.
 
-Pour publier une nouvelle version, changer `config/version` dans `jeu/project.godot`, écrire le texte de la page dans `docs/notes_de_version.md`, puis envoyer sur `main`. La version se publie seule si tout a réussi. On peut aussi lancer une fabrication à la main avec le bouton « Run workflow ».
+Pour publier une nouvelle version, changer `config/version` dans `jeu/project.godot`, écrire le texte de la page dans `docs/notes_de_version.md` en commençant par « Version » et ce numéro, puis envoyer sur `main`. La version se publie seule si tout a réussi. On peut aussi lancer une fabrication à la main avec le bouton « Run workflow ».
 
 ### Sur son PC
 

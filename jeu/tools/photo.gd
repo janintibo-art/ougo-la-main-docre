@@ -2,7 +2,7 @@ extends Node
 # Captures : godot res://tools/photo.tscn -- nom1 nom2 ...  (resultat dans captures/)
 var j: Jeu
 const VUES := {
-	"titre": {},
+	"titre": {}, "commandes": {},
 	"depart": {"p": Vector3(0, 0, 63.5), "l": 0.35, "t": -0.6, "r": 9.0},
 	"copie": {"p": Vector3(-0.5, 0, 59.2), "l": 0.5, "t": -0.5, "r": 8.0, "c": ["bloc"], "f": [["bloc", Vector3(-0.6, 0, 57.3)]]},
 	"village": {"p": Vector3(1.5, 0, 21), "l": 0.3, "t": -0.45, "r": 13.0, "c": ["bloc", "feu", "tambour"], "vers": 3.0},
@@ -34,7 +34,9 @@ func _ready() -> void:
 	for n in OS.get_cmdline_user_args():
 		if not VUES.has(n): continue
 		var v: Dictionary = VUES[n]
-		if n == "titre": await images(40); await photo(n); continue
+		if n == "titre" or n == "commandes":
+			if n == "commandes": j.commandes()
+			await images(40); await photo(n); continue
 		Etat.neuf()
 		for f in v.get("faits", []): Etat.faire(f)
 		for c in v.get("c", []): Etat.apprendre(c)

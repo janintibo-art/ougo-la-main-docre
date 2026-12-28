@@ -92,7 +92,7 @@ func _physics_process(dt: float) -> void:
 		"retour": onde = -1.0; if _marcher(centre, 4.0, dt) < 0.2: etat = "guette"; chrono = 2.0
 		"vient": # elle a vu une toute petite coquille
 			if not cache: _sursaut()
-			elif _marcher(ph, 2.0, dt) < 2.1: etat = "penche"; chrono = 1.0; petit = h.monture; Sons.jouer("reine_contente", global_position, 0.8)
+			elif _marcher(ph, 2.0, dt) < 2.1 or _du_centre(global_position) > 12.5: etat = "penche"; chrono = 1.0; petit = h.monture; Sons.jouer("reine_contente", global_position, 0.8)
 		"penche":
 			if not cache: _sursaut()
 			elif chrono <= 0.0: etat = "porte"; chrono = 1.6; cible = petit.global_position; petit.set_physics_process(false)
@@ -114,11 +114,11 @@ func _sursaut() -> void:
 	if is_instance_valid(petit): petit.set_physics_process(true)
 	petit = null; etat = "retour"; siege.collision_layer = 0; Sons.jouer("reine", global_position, 0.9, 1.3); m.hud.toast("Oh ! Elle sursaute et retourne au milieu.")
 func _sable(mare: MecaDesert) -> void:
-	if mare and mare.danse and degoute <= 0.0 and (coups == 1 or _plat(mare.global_position) < 2.2): etat = "enlisee"; chrono = 8.0; ombre.visible = false; Sons.jouer("sable", global_position); m.astuce("reine_sable", "Elle s'enfonce ! Mais tant que ça chante, le sable reste mou.")
+	if mare and mare.danse and degoute <= 0.0 and (_grillons(8.0).is_empty() if coups == 1 else _plat(mare.global_position) < 2.2): etat = "enlisee"; chrono = 8.0; ombre.visible = false; Sons.jouer("sable", global_position); m.astuce("reine_sable", "Elle s'enfonce ! Mais tant que ça chante, le sable reste mou.")
 func _chercher(dt: float, ph: Vector3, cache: bool) -> void: # 1 : « un petit ? »
 	var ou: Variant = _appel() if degoute <= 0.0 else null
 	if ou != null:
-		if _marcher(ou, 4.0, dt) < (0.3 if m.danse_en(ou) else 1.3):
+		if _marcher(ou, 4.0, dt) < (0.3 if m.danse_en(ou) else 1.3) or _du_centre(global_position) > 12.5:
 			for g in _grillons(SALLE): if _plat(g.global_position) < 1.8: calin[g.get_instance_id()] = true
 			etat = "calin"; chrono = 1.6; Sons.jouer("reine", global_position, 0.8, 1.1)
 		return
@@ -144,7 +144,7 @@ func _anneler(dt: float, h: Heros) -> void:
 func _pleurer(dt: float, ph: Vector3) -> void: # 3 : elle attend son tout-petit
 	if Chant.plat(centre - global_position).length() > 0.1: _marcher(centre, 3.0, dt); return
 	bruit -= dt; if bruit <= 0.0: bruit = 5.0; Sons.jouer("reine_triste", global_position, 0.8); m.eclaboussure(global_position + corps.basis.z * 1.8 + Vector3.UP, Color("#8fd8ff"), 6)
-	if cachee > 1.5 and _du_centre(ph) < SALLE: etat = "vient"; Sons.jouer("reine", global_position, 1.0, 1.2); m.hud.toast("« Hmm ? Une toute petite coquille ? » Elle dresse la tête. Ne bouge pas !")
+	if cachee > 1.5 and _du_centre(ph) < 17.0: etat = "vient"; Sons.jouer("reine", global_position, 1.0, 1.2); m.hud.toast("« Hmm ? Une toute petite coquille ? » Elle dresse la tête. Ne bouge pas !")
 	elif cachee <= 0.0 and _plat(ph) < 5.0: _face(global_position * 2.0 - ph, 2.0 * dt)
 
 func _posture(dt: float) -> void:

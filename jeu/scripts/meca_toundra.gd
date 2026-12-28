@@ -66,6 +66,7 @@ func _craquer(dt: float) -> void:
 		return
 	var lourd: bool = h.au_sol and h.monture == null and sous(h.global_position); var ou := h.global_position
 	if not lourd: for o in get_tree().get_nodes_in_group("poids"): if o.get("id") != "glacon" and not (o is Objet and is_instance_valid(o.porteur) and o.porteur) and sous(o.global_position): lourd = true; ou = o.global_position; break
+	if not lourd and h.au_sol: for o in h._dessous(): if o is ObjetDesert and sous(o.global_position): lourd = true; ou = o.global_position; break   # un os ou une coquille ne porte pas Ougo a la place de la glace
 	if lourd:
 		if k <= 0.0: Sons.jouer("craque", ou)
 		k += dt / 0.6

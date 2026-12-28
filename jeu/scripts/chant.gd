@@ -34,10 +34,14 @@ static func passe(m: Node3D, dt: float) -> void:
 			var lo: Array = o.ligne(); if not _lien(a, o, ecart_lignes(la, lo), absf(a.global_position.y - o.global_position.y)): continue
 			var q := sur_ligne(sur_ligne(plat(o.global_position), la), lo); o.source = Vector3(q.x, o.global_position.y, q.y); tenus.append(o); file.append(o)
 	for o in os: var c: bool = o in tenus; if c != o.chante: o.chante = c; o.sonner()
+	var ou: Array[Vector2] = []; for v in voix: ou.append(plat(v.global_position))
 	for x in ecoutent:
-		var ok := false; var r := VOIX; var de := Vector3.ZERO
-		for v in voix:
-			var e: float = x.loin_de(plat(v.global_position)); if e <= r and absf(v.global_position.y - x.global_position.y) <= 3.0: r = e; ok = true; de = v.global_position
+		var ok := false; var r := VOIX; var de := Vector3.ZERO; var ici := plat(x.global_position)
+		var loin: float = VOIX + (x.d.r if x.d.has("r") else (Vector2(x.d.t.x, x.d.t.y).length() / 2.0 if x.d.has("t") else 6.0)); loin *= loin   # trop loin de toute facon : on ne mesure pas
+		for k in voix.size():
+			if ou[k].distance_squared_to(ici) > loin: continue
+			var v: Node3D = voix[k]; var e: float = x.loin_de(plat(v.global_position)); if e <= r and absf(v.global_position.y - x.global_position.y) <= 3.0: r = e; ok = true; de = v.global_position
 		for o in tenus:
+			if sur_ligne(ici, o.ligne()).distance_squared_to(ici) > loin: o.liens.erase(x.get_instance_id()); continue
 			var q: Vector2 = x.pres_de(o.ligne()); var e: float = x.loin_de(q); if _lien(o, x, e, absf(o.global_position.y - x.global_position.y)) and not ok: ok = true; de = Vector3(q.x, x.global_position.y, q.y)
 		x.entendre(ok, de, dt)

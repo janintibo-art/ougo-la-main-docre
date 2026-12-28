@@ -16,9 +16,11 @@ func _physics_process(dt: float) -> void:
 		"grillon":
 			if is_instance_valid(porteur) and porteur is Objet and porteur.enfoui > 0.0: _antennes()
 			elif not mort: super(dt)
+			if not mort and global_position.y < m.eau - 0.5 and m.hauteur(global_position.x, global_position.z) < m.eau - 0.5: m.plouf(global_position, 0.6); m.heros.copies.erase(self); m.hud.toast("Un grillon, ça ne nage pas ! Il lui faut un radeau."); effacer(); return
 			if not mort: _chanter(dt)
 		"os": super(dt); _vibrer(dt)
 		"coquille":
+			corps.visible = not (habitee and m.jeu.premiere_personne)   # au casque, dans la peau d'Ougo, elle boucherait la vue
 			if hote and (not is_instance_valid(hote) or hote.mort): decouvrir()
 			if hote: t += dt; global_position = hote.global_position; corps.rotation.z = sin(t * 9.0) * 0.05 * float(hote.chante); corps.position.y = absf(sin(t * 9.0)) * 0.05 * float(hote.chante)
 			else: super(dt); if habitee: corps.rotation.z = sin(t * 2.0) * 0.02; if not _assise(): m.heros.sortir_coquille()
@@ -62,7 +64,8 @@ func decouvrir() -> void: # le grillon est parti : la coquille redevient libre
 	hote = null; corps.get_node("antennes").visible = false; corps.position = Vector3.ZERO; corps.rotation = Vector3.ZERO; add_to_group("liable"); add_to_group("interactif")
 func _assise() -> bool: # posee sur le vrai sol, une mare ou la colonne d'un sablier
 	var r := get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(global_position + Vector3.UP * 0.3, global_position + Vector3.DOWN * 0.35, 1 | 4, [get_rid()])); return not r.is_empty() and (r.collider == m.terre or r.collider.has_meta("berceau"))
-func invite() -> String: return "" if id != "coquille" or hote or habitee or (is_instance_valid(lie) and lie) or not _assise() or m.heros.global_position.y > global_position.y + 0.8 else "Se blottir dedans"
+func invite() -> String: return "" if id != "coquille" or hote or habitee or (is_instance_valid(lie) and lie) or not _assise() or m.heros.global_position.y > global_position.y + 0.8 or m.heros.barre(global_position) or not _libre() else "Se blottir dedans"
+func _libre() -> bool: return get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(m.heros.global_position + Vector3.UP * 0.6, global_position + Vector3.UP * 0.6, 1 | 16)).is_empty()   # ni porte ni mur entre Ougo et elle
 func agir(h: Heros) -> void: h.monter(self); habitee = true; remove_from_group("liable"); h.collision_layer = 0; corps.get_node("nez").visible = true; Sons.jouer("coquille", global_position); m.eclaboussure(global_position + Vector3.UP * 0.6, Color("#ffd9e8"), 8); rebond()
 func siege() -> Vector3: return global_position + Vector3.UP * 0.05
 func vider() -> void: habitee = false; corps.get_node("nez").visible = false; corps.rotation = Vector3.ZERO; if not mort: add_to_group("liable")

@@ -207,15 +207,15 @@ func maree_vite(b: bool) -> void: basse = b; _niveau(d.eau_basse if b else d.eau
 
 # ------------------------------------------------------------ le desert : ou la peinture tient, et le sable qui danse
 func _zone(z: Dictionary, p: Vector3) -> bool: var q := Vector2(p.x, p.z) - (z.p as Vector2); return q.length() < z.r if z.has("r") else absf(q.x) < z.t.x / 2.0 and absf(q.y) < z.t.y / 2.0
-func refus(id: String, p: Vector3) -> String: # pourquoi la peinture ne tient pas ici ; vide si elle tient
+func refus(id: String, p: Vector3, pose_faite := false) -> String: # pourquoi la peinture ne tient pas ici ; vide si elle tient
 	if id == "geyser" and mare_sous(p): return "Il lui faut de la roche !"
-	for z in d.get("refus", []): if p.y > z.get("bas", -99.0) and _zone(z, p) and not z.get("sauf", []).any(func(s: Dictionary) -> bool: return _zone(s, p) and s.get("id", id) == id): return z.txt
+	for z in d.get("refus", []): if p.y > z.get("bas", -99.0) and heros.global_position.y < z.get("dessous", 1e9) and not (pose_faite and z.has("dessous")) and _zone(z, p) and not z.get("sauf", []).any(func(s: Dictionary) -> bool: return _zone(s, p) and s.get("id", id) == id): return z.txt
 	return ""
 func _user(dt: float) -> void: # sur le sel, une peinture blanchit et s'efface en deux secondes
 	if not d.get("sel", false): return
 	for o in heros.copies.duplicate():
 		if not is_instance_valid(o) or o is Pont or o.mort or o.id in ["ptero", "luciole", "chouette"]: continue
-		var s: float = o.get_meta("sel", 0.0); var use := refus(o.id, o.global_position) != ""; if not use and s == 0.0: continue
+		var s: float = o.get_meta("sel", 0.0); var use := refus(o.id, o.global_position, true) != ""; if not use and s == 0.0: continue
 		s = s + dt if use else 0.0; o.set_meta("sel", s); Modele.param(o.corps, "pale", clampf(s / 2.0, 0.0, 1.0))
 		if s > 2.0: heros.copies.erase(o); Sons.jouer("sel", o.global_position); if heros.lie == o: heros.lacher()
 		if s > 2.0: o.effacer(); astuce("sel", "Le sel a mangé la peinture !")

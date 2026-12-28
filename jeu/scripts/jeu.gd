@@ -63,7 +63,7 @@ func _abri(d: Dictionary) -> void: # chez un gardien deja soigne, on reprendra d
 	var a: Array = d.get("abri", [])
 	if not a.is_empty() and Etat.fait(a[0]) and Vector2(Etat.pos.x, Etat.pos.z).distance_to(a[1]) < a[2]: Etat.region = a[3]; Etat.pos = a[4]
 func titre() -> void:
-	hud.lignes = []; hud.apres = Callable(); hud.chrono = 0.0; joue = false; get_tree().paused = false; charger("vallee", Vector3(-0.6, 0, 20.5)); heros.corps.rotation.y = 0.1; heros.bloque = true; heros.visible = true; var l := [["Nouvelle partie", recommencer if Etat.existe() else nouvelle]]
+	hud.lignes = []; hud.apres = Callable(); hud.chrono = 0.0; hud.voile = 0.0; joue = false; get_tree().paused = false; charger("vallee", Vector3(-0.6, 0, 20.5)); heros.corps.rotation.y = 0.1; heros.bloque = true; heros.visible = true; var l := [["Nouvelle partie", recommencer if Etat.existe() else nouvelle]]
 	if Etat.existe(): l.push_front(["Continuer", continuer])
 	l.append(["Commandes", commandes]); if vr == null: l.append(["Plein écran", plein])
 	l.append(["Quitter", quitter]); hud.ouvrir_menu("", l, "titre"); Input.mouse_mode = Input.MOUSE_MODE_VISIBLE

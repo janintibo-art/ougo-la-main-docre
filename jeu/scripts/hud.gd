@@ -159,11 +159,11 @@ func _titre(S: Vector2) -> void: # OUGO, trace a la main
 	txt(c + Vector2(0, 158), "La Main d'Ocre", 54, OCRE, HORIZONTAL_ALIGNMENT_CENTER, -1, 16, Color("#fff3dc"))
 func ouvrir_menu(titre: String, l: Array, genre := "menu") -> void: menu = {"titre": titre, "l": l}; sel = 0; ecran = genre
 func _menu(S: Vector2) -> void:
-	var l: Array = menu.l; var n := l.size(); var y := S.y * (0.53 if ecran == "titre" else 0.5) - (0.0 if ecran == "titre" else n * 33.0)
+	var l: Array = menu.l; var n := l.size(); var pas := minf(66.0, (S.y - 190.0) / maxi(n, 1)); var y := S.y * (0.53 if ecran == "titre" else 0.5) - (0.0 if ecran == "titre" else n * pas / 2.0)
 	if ecran == "menu": draw_rect(Rect2(Vector2.ZERO, S), Color(0.16, 0.05, 0.14, 0.45)); txt(Vector2(S.x / 2, y - 46), menu.titre, 46, Color("#fff3dc"), HORIZONTAL_ALIGNMENT_CENTER, -1, 14, ENCRE)
 	for i in n:
-		var s: String = l[i][0].call() if l[i][0] is Callable else l[i][0]; var w := maxf(330.0, police.get_string_size(s, 0, -1, 29).x + 70); var r := Rect2(S.x / 2 - w / 2, y + i * 66, w, 54); zones.append(r)
-		peau(r, JAUNE if i == sel else PEAU, 1.0); txt(Vector2(S.x / 2, y + i * 66 + 37), s, 29, ENCRE, HORIZONTAL_ALIGNMENT_CENTER)
+		var s: String = l[i][0].call() if l[i][0] is Callable else l[i][0]; var w := maxf(330.0, police.get_string_size(s, 0, -1, 29).x + 70); var r := Rect2(S.x / 2 - w / 2, y + i * pas, w, pas - 12); zones.append(r)
+		peau(r, JAUNE if i == sel else PEAU, 1.0); txt(Vector2(S.x / 2, y + i * pas + pas / 2 + 4), s, 29, ENCRE, HORIZONTAL_ALIGNMENT_CENTER)
 		if i == sel: main_dessin(Vector2(r.position.x - 34 + sin(t * 5) * 4, r.get_center().y + 4), 23, ENCRE); main_dessin(Vector2(r.position.x - 34 + sin(t * 5) * 4, r.get_center().y + 4), 17, OCRE)
 func _roue(S: Vector2) -> void:
 	draw_rect(Rect2(Vector2.ZERO, S), Color(0.16, 0.05, 0.14, 0.4)); var n := Etat.connus.size(); var col := colonnes(); var li := int(ceil(n / float(col))); var w := minf(190.0, 640.0 / maxi(li, 1)); var o := Vector2(S.x / 2 - minf(n, col) * w / 2, S.y / 2 - li * w / 2 - 50)

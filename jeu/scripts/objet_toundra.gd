@@ -99,7 +99,7 @@ func _attendre(dt: float) -> void: # Ougo monte dessus : il part
 	var h: Heros = m.heros
 	if not _a_bord(h):
 		attente = 0.0; repos = false; var v := (h.global_position - global_position).rotated(Vector3.UP, -rotation.y); var vers := Vector2(global_position.x - h.global_position.x, global_position.z - h.global_position.z).normalized()
-		if h.au_sol and h.monture == null and not h.bloque and absf(v.y) < 0.6 and absf(v.x) < 1.0 and absf(v.z) < 1.55 and h.e.dir.length() > 0.3 and h.e.dir.normalized().dot(vers) > 0.7: appui += dt   # il pousse contre le traineau : il l'enjambe
+		if h.au_sol and h.monture == null and not h.bloque and absf(v.y) < 0.6 and absf(v.x) < 1.0 and absf(v.z) < 1.55 and h.e.dir.length() > 0.3 and h.e.dir.normalized().dot(vers) > 0.7 and not h.barre(global_position): appui += dt   # il pousse contre le traineau : il l'enjambe
 		else: appui = 0.0
 		if appui > 0.2 and global_position.y + 0.42 > _fond() - 0.1: appui = 0.0; h.global_position = global_position + Vector3.UP * 0.42; h.velocity = Vector3.ZERO; repos = false
 		return

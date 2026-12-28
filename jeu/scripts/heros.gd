@@ -71,7 +71,7 @@ func _physics_process(dt: float) -> void:
 		for i in get_slide_collision_count():
 			var k := get_slide_collision(i).get_collider()
 			if k == lie and lie and not inverse and get_slide_collision(i).get_normal().y > 0.7: lacher()   # on ne tire pas la chose qui nous porte, sinon elle vole
-			if k is Objet and k.id == "grenouille" and get_slide_collision(i).get_normal().y > 0.7:
+			if k is Objet and k.id == "grenouille" and get_slide_collision(i).get_normal().y > 0.7 and not barre(k.global_position):
 				global_position.x = k.global_position.x; global_position.z = k.global_position.z; var molle: bool = k.sur_flotteur(); elancer(k.avant() * ELAN, SAUT_GRENOUILLE * (0.6 if molle else 1.0)); if molle: _mou("la grenouille s'enfonce : elle lance moins haut."); corps.rotation.y = k.rotation.y; k.rebond(); break
 			if k is Objet and k.id == "tambour" and get_slide_collision(i).get_normal().y > 0.7:
 				var mou: bool = k.sur_flotteur(); velocity.y = 8.0 if mou else 14.6; if mou: _mou("le tambour s'enfonce : le rebond est mou.")
@@ -105,7 +105,7 @@ func _sur_sable(dt: float) -> void: # mou, lent ; au bout de deux secondes il re
 	if enlise > 2.0 and not bloque: _recracher()
 func _recracher() -> void:
 	enlise = 0.0; bloque = true; lacher(); poser_ptero(); velocity = Vector3.ZERO; Sons.jouer("ptoui", global_position); m.eclaboussure(global_position, Color("#ffcf73"), 16); m.astuce("ptoui", "Ptoui ! Le sable qui danse ne porte pas Ougo longtemps.")
-	var w := create_tween(); w.tween_property(m.jeu.hud, "voile", 1.0, 0.12); w.tween_callback(func() -> void: global_position = sur + Vector3.UP * 0.1; velocity = Vector3.ZERO); w.tween_property(m.jeu.hud, "voile", 0.0, 0.2); w.tween_callback(func() -> void: bloque = not m.jeu.hud.lignes.is_empty())
+	var w := create_tween().set_pause_mode(Tween.TWEEN_PAUSE_PROCESS); w.tween_property(m.jeu.hud, "voile", 1.0, 0.12); w.tween_callback(func() -> void: global_position = sur + Vector3.UP * 0.1; velocity = Vector3.ZERO); w.tween_property(m.jeu.hud, "voile", 0.0, 0.2); w.tween_callback(func() -> void: bloque = not m.jeu.hud.lignes.is_empty())
 func _blotti(dt: float) -> void: # en boule dans la coquille : personne ne sait qu'il est la
 	velocity = Vector3.ZERO; au_sol = false; t_air = 1.0; chute = 0.0; enlise = 0.0; global_position = monture.siege()
 	if e.prendre("effacer"): tout_effacer(); return
@@ -113,13 +113,14 @@ func _blotti(dt: float) -> void: # en boule dans la coquille : personne ne sait 
 	e.coups.clear(); _anime(dt, 0.0); corps.visible = false; _cacher(); liane.visible = false
 func sortir_coquille() -> void: # la seule sortie : coup recu, effacer, saut, tout passe par ici
 	if not is_instance_valid(monture) or not monture is ObjetDesert: return
-	var c: ObjetDesert = monture; monture = null; collision_layer = 2; c.vider(); var o := c.global_position; var ou := o + Vector3.UP * 1.06; var w := get_world_3d().direct_space_state
+	var c: ObjetDesert = monture; monture = null; collision_layer = 2; c.vider(); var o := c.global_position; var ou := o + Vector3.UP * 1.06; var w := get_world_3d().direct_space_state; for x in get_tree().get_nodes_in_group("ecoutent"): if x.g == "portecotes" and not x.fini: x._ecarter(false)   # il se leve : le grillon se tait, la porte se ferme avant lui
 	for a: float in [0.0, PI / 2.0, -PI / 2.0, PI, PI / 4.0, -PI / 4.0]:
 		var q := o + devant().rotated(Vector3.UP, a) * 1.2; var y: float = m.sommet(q, o.y + 1.3, o.y - 1.2); if y < -50.0 or y < m.eau: continue
-		q.y = y + 0.04; if not w.intersect_ray(PhysicsRayQueryParameters3D.create(o + Vector3.UP * 0.6, q + Vector3.UP * 0.6, 1 | 16)).is_empty(): continue
+		q.y = y + 0.04; if not w.intersect_ray(PhysicsRayQueryParameters3D.create(o + Vector3.UP * 0.6, q + Vector3.UP * 0.6, 1 | 16)).is_empty() or not w.intersect_ray(PhysicsRayQueryParameters3D.create(o + Vector3.UP * 1.25, q + Vector3.UP * 1.25, 16)).is_empty(): continue
 		if test_move(Transform3D(global_basis, q), Vector3.UP * 0.03): continue
 		ou = q; break
 	global_position = ou; velocity = Vector3.ZERO; corps.visible = true; t_air = 1.0; Sons.jouer("coquille", ou, 0.6, 1.2)
+func barre(p: Vector3) -> bool: return m.voiles and not get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(global_position + Vector3.UP * 1.25, Vector3(p.x, global_position.y + 1.25, p.z), 16)).is_empty()   # une cote basse, a hauteur de tete : Ougo debout ne la passe pas
 func _rideau(p: Vector3) -> bool: return m.voiles and not get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(global_position + Vector3.UP * 0.65, p, 16)).is_empty()   # une barriere entre lui et ce point
 func _a_couvrir(p: Vector3) -> ObjetDesert: # le grillon nu sur lequel la coquille va se caler
 	var g: ObjetDesert = null; var r := 1.4
@@ -210,7 +211,7 @@ func _viser() -> void:
 		if id == "geyser" and y > -50.0 and _sur_empreinte(Vector3(p.x, y, p.z)): y = m.hauteur(p.x, p.z)   # il perce le sol sous ce qui est pose la
 		for z in m.d.get("sans_pose", []): if y > z[2] and Vector2(p.x, p.z).distance_to(z[0]) < z[1]: y = -99.0; poils = true   # des poils de chat : la peinture ne tient pas
 		if id == "coquille" and y > -50.0: couvre = _a_couvrir(Vector3(p.x, y, p.z)); if couvre: p = couvre.global_position; y = p.y
-		if y > -50.0 and y - global_position.y < 2.7: var non: String = m.refus(id, Vector3(p.x, y, p.z)); if non != "": refus = non; continue
+		if y > -50.0 and y - global_position.y < 2.7: var non: String = m.refus(id, Vector3(p.x, y, p.z)) if not (m.voiles and absf(y - m.hauteur(p.x, p.z)) < 0.3 and y > 2.0 and m.cuit.pente(p.x, p.z) > 2.0 and m.sommet(p, y + 0.5, y - 0.5) < -50.0) else "Ce mur est bien trop raide !"; if non != "": refus = non; continue
 		if y > -50.0 and y - global_position.y < 2.7 and (id != "geyser" or _sol_franc(Vector3(p.x, y, p.z))): pose_pos = Vector3(p.x, y, p.z); pose_ok = true; break
 	voilee = false; if pose_ok and (m.lave or m.voiles) and not get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(global_position + Vector3.UP * 0.65, pose_pos + Vector3.UP * 0.3, 16)).is_empty(): pose_ok = false; voilee = true   # la main d'Ougo ne traverse pas un voile de vapeur
 	if not pose_ok: pose_pos = global_position + but; pose_pos.y = maxf(m.hauteur(pose_pos.x, pose_pos.z), global_position.y)

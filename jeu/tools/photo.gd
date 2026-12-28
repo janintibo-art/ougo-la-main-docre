@@ -114,6 +114,8 @@ const VUES := {
 	"a_perche": {"reg": "arbre", "p": Vector3(31.2, 0, -5.2), "l": 0.35, "t": -0.12, "r": 9.5, "c": ["bloc", "graine"], "vers": 2.4, "faits": ["porte_a"], "att": 80, "perche": Vector3(33.6, 0, -8.4)},
 	"f_grimpe": {"reg": "foret", "p": Vector3(6, 0, 44), "l": 3.75, "t": -0.22, "r": 9.0, "c": ["bloc", "lianepont", "scarabee"], "vers": 0.0, "peint": "lianepont", "att": 34, "grimpe": true},
 	"f_graine": {"reg": "foret", "p": Vector3(-26, 0.6, -24.6), "l": 0.5, "t": -0.25, "r": 11.0, "c": ["bloc", "lianepont", "graine"], "vers": 3.14, "att": 110, "f": [["graine", Vector3(-26, 0, -24.6)]]},
+	"de_reine2": {"reg": "crane", "p": Vector3(2.5, 0, -34.5), "l": 0.5, "t": -0.28, "r": 8.0, "c": ["bloc", "grillon", "coquille"], "vers": 2.4, "faits": ["reine", "scorpion_1", "scorpion_2", "scorpion_3"], "att": 60},
+	"de_sec": {"reg": "desert", "p": Vector3(-51, 0, 2.6), "l": -1.0, "t": -0.25, "r": 6.5, "c": ["bloc", "grillon"], "vers": 2.2, "att": 60},
 	"de_dessus": {"reg": "desert", "p": Vector3(0, 0, -8), "haut": 120.0},
 	"de_entree": {"reg": "desert", "p": Vector3(-65, 0, 0.5), "l": -1.57, "t": -0.28, "r": 11.0, "c": ["bloc"], "vers": 1.57, "att": 60},
 	"de_village": {"reg": "desert", "p": Vector3(1.0, 0, 9.0), "l": 0.2, "t": -0.28, "r": 14.0, "c": ["bloc", "grillon"], "vers": 3.3},

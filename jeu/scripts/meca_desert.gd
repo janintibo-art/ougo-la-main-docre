@@ -138,6 +138,7 @@ func _porter_ou_noyer(o: Objet, dt: float) -> void:
 		if o.enfoui >= Objet.PROF * 0.9 and id != "" and not fini and not dehors: fini = true; Etat.faire(id); m.etats[id] = true; Sons.jouer("resolu", global_position); m.jeu.garder()
 		return
 	if not danse or not dans(o.global_position) or absf(o.global_position.y - global_position.y) > 0.35 or o.lance != Vector3.ZERO or (is_instance_valid(o.porteur) and o.porteur): return
+	if o is ObjetToundra and o.pilote: o._descendre_ici()   # le traineau cale : il ne garde pas Ougo assis sur du sable
 	if o.id in LOURDS: o.enfouir(dt * Objet.PROF, self); return
 	if o.id in ["ptero", "luciole", "chouette", "geyser", "grillon"] or (is_instance_valid(o.lie) and o.lie) or o.pousse > 0.0 or (o is ObjetDesert and o.hote != null): return
 	_pousser_loin(o, dt)
@@ -149,7 +150,7 @@ func _pousser_loin(o: Objet, dt: float) -> void: # ce qui est creux s'eloigne du
 	var q := p + dep * dt; var marge := 0.6
 	if d.has("r"): q = c + (q - c).limit_length(maxf(d.r - marge, (p - c).length()))
 	else: var l := Vector2(maxf(d.t.x / 2.0 - marge, absf(p.x - c.x)), maxf(d.t.y / 2.0 - marge, absf(p.y - c.y))); q = c + (q - c).clamp(-l, l)
-	var pas := Vector3(q.x - p.x, 0, q.y - p.y); if pas.length() < 0.0002 or o._bute(pas, [o]): return
+	var pas := Vector3(q.x - p.x, 0, q.y - p.y); if pas.length() < 0.0002 or o._bute(pas, [o]) or not get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(o.global_position + Vector3.UP * 0.5, o.global_position + Vector3.UP * 0.5 + pas.normalized() * 0.6, 1)).is_empty(): return
 	o.global_position += pas; if o is ObjetDesert and o.habitee: m.heros.porte = 0.2; if fmod(t, 1.0) < dt: Sons.jouer("barque", o.global_position, 0.7)
 
 # ------------------------------------------------------------ l'echine : une ligne d'os a demi enfouis
@@ -207,7 +208,7 @@ func _cotes() -> void:
 		"cascade":
 			corps = Modele.creer("cascadesable", 0.0, 0.03); add_child(corps); vue = MeshInstance3D.new(); var y := BoxMesh.new(); y.size = Vector3(6.4, 7.6, 0.35); vue.mesh = y; vue.material_override = _sable(true); vue.position.y = 3.8; vue.set_instance_shader_parameter("couleur", Color("#ffd98a")); add_child(vue); _solide(boite(Vector3(9.4, 16, 0.6)), 8.0, 16)
 		"toit":
-			_solide(boite(Vector3(d.t.x, 1.0, d.t.y)), 9.5, 16); var en_x: bool = d.t.x > d.t.y; var l: Array[Transform3D] = []; var long: float = maxf(d.t.x, d.t.y); var large: float = minf(d.t.x, d.t.y); var n := int(long / 3.2)
+			_solide(boite(Vector3(d.t.x, 4.9, d.t.y)), 11.45, 16); var en_x: bool = d.t.x > d.t.y; var l: Array[Transform3D] = []; var long: float = maxf(d.t.x, d.t.y); var large: float = minf(d.t.x, d.t.y); var n := int(long / 3.2)
 			for i in n:
 				for s: float in [-1.0, 1.0]:
 					var p := Vector3((i + 0.5) / n * long - long / 2.0, 9.6, 0.0); var b := Basis(Vector3.RIGHT, s * PI / 2.0).scaled(Vector3.ONE * minf(1.0, large / 14.0)); if not en_x: p = Vector3(0.0, 9.6, p.x); b = Basis(Vector3.UP, PI / 2.0) * b
@@ -242,7 +243,7 @@ func dessus_en(x: float) -> float: return clampf((x + 13.0) * 0.5, 0.0, 6.75) if
 func _figer(p: int) -> void: # -1 : il danse, sans corps ; sinon la pose devient dure
 	fige = p; corps_b.collision_layer = 1 if p == 2 else 0; volet.collision_layer = 16 if p == 2 else 0; coll.collision_layer = 1 if p == 1 else 0; if p < 0: return
 	pose = p; for i in 3: poses[i].visible = i == p
-	jet.visible = false; poses[2].get_node("flammed").visible = true; var h: Heros = m.heros; if h == null: return
+	jet.visible = false; poses[2].get_node("flammed").visible = true; var h: Heros = m.heros; if h == null or not h.is_inside_tree(): return
 	var r := _local(h.global_position) # Ougo est dans la forme : on le pose au bord
 	if absf(r.z) < 1.95 and ((p == 2 and r.x > -13.4 and r.x < 16.4 and r.y < dessus_en(r.x) - 0.12) or (p == 1 and r.x > -13.0 and r.x < 15.0 and r.y < 2.0)): h.global_position = global_position + global_basis * Vector3(r.x, 0.06, 2.7 * (1.0 if r.z >= 0.0 else -1.0)); h.velocity = Vector3.ZERO; m.eclaboussure(h.global_position, Color("#ffcf73"), 10)
 func _onduler(dt: float) -> void:
@@ -275,9 +276,9 @@ func _poser_colonnes() -> void: coll.position.y = haut_a; corps.position.y = hau
 func _sur_b(p: Vector3, marge := 0.0) -> bool: var v := p - corps_b.global_position; return absf(v.y) < 0.35 and Vector2(v.x, v.z).length() < 1.6 + marge
 func _couler_sable(dt: float) -> void:
 	var h: Heros = m.heros; var dessus := (h.au_sol or h.monture is ObjetDesert) and _sur_b(h.global_position); var avant_b := haut_b; muet = 0.0 if actif or dessus else muet + dt
-	if actif: haut_b = minf(d.haut, haut_b + 1.2 * dt)
-	elif muet > 4.0 and not Etat.fait(d.volet):
-		var q := h.global_position - corps_b.global_position; if not (q.y < 0.0 and q.y > -9.0 and Vector2(q.x, q.z).length() < 2.0): haut_b = maxf(0.1, haut_b - 2.4 * dt)
+	if actif or (dessus and Etat.fait(d.volet)): haut_b = minf(d.haut, haut_b + 1.2 * dt)
+	elif muet > 4.0 and (not Etat.fait(d.volet) or h.global_position.y < 4.0):
+		var q := h.global_position - corps_b.global_position; if not (q.y < 0.0 and q.y > -9.0 and Vector2(q.x, q.z).length() < 1.6): haut_b = maxf(0.1, haut_b - 2.4 * dt)
 	var dep := haut_b - avant_b
 	if dep != 0.0:
 		var l: Array = [h] if dessus and h.monture == null else []; for o in h.copies: if is_instance_valid(o) and o is Node3D and not o is Pont and not o.mort and _sur_b(o.global_position): l.append(o)

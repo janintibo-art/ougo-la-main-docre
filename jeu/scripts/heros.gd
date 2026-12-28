@@ -145,7 +145,7 @@ func devant() -> Vector3: return Vector3(sin(corps.rotation.y), 0, cos(corps.rot
 # ------------------------------------------------------------ peindre une empreinte
 func cout_total() -> int:
 	var n := 0
-	for c in copies: n += int(Empreintes.TOUT[c.id].cout)
+	for c in copies: if is_instance_valid(c): n += int(Empreintes.TOUT[c.id].cout)
 	return n
 func _cacher() -> void:
 	anneau.visible = false
@@ -267,7 +267,7 @@ func poser_ptero() -> void:
 func tout_effacer() -> void:
 	lacher(); plane = null; monture = null
 	if not copies.is_empty(): Sons.jouer("effacer", global_position)
-	for c in copies: c.effacer()
+	for c in copies: if is_instance_valid(c): c.effacer()
 	copies.clear()
 
 # ------------------------------------------------------------ liane

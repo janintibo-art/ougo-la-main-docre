@@ -706,7 +706,7 @@ func e62() -> void: # au pied des parois, rien ne disparait sous le sol, et enja
 			var p := paroi(rng); if p.is_empty(): break
 			h = j.heros; h.bloque = false; h.tout_effacer(); await tic(16); h = j.heros; h.global_position = p[0] + Vector3.UP * 0.1; h.velocity = Vector3.ZERO; h.sur = h.global_position; Etat.vie = 4; await tic(14); if not h.au_sol or h.global_position.distance_to(p[0]) > 0.6: continue
 			choisir("traineau" if n % 3 else "graine"); h.corps.rotation.y = p[1] + rng.randf_range(-0.8, 0.8); await tic(3); await coup("peindre", 45); if h != j.heros: n += 1; flammes += 4; ou.append(["evanoui", p[0].snappedf(0.1), snappedf(p[1], 0.1)]); continue
-			if h.copies.is_empty(): continue
+			if h.copies.is_empty() or not is_instance_valid(h.copies[-1]): continue
 			n += 1; var o: Node3D = h.copies[-1]; if o.global_position.y < j.monde.hauteur(o.global_position.x, o.global_position.z) - 0.35: await tic(60)   # coince dans un pli : le jeu l'efface et rend l'ocre
 			if h != j.heros or not is_instance_valid(o): continue
 			var q := o.global_position; if q.y < j.monde.hauteur(q.x, q.z) - 0.35: perdus += 1; ou.append([o.id, p[0].snappedf(0.01), snappedf(h.corps.rotation.y, 0.01), "sous le sol de", snappedf(j.monde.hauteur(q.x, q.z) - q.y, 0.01), q.snappedf(0.01), o.is_on_floor()])
@@ -928,7 +928,7 @@ func e81() -> void: # salle 3 : le retardateur
 	for glace in [false, true]:
 		await partie("panier", Vector3(-22, 0, -14.5), ["bloc", "tortue", "piment", "glacon"], ["bouchon_v1", "porte_v2"]); await aller(-23.4, -8.8, 0.5, 5.0); await aller(-31, -5.4, 0.5, 5.0); await aller(-35.6, -6.4, 0.2, 5.0); await aller(-37.8, -7.0, 0.2, 4.0)
 		if glace: await peint("glacon", -38.25, -4.85, 20)
-		await tourner(-38.25, -4.85); var p := await peint("piment", -38.1, -5.9 if not glace else -4.85, 1); verif("piment entre la flamme et la croute (%s)" % [p.global_position.snappedf(0.1) if p else null], p != null); var c := meca("couvercle_v"); var haut := [0.0]
+		await tourner(-38.25, -4.85); var p := await peint("piment", -38.1, -5.9 if not glace else -4.85, 3); verif("piment entre la flamme et la croute (%s)" % [p.global_position.snappedf(0.1) if p else null], p != null); var c := meca("couvercle_v"); var haut := [0.0]
 		for q in suite: await aller(q.x, q.y, 0.7, 6.0)
 		if h.global_position.y < 0.6 and c.phase == 0: await bondir(-33, -27.2); await aller(-33, -27.2, 0.4, 1.0)
 		await attendre(func() -> bool: haut[0] = maxf(haut[0], h.global_position.y); return h.global_position.y > 6.6, 6.0)

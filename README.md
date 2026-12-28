@@ -9,6 +9,13 @@ Jeu d'aventure et d'énigmes pour PC Windows et PC VR. Ougo est un petit homme p
 | ![La rivière](captures/riviere.jpg) | ![Le Blanc](captures/blanc.jpg) |
 | ![Les Griffouilles](captures/camp.jpg) | ![La grotte](captures/g_entree.jpg) |
 
+## Télécharger
+
+- [OUGO-PC.exe](https://github.com/janintibo-art/ougo-la-main-docre/releases/latest/download/OUGO-PC.exe) : pour jouer à l'écran, au clavier et à la souris ou à la manette.
+- [OUGO-VR.exe](https://github.com/janintibo-art/ougo-la-main-docre/releases/latest/download/OUGO-VR.exe) : pour un casque relié au PC, par exemple un Quest avec Quest Link.
+
+Chaque fichier pèse 116 Mo et se lance sans installation. Le jeu n'a pas de signature payante : si Windows affiche une fenêtre bleue, choisir « Informations complémentaires », puis « Exécuter quand même ».
+
 ## Version 0.1.0
 
 - Une première région, la Vallée des Fougères : dix énigmes et des perles d'ambre à trouver.
@@ -19,7 +26,7 @@ Jeu d'aventure et d'énigmes pour PC Windows et PC VR. Ougo est un petit homme p
 
 La suite est décrite dans [le plan du monde](docs/plan_du_monde.md).
 
-Les fichiers `OUGO-PC.exe` et `OUGO-VR.exe` pèsent 116 Mo chacun, plus que la limite de GitHub pour un fichier de dépôt. Ils ne sont donc pas ici : voir « Fabriquer le jeu ». Le mode VR a été essayé avec un casque simulé, pas encore avec un vrai casque.
+Le mode VR a été essayé avec un casque simulé, pas encore avec un vrai casque.
 
 ## Commandes
 
@@ -50,3 +57,5 @@ Il faut Godot 4.8 avec ses modèles d'export Windows, à placer dans `outils/god
 - `source_3d/modeles.py` fabrique tous les modèles, `outils/sons.py` tous les sons.
 
 Personnages, modèles, musiques, textes et énigmes sont des créations originales.
+
+Le jeu est fabriqué avec Godot Engine. Les licences du moteur sont dans [LICENCES.txt](livraison/LICENCES.txt).

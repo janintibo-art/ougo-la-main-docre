@@ -49,6 +49,11 @@ func pousser(n: Vector3) -> void: # n : la face touchee par Ougo ; il part dans 
 	if plaque or mort or vit > 2.6 or (is_instance_valid(lie) and lie): return
 	var mieux := -2.0
 	for k in 4: var q := avant().rotated(Vector3.UP, k * PI / 2.0); if q.dot(-n) > mieux: mieux = q.dot(-n); sens = q
+	for v in get_tree().get_nodes_in_group("virage"): # colle au mur courbe, il ne part que vers lui : sinon on viserait droit derriere, sans s'en servir
+		var e: Vector3 = (global_position - v.global_position) * Vector3(1, 0, 1)
+		if e.length() < 3.3 and e.normalized().dot(sens) > 0.7 and v.invite() != "":
+			if bruit <= 0.0: bruit = 1.5; Sons.jouer("non", global_position); m.hud.toast("Si près du mur courbe, il ne prend pas d'élan. Lance-le de plus loin, vers le mur.")
+			return
 	if m.sur_glace(global_position): vit = FILE
 	else: vit = maxf(vit, 2.3)
 func _choc(k: Object, v: float) -> void:
@@ -60,10 +65,12 @@ func _choc(k: Object, v: float) -> void:
 func _tourner(v: Node3D) -> void: # un mur de glace courbe devie le glacon
 	var e: Vector3 = global_position - v.global_position; e.y = 0.0
 	if vit < 1.0 or e.length() > 1.75: return
-	var s2: Vector3 = v.sortie(sens)
-	if s2 == Vector3.ZERO or (e - sens * e.dot(sens)).length() >= 1.0: # de dos, ou mal vise : il bute
-		if e.dot(sens) < 0.0: _choc(v, vit)
-	elif absf(e.dot(sens)) < 0.16:
+	var s2: Vector3 = v.sortie(sens); var av := e.dot(sens); var cote := e.dot(s2)
+	if s2 == Vector3.ZERO or cote <= -1.0: # de dos, ou mal vise : il bute
+		if av < 0.0: _choc(v, vit)
+	elif cote >= 1.0: # trop loin du creux : la glace l'attend au fond
+		if av > 0.0: _choc(v, vit)
+	elif absf(av) < 0.16:
 		var p0 := global_position; global_position = Vector3(v.global_position.x, p0.y, v.global_position.z) + s2 * 0.17; sens = s2; corps.position = global_basis.inverse() * (p0 - global_position); create_tween().tween_property(corps, "position", Vector3.ZERO, 0.18); Sons.jouer("glisse", global_position, 1.0, 1.3); m.eclaboussure(global_position, Color("#dff8ff"), 6)
 func _fondre(dt: float) -> void: # pres d'un feu, il fond
 	var chaud := false
@@ -138,6 +145,8 @@ func _devaler(dt: float) -> void:
 	h.porte = 0.2; h.global_position = siege()
 	if sol and vit > 2.5: brule += dt * vit; if brule > 1.6: brule = 0.0; m.eclaboussure(global_position - a * 1.0, Color("#eef4ff"), 4); if bruit <= 0.0: bruit = 0.45; Sons.jouer("glisse", global_position, clampf(vit / 15.0, 0.25, 0.9), 0.7 + vit / 25.0)
 	if global_position.y < m.eau - 0.2 and _fond() < m.eau - 0.4: h.monture = null; h.copies.erase(self); h.global_position = global_position; h.corps.rotation.x = 0.0; h.velocity = Vector3.ZERO; pilote = false; effacer(); return
+	if global_position.y < _fond() - 4.0: # monte a cheval sur une paroi, il est passe sous le sol : Ougo revient a sa derniere place sure
+		h.monture = null; h.copies.erase(self); h.global_position = h.sur + Vector3.UP * 0.1; h.corps.rotation.x = 0.0; h.velocity = Vector3.ZERO; pilote = false; effacer(); return
 	arret = arret + dt if vit < 0.4 and sol else 0.0
 	if arret > 0.45: _descendre_ici()
 

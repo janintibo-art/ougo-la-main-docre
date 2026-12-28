@@ -754,3 +754,16 @@ func e64() -> void: # les enigmes de la Toundra ne se sautent pas avec un tambou
 	h.global_position = v.global_position + Vector3(6, 0.1, 5); var passe := []
 	for d in [1.1, 1.3, 1.5, -1.1, -1.4]: var g: ObjetToundra = j.monde.creer_copie("glacon", v.global_position + Vector3(d, 0.02, 5.5), 0.0); await tic(8); g.sens = Vector3(0, 0, -1); g.vit = 6.5; await tic(160); if is_instance_valid(g): if g.global_position.z < v.global_position.z - 1.0: passe.append(d); g.effacer()
 	verif("un glacon mal vise bute contre la glace %s" % [passe], passe.is_empty())
+
+func e65() -> void: # colle au mur courbe, un glacon ne part que vers lui ; un traineau peint dans une porte n'emporte pas Ougo sous la terre
+	for r in [["toundra", Vector2(-54, 13.3), Vector2(0, -1), "cloche_b"], ["glacier", Vector2(-0.5, 20), Vector2(-1, 0), "cloche_g"]]:
+		await partie(r[0], Monde.donnees(r[0]).depart, ["glacon"], ["vu_givre"]); var v: Node3D = null; for x in get_tree().get_nodes_in_group("virage"): if Vector2(x.global_position.x, x.global_position.z).distance_to(r[1]) < 0.6: v = x
+		var sonne := []
+		for tour in 4:
+			for l in [0.0, 0.6, 1.2]:
+				v.tour = tour; await tic(30); h = j.heros; h.bloque = false; h.tout_effacer(); await tic(16); Etat.vie = 4; h.global_position = v.global_position + Vector3(r[2].x, 0, r[2].y) * l + Vector3.UP * 0.1; h.velocity = Vector3.ZERO; await tic(4); await pousser(r[2].x, r[2].y); h.e.dir = -r[2]; await tic(20); h.e.dir = Vector2.ZERO; await tic(270)
+				if Etat.fait(r[3]): sonne.append([tour, l]); Etat.faits.erase(r[3]); meca(r[3]).actif = false
+		verif("%s : depuis le creux du mur, la cloche ne sonne pas %s" % [r[0], sonne], sonne.is_empty())
+	await partie("vallee", Vector3(10.93, 0, -70.95), ["traineau"], ["grotte_ouverte"]); Etat.vie = 4; h.corps.rotation.y = 3.09; await tic(4); await coup("peindre", 45); var y0 := 0.0
+	h.e.dir = Vector2(0, -1); for i in 90: await tic(4); y0 = minf(y0, h.global_position.y)
+	h.e.dir = Vector2.ZERO; await tic(60); debout("un traineau peint dans la porte n'emporte pas Ougo sous la terre (au plus bas %.1f)" % y0); verif("ni flamme perdue, ni pots pris", Etat.vie == 4 and y0 > -6.0)

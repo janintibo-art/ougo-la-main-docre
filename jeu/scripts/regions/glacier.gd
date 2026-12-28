@@ -39,6 +39,7 @@ static func objectif(m: Monde) -> String:
 	if p.x < 11 and p.z < 0: return "Lance un glaçon dans les pieds du Mammouth, puis pose ta main"
 	if p.x < 11: return "Fais sonner la cloche au fond du canal" if not m.est_actif("porte_g1") else "Suis le couloir de l'est"
 	if p.z > -23: return "Descends la piste en traîneau"
+	if not m.est_actif("porte_g3") and not Etat.connus.has("chouette"): return "Il te manque une empreinte : quelqu'un hulule derrière un mur de glace, au col des Souffles"
 	return "Pèse sur la dalle du balcon" if not m.est_actif("porte_g3") else "Avance vers le lac du Mammouth"
 
 static func gardien_soigne(m: Monde) -> void:

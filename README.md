@@ -12,6 +12,8 @@ Jeu d'aventure et d'énigmes pour PC Windows et PC VR. Ougo est un petit homme p
 | ![La gueule de pierre, à marée basse](captures/m_gueule.jpg) | ![La salle noire](captures/v_noir.jpg) |
 | ![L'Arbre-Mère endormie](captures/f_mere.jpg) | ![Perchebourg, le village dans les arbres](captures/f_village.jpg) |
 | ![Le scarabée grimpe à l'écorce](captures/f_grimpe.jpg) | ![Le Cerf aux Mille Bois](captures/a_perche.jpg) |
+| ![Moufleville sous les aurores](captures/t_aurore.jpg) | ![Le lac Miroir](captures/t_lac.jpg) |
+| ![La Grande Glissade](captures/t_saut.jpg) | ![Le Mammouth Endormi](captures/i_boss.jpg) |
 
 ## Télécharger
 
@@ -28,7 +30,9 @@ Chaque fichier pèse 116 Mo et se lance sans installation. Le jeu n'a pas de sig
 - Le Ventre du Marais, avec sa gardienne, la Grande Salamandre.
 - La Forêt des Arbres-Dragons : trois Grandes Fleurs à réveiller, un village dans les arbres, des ravins, une course et des secrets.
 - Le Cœur de l'Arbre-Mère, avec son gardien, le Cerf aux Mille Bois.
-- Quatorze empreintes : bloc, rondin, tambour bondissant, feu de camp, champilampe, Raptounet, Mammouton, Ptéroplume, nénuphar filant, grenouille ressort, luciole, liane-pont, graine géante, scarabée porteur.
+- La Toundra des Mammoutons : un lac gelé et ses cloches, un col balayé par le vent, une longue piste de traîneau, un village d'igloos et des aurores à rallumer.
+- Le Grand Sommeil, un glacier, avec son gardien, le Mammouth Endormi.
+- Dix-sept empreintes : bloc, rondin, tambour bondissant, feu de camp, champilampe, Raptounet, Mammouton, Ptéroplume, nénuphar filant, grenouille ressort, luciole, liane-pont, graine géante, scarabée porteur, glaçon, traîneau, chouette des neiges.
 - Des pierres de voyage pour passer d'une terre à l'autre.
 - Une liane pour tirer les choses, ou pour se laisser emmener.
 - Deux vues en VR : le monde comme une maquette, ou dans la peau d'Ougo.
@@ -72,6 +76,7 @@ Il faut Godot 4.8 avec ses modèles d'export Windows, à placer dans `outils/god
 - `outils/cuire.sh` fabrique le relief et la carte de chaque terre.
 - `outils/photo.sh village riviere` fait des captures.
 - `outils/exporter.sh` fabrique `OUGO-PC.exe` et `OUGO-VR.exe`.
+- `outils/quest.sh` fabrique un `.apk` d'essai pour Quest 2 et Quest 3 sans PC. Il faut en plus les outils Android ; le début du fichier dit lesquels. L'image y est allégée : moins d'herbe, ombres plus simples. `FINESSE=0 RENDU=mobile outils/photo.sh village` montre sur PC ce que verra un Quest 2.
 - `source_3d/modeles.py` fabrique tous les modèles, `outils/sons.py` tous les sons.
 
 Personnages, modèles, musiques, textes et énigmes sont des créations originales.

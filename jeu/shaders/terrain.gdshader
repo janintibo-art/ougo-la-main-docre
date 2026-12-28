@@ -11,6 +11,8 @@ uniform vec3 roche_b : source_color = vec3(0.96, 0.62, 0.42);
 uniform vec3 roche_c : source_color = vec3(0.55, 0.30, 0.50);
 uniform vec3 vase : source_color = vec3(0.3, 0.35, 0.55);
 uniform float vase_h = -100.0;   // au-dessous, c'est de la vase
+uniform vec3 glace_a : source_color = vec3(0.62, 0.92, 1.0);
+uniform vec3 glace_b : source_color = vec3(0.30, 0.62, 0.95);
 varying vec3 pm; varying vec3 nm; varying float grain;
 void vertex() { pm = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; nm = NORMAL; }
 void fragment() {
@@ -24,6 +26,14 @@ void fragment() {
 	// chemins et rives
 	pre = mix(pre, terre * mix(0.92, 1.06, tr.b), smoothstep(0.42, 0.58, COLOR.r + (tf.r - 0.5) * 0.5));
 	pre = mix(pre, sable * mix(0.95, 1.05, tr.b), smoothstep(0.45, 0.55, COLOR.g + (tf.g - 0.5) * 0.3));
+	// glace : grands aplats bleus, felures blanches et reflets en coups de pinceau (l'alpha du masque)
+	float gl = smoothstep(0.42, 0.58, 1.0 - COLOR.a + (tf.r - 0.5) * 0.25);
+	if (gl > 0.0) {
+		vec4 t1 = texture(traits, pm.xz * 0.045); vec4 t2 = texture(traits, pm.xz * vec2(0.30, 0.035) + pm.zx * 0.02);
+		vec3 ice = mix(glace_b, glace_a, smoothstep(0.44, 0.52, t1.g + (tf.b - 0.5) * 0.3)); ice = mix(ice, vec3(0.93, 0.99, 1.0), smoothstep(0.60, 0.66, t2.b) * 0.75);
+		ice = mix(ice, vec3(1.0), (1.0 - smoothstep(0.006, 0.016, abs(t1.b - tf.g * 0.35 - 0.325))) * 0.8);
+		pre = mix(pre, ice * mix(0.94, 1.05, tr.r), gl); pre = mix(pre, vec3(0.97, 0.98, 1.0), smoothstep(0.02, 0.3, gl) * (1.0 - smoothstep(0.7, 0.98, gl)));
+	}
 	// falaises en strates peintes
 	float s = pm.y * 0.95 + (tg.r - 0.5) * 2.0 + (tr.g - 0.5) * 0.7; float k = fract(s);
 	vec3 r = mix(roche_a, roche_b, smoothstep(0.42, 0.5, k) - smoothstep(0.90, 0.98, k)); r = mix(r, roche_c, smoothstep(0.10, 0.03, k));

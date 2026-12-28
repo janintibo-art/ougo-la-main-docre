@@ -3,6 +3,7 @@ class_name Objet extends CharacterBody3D
 var m; var id := ""; var copie := true; var lie: Heros = null; var tenu := false; var vol := false
 var corps: Node3D; var info: Dictionary; var t := 0.0; var depart := Vector3.ZERO; var flamme: Node3D; var mort := false; var brule := 0.0
 var haut := 0.0; var pousse := 0.0; var forme: CollisionShape3D; var ecorce: Mecanisme; var grimpe := 0.0   # graine qui pousse ; scarabee qui grimpe
+var porteur: Node3D   # la chouette qui l'emporte
 var lance := Vector3.ZERO; var attente := 0.0; var vit := 0.0; var cible: Node3D   # lance par une grenouille ; glisse du nenuphar
 const LUMIERES := {"feu": ["#ff9a4a", 1.5, 7.0], "champilampe": ["#6ff5e0", 1.8, 9.0], "luciole": ["#f2ff9a", 1.9, 9.5]}
 func _ready() -> void:
@@ -12,14 +13,15 @@ func _ready() -> void:
 	else: info = Empreintes.TOUT[id]
 	if id == "filant": var s := CylinderShape3D.new(); s.radius = 1.3; s.height = 0.24; c.shape = s
 	elif info.has("boite"): var s := BoxShape3D.new(); s.size = info.boite; c.shape = s; c.position.y = info.h
-	var vole: bool = id in ["ptero", "luciole"]
+	var vole: bool = id in ["ptero", "luciole", "chouette"]
 	if vole: var s := SphereShape3D.new(); s.radius = 0.2; c.shape = s; collision_layer = 0; collision_mask = 0
 	add_child(c); forme = c; corps = Modele.creer(id); add_child(corps)
 	if copie: Modele.param(corps, "empreinte", 1.0); Modele.pop(corps)
 	if id == "filant": collision_mask |= 32   # il bute aussi sur les tiges des dormeurs
 	if id == "rondin": collision_mask = 1   # les rondins glissent les uns contre les autres
-	if not vole: add_to_group("liable")
-	if id not in ["champilampe", "ptero", "feu", "luciole", "filant", "graine"]: add_to_group("poids")
+	if not vole or id == "chouette": add_to_group("liable")
+	if id == "chouette": add_to_group("vole")
+	if id not in ["champilampe", "ptero", "feu", "luciole", "filant", "graine", "traineau", "chouette"]: add_to_group("poids")
 	if id == "scarabee": collision_mask = 1 | 4; for n in corps.get_children(): n.set_meta("p", n.position)
 	if LUMIERES.has(id):
 		add_to_group("lumiere"); var l := OmniLight3D.new(); l.position.y = 1.1 if id != "luciole" else 0.0; l.light_color = Color(LUMIERES[id][0]); l.light_energy = LUMIERES[id][1]; l.omni_range = LUMIERES[id][2]; l.omni_attenuation = 1.0; add_child(l); flamme = corps.get_node_or_null("flamme") if id == "feu" else null
@@ -30,7 +32,7 @@ func _physics_process(dt: float) -> void:
 	if id == "ptero":
 		for n in corps.get_children(): if n.name.begins_with("aile"): n.rotation.z = (sin(t * (3.0 if vol else 9.0)) * (0.15 if vol else 0.5)) * (1.0 if n.name == "aileG" else -1.0)
 		return
-	if mort: return
+	if mort or (is_instance_valid(porteur) and porteur): return
 	if id == "luciole": _voleter(dt); return
 	if id == "filant": _filer(dt); return
 	if id == "graine" and _pousser(dt): return
@@ -54,6 +56,7 @@ func _physics_process(dt: float) -> void:
 		Sons.jouer("plouf", global_position); m.eclaboussure(Vector3(global_position.x, eau, global_position.z), Color("#9df5ee"))
 		if copie: effacer()
 		else: global_position = depart; velocity = Vector3.ZERO
+func tient() -> bool: return ecorce != null   # Ougo est accroche a cette chose
 func avant() -> Vector3: return Vector3(sin(rotation.y), 0, cos(rotation.y))
 func _voleter(dt: float) -> void: # la luciole suit Ougo, un peu en arriere de son epaule
 	var h: Heros = m.heros; var but := h.global_position + Vector3.UP * (1.75 + sin(t * 2.3) * 0.12) + h.devant().rotated(Vector3.UP, 2.0) * 0.85 + Vector3(sin(t * 1.1), 0, cos(t * 1.4)) * 0.22
@@ -77,12 +80,21 @@ func _filer(dt: float) -> void: # le nenuphar part tout droit des qu'on monte de
 	if m.hauteur(p0.x, p0.z) > m.eau + 0.05: attente = 0.0; vit = 0.0; global_position.y = maxf(global_position.y, m.hauteur(p0.x, p0.z) + 0.14)   # la maree l'a pose sur la vase
 func _bute(dep: Vector3, charge: Array) -> bool: var q := PhysicsTestMotionParameters3D.new(); q.from = global_transform.translated(Vector3.UP * 0.03); q.motion = dep; q.exclude_bodies = charge.map(func(c: Node3D) -> RID: return c.get_rid()); return PhysicsServer3D.body_test_motion(get_rid(), q)
 func _dessus(p: Vector3, r: float) -> bool: var v := p - global_position; return absf(v.y - 0.12) < 0.35 and Vector2(v.x, v.z).length() < r
+func sur_flotteur() -> bool: return flotteur_sous(get_world_3d(), global_position, [get_rid()])
+static func flotteur_sous(w: World3D, p: Vector3, sauf: Array[RID]) -> bool: # une chose qui flotte sous ce point, meme a travers un bloc ; on part d'un peu plus haut, car elle ballotte
+	sauf = sauf.duplicate()
+	for i in 4:
+		var c: Dictionary = w.direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(p + Vector3.UP * 0.25, p + Vector3.DOWN * 1.2, 4, sauf))
+		if c.is_empty() or not c.collider is Objet: return false
+		if c.collider.info.get("flotte", false) or c.collider.get("plaque") == true: return true
+		p = c.collider.global_position; sauf.append(c.collider.get_rid())
+	return false
 func _eau_libre(a: Vector3, r: float) -> bool:
 	for k: float in [-0.7, 0.0, 0.7]: var q := global_position + a.rotated(Vector3.UP, k) * r; if m.hauteur(q.x, q.z) > m.eau - 0.22: return false
 	return true
 func _ressort(dt: float) -> void: # la grenouille attend qu'un poids lui tombe sur le dos
 	if is_instance_valid(cible) and cible is Objet and not cible.mort:
-		attente += dt; if attente > 0.4: cible.lance = avant() * Heros.ELAN; cible.velocity = Vector3(0, Heros.SAUT_GRENOUILLE, 0); cible.global_position = global_position + Vector3.UP * 0.86; rebond(); cible = null; attente = 0.0
+		attente += dt; if attente > 0.4: cible.lance = avant() * Heros.ELAN; cible.velocity = Vector3(0, Heros.SAUT_GRENOUILLE * (0.6 if sur_flotteur() else 1.0), 0); cible.global_position = global_position + Vector3.UP * 0.86; rebond(); cible = null; attente = 0.0
 		return
 	cible = null; attente = 0.0
 	for o in get_tree().get_nodes_in_group("poids"):

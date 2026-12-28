@@ -1,8 +1,8 @@
 extends Node
 # Fabrique les reliefs et les cartes : godot --headless res://tools/cuire.tscn -- [noms]
 func _ready() -> void:
-	var choix := OS.get_cmdline_user_args(); var carte := {"vallee": ["#ffc46b", "#ff9a6a", "#fff0cf", "#ffe9b8", "#3fc9c9", "#2597b8", "#a5506a", "#efe8f2"], "foret": ["#a5e06a", "#ffd766", "#f6d2a0", "#e8d49a", "#4fd6b8", "#2a9aa8", "#8a3f48", "#eef0dc"], "marais": ["#5fcf9a", "#9a86e0", "#f0d9a8", "#9fd8b0", "#3fc4c4", "#1f6fa0", "#4a3a80", "#c9d4e6"]}   # pre, hauteur, chemin, sable, eau, fond, falaise, blanc
-	for n in ["vallee", "grotte", "marais", "ventre", "foret", "arbre"] if choix.is_empty() else choix:
+	var choix := OS.get_cmdline_user_args(); var carte := {"vallee": ["#ffc46b", "#ff9a6a", "#fff0cf", "#ffe9b8", "#3fc9c9", "#2597b8", "#a5506a", "#efe8f2"], "foret": ["#a5e06a", "#ffd766", "#f6d2a0", "#e8d49a", "#4fd6b8", "#2a9aa8", "#8a3f48", "#eef0dc"], "marais": ["#5fcf9a", "#9a86e0", "#f0d9a8", "#9fd8b0", "#3fc4c4", "#1f6fa0", "#4a3a80", "#c9d4e6"], "toundra": ["#c9dcff", "#eef3ff", "#d9b8e8", "#c2d0f5", "#3f8fe0", "#2a5cc0", "#5a4fa8", "#e6e4f4", "#8fe4ff"]}   # pre, hauteur, chemin, sable, eau, fond, falaise, blanc, glace
+	for n in ["vallee", "grotte", "marais", "ventre", "foret", "arbre", "toundra", "glacier"] if choix.is_empty() else choix:
 		var t := Time.get_ticks_msec(); var d: Dictionary = load("res://scripts/regions/%s.gd" % n).donnees(); var c := Terrain.generer(d); ResourceSaver.save(c, "res://mondes/%s.res" % n, ResourceSaver.FLAG_COMPRESS)
 		if carte.has(n):
 			var k: Array = carte[n]; var fond: float = {"vallee": -1.6, "foret": -4.6}.get(n, -2.2)
@@ -12,6 +12,7 @@ func _ready() -> void:
 					var x := (i / 640.0 - 0.5) * 160; var z := (j / 640.0 - 0.5) * 160; var h := c.hauteur(x, z); var m := c.teinte(x, z); var co := Color(k[0]).lerp(Color(k[1]), clampf(h / 6.0, 0, 1))
 					if m.r > 0.5: co = Color(k[2])
 					if m.g > 0.5: co = Color(k[3])
+					if m.a < 0.5: co = Color(k[8])
 					if h < d.eau: co = (Color(k[4]) if h > fond else Color(k[5])).lerp(Color(k[2]), 0.35 if m.r > 0.5 else 0.0)
 					if c.pente(x, z) > 1.1 and h > -0.3: co = Color(k[6])
 					if maxf(absf(x), absf(z)) > 73.5: co = Color(k[7])

@@ -1,7 +1,7 @@
 class_name Hud extends Control
 # Tout l'affichage dessine : vie, ocre, empreinte choisie, dialogues, menus, roue, carte. Sert aussi de panneau en VR.
 const ENCRE := Color("#2b1220"); const PEAU := Color("#ffe6bf"); const OCRE := Color("#e8501f"); const JAUNE := Color("#ffc23a")
-const TERRES := ["vallee", "marais", "foret"]   # celles qu'on peut visiter, dans l'ordre du plan
+const TERRES := ["vallee", "marais", "foret", "toundra"]   # celles qu'on peut visiter, dans l'ordre du plan
 const PLAN := [["Vallée des Fougères", 0.50, 0.66, "#ff9a5c"], ["Marais aux Champilampes", 0.20, 0.72, "#3ce0c8"], ["Forêt des Arbres-Dragons", 0.80, 0.72, "#2cc79b"], ["Toundra des Mammoutons", 0.50, 0.42, "#a5b8ff"], ["Volcan Ronron", 0.80, 0.30, "#ff5b3a"], ["Désert des Os qui chantent", 0.84, 0.51, "#ffd166"], ["Falaises des Ptéroplumes", 0.17, 0.50, "#ff8ab0"], ["Archipel des Coquilles", 0.50, 0.90, "#2fb4ff"], ["Plateau des Géants", 0.22, 0.27, "#b98cff"], ["Le Cœur du Blanc", 0.51, 0.14, "#ffffff"]]
 var jeu; var police: FontVariation; var icones := {}; var t := 0.0
 var lignes: Array = []; var qui := ""; var lettre := 0.0; var apres := Callable()
@@ -18,7 +18,7 @@ func _icone(id: String) -> void: # photo du modele, prise une seule fois
 	var v := SubViewport.new(); v.size = Vector2i(192, 192); v.transparent_bg = true; v.own_world_3d = true; v.msaa_3d = Viewport.MSAA_4X; v.render_target_update_mode = SubViewport.UPDATE_ONCE; add_child(v)
 	var o := Modele.creer(id, 0.0, 0.03); v.add_child(o); o.rotation.y = 0.55 if id != "rondin" else 1.0; if id == "filant": o.rotation.x = 0.5
 	var b := AABB(); var un := true
-	for m in Modele.maillages(o): var a := o.transform * m.transform * m.get_aabb(); b = a if un else b.merge(a); un = false
+	for m in Modele.maillages(o).filter(func(q: MeshInstance3D) -> bool: return q.visible): var a: AABB = o.transform * m.transform * m.get_aabb(); b = a if un else b.merge(a); un = false
 	var c := Camera3D.new(); c.projection = Camera3D.PROJECTION_ORTHOGONAL; c.size = b.size.length() * 0.80; v.add_child(c); c.position = b.get_center() + Vector3(0, 3.0, 6.0); c.look_at_from_position(c.position, b.get_center())
 	var l := DirectionalLight3D.new(); l.rotation_degrees = Vector3(-40, 30, 0); l.light_energy = 0.9; v.add_child(l); var w := WorldEnvironment.new(); var e := Environment.new(); e.background_mode = Environment.BG_COLOR; e.background_color = Color(0, 0, 0, 0); e.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR; e.ambient_light_color = Color("#b0a4f0"); e.ambient_light_energy = 0.7; w.environment = e; v.add_child(w); icones[id] = v.get_texture()
 
@@ -59,6 +59,10 @@ func but_dessin(f: String, p: Vector2, c: Color, e: float) -> void:
 		for z in [[1.0, ENCRE], [0.76, c]]:
 			for i in 7: var a := i * TAU / 7 - PI / 2; draw_circle(p + Vector2(cos(a), sin(a)) * 14 * e, 11.5 * e * z[0], z[1], true, -1, true)
 		draw_circle(p, 9 * e, ENCRE, true, -1, true); draw_circle(p, 6.5 * e, JAUNE, true, -1, true); return
+	if f == "cristal": # Cristal d'aurore
+		for z in [[1.0, ENCRE], [0.74, c]]:
+			for q in [[-0.42, 0.70, 7.0], [0.42, 0.72, 7.0], [0.0, 1.0, 9.5]]: var a := Vector2(sin(q[0]), -cos(q[0])); var b := Vector2(-a.y, a.x); var o := p + Vector2(0, 17) * e; var l: float = 40.0 * q[1] * e; var r: float = q[2] * e * z[0]; draw_colored_polygon(PackedVector2Array([o + b * r * 0.7 + a * 2.0, o + b * r + a * l * 0.65, o + a * (l - (1.0 - z[0]) * 14.0 * e), o - b * r + a * l * 0.65, o - b * r * 0.7 + a * 2.0]), z[1])
+		return
 	draw_line(p + Vector2(0, 2) * e, p + Vector2(0, 17) * e, ENCRE, 15 * e, true); draw_line(p + Vector2(0, 2) * e, p + Vector2(0, 15) * e, Color("#fff0dc"), 8 * e, true) # champilampe
 	for k in [[25.0, ENCRE], [20.0, c]]:
 		var pts := PackedVector2Array(); for i in 17: var a := PI + i * PI / 16; pts.append(p + Vector2(cos(a) * k[0], sin(a) * k[0] * 0.92 + (5.0 if k[0] > 22 else 2.0)) * e)
@@ -110,7 +114,7 @@ func _jeu(S: Vector2) -> void:
 	if lignes.is_empty():
 		var ty := S.y - 192; var inv := ""
 		if h.proche and is_instance_valid(h.proche): inv = jeu.touche("agir") + "  " + h.proche.invite()
-		elif h.monture: inv = jeu.touche("saut") + "  Sauter du scarabée"
+		elif h.monture: inv = jeu.touche("saut") + ("  Sauter du scarabée" if h.monture.ecorce else "  Sauter du traîneau      Recule pour freiner")
 		elif h.lie: inv = jeu.touche("inverse") + ("  Redevenir le guide      " if h.inverse else "  Se laisser emmener      ") + jeu.touche("liane") + "  Lâcher"
 		elif h.plane: inv = "Saute de haut en tenant " + jeu.touche("saut") + " pour planer      " + jeu.touche("peindre") + "  Lâcher"
 		elif h.cible_liane and (h.cible_liane.is_in_group("vole") or h.cible_liane.get("id") == "boulet"): inv = jeu.touche("liane") + "  Lancer la liane"
@@ -162,7 +166,7 @@ func _carte(S: Vector2) -> void:
 	if cartes.has(jeu.monde.nom):
 		draw_texture_rect(cartes[jeu.monde.nom], q, false); draw_rect(q, ENCRE, false, 4.0); var f := func(p: Vector2) -> Vector2: return q.position + (p / 160.0 + Vector2(0.5, 0.5)) * q.size
 		for l in dc.mots: txt(f.call(l[0]) + Vector2(0, 26), l[1], 17, ENCRE, HORIZONTAL_ALIGNMENT_CENTER, -1, 6)
-		for l in dc.buts: but_dessin("main" if l[0].begins_with("main_") else ("fleur" if l[0].begins_with("fleur_") else "lampe"), f.call(l[1]), Color(l[2]) if Etat.fait(l[0]) else Color("#d8ccd8"), 0.76)
+		for l in dc.buts: but_dessin("main" if l[0].begins_with("main_") else ("fleur" if l[0].begins_with("fleur_") else ("cristal" if l[0].begins_with("cristal_") else "lampe")), f.call(l[1]), Color(l[2]) if Etat.fait(l[0]) else Color("#d8ccd8"), 0.76)
 		var p: Vector2 = f.call(Vector2(jeu.heros.global_position.x, jeu.heros.global_position.z)); draw_circle(p, 12 + sin(t * 6) * 2, ENCRE, true, -1, true); draw_circle(p, 8, OCRE, true, -1, true)
 	else: txt(q.get_center(), "Sous la terre, pas de carte.", 24, ENCRE, HORIZONTAL_ALIGNMENT_CENTER)
 	var m := Rect2(r.position + Vector2(710, 90), Vector2(640, 610)); txt(m.position + Vector2(0, -26), "Le monde d'Ougo", 32, OCRE)

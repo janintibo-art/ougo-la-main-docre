@@ -14,6 +14,7 @@ var plane: Node3D = null       # pteroplume tenu
 var fantome: Node3D; var fantome_id := ""; var pose_ok := false; var pose_pos := Vector3.ZERO
 var liane: MeshInstance3D; var cible_liane: Node3D; var proche: Node3D
 var monture: Objet = null; var travee: Array = []   # scarabee qui grimpe ; bouts du pont a peindre
+var glisse := false; var souffle := Vector3.ZERO     # les pieds sur la glace ; le vent qui le pousse
 var au_sol := false; var t_air := 0.0; var chute := 0.0; var pas_t := 0.0
 
 func _ready() -> void:
@@ -34,34 +35,42 @@ func _physics_process(dt: float) -> void:
 	var d := e.dir.limit_length(1.0)
 	if bloque: d = Vector2.ZERO; e.coups.clear()
 	var vit := 7.4 if plane and not au_sol else (5.6 if lie == null else 4.2)
-	if not is_instance_valid(monture) or (monture and (monture.mort or monture.ecorce == null)): monture = null
+	if not is_instance_valid(monture) or (monture and (monture.mort or not monture.tient())): monture = null
 	if monture: _cramponne(dt); return
 	if inverse and lie:
-		var but := lie.global_position + ecart; velocity = ((but - global_position) * 9.0).limit_length(16.0)
+		var but := lie.global_position + ecart; var vy := velocity.y; velocity = ((but - global_position) * 9.0).limit_length(16.0)
+		if not lie.is_in_group("vole"): velocity.y = minf(velocity.y, maxf(vy - G * dt, -26.0))   # seul ce qui vole peut porter Ougo
 		if global_position.distance_to(but) > 7.0: lacher()
 	else:
-		var acc := 50.0 if au_sol else 24.0
+		glisse = au_sol and m.sur_glace(global_position); souffle = m.vent(global_position) if not bloque else Vector3.ZERO   # le vent attend la fin de la lecture
+		if souffle.length() > 3.0 and velocity.length() > 4.0: porte = 0.2   # casque : les bords de la vue se ferment quand le vent l'emporte
+		var acc := ((7.0 if d.length() > 0.1 or souffle != Vector3.ZERO else 2.6) if glisse else 50.0) if au_sol else 24.0
+		if glisse: var n := get_floor_normal(); if Vector2(n.x, n.z).length() > 0.09: velocity.x += n.x * G * 0.9 * dt; velocity.z += n.z * G * 0.9 * dt; if velocity.length() > 4.0: porte = 0.2   # la pente gelee l'emporte
 		if lance != Vector3.ZERO: velocity.x = lance.x + d.x * 0.8; velocity.z = lance.z + d.y * 0.8
-		else: velocity.x = move_toward(velocity.x, d.x * vit, acc * dt); velocity.z = move_toward(velocity.z, d.y * vit, acc * dt)
+		else: velocity.x = move_toward(velocity.x, d.x * vit + souffle.x, acc * dt); velocity.z = move_toward(velocity.z, d.y * vit + souffle.z, acc * dt)
 		velocity.y -= G * dt
 		if plane and velocity.y < -1.25: velocity.y = -1.25
 		if velocity.y < -26.0: velocity.y = -26.0
 	if e.prendre("saut"):
-		if inverse: lacher(); velocity.y = 6.0
+		if inverse: var tenu: bool = au_sol or lie.is_in_group("vole"); lacher(); velocity.y = 6.0 if tenu else velocity.y
 		elif au_sol or t_air < 0.12: velocity.y = 7.6; t_air = 1.0; au_sol = false; Sons.jouer("saut", global_position)
 	if not e.tenir_saut and velocity.y > 3.0 and velocity.y < 7.6 and not inverse and lance == Vector3.ZERO: velocity.y -= G * dt * 0.8
 	chute = velocity.y
 	var avant := au_sol; move_and_slide(); au_sol = is_on_floor()
 	if au_sol or is_on_wall() or (plane and velocity.y < 0.0): lance = Vector3.ZERO
 	if avant and is_on_wall() and d.length() > 0.1 and velocity.y <= 0.1: _marche_haute(Vector3(d.x, 0, d.y).normalized() * 0.12)
+	if d.length() > 0.3:
+		for i in get_slide_collision_count(): # pousser un glacon
+			var c := get_slide_collision(i); var o := c.get_collider(); if o is ObjetToundra and o.id == "glacon" and absf(c.get_normal().y) < 0.4 and global_position.y < o.global_position.y + 0.8 and Vector3(d.x, 0, d.y).normalized().dot(-c.get_normal()) > 0.6: o.pousser(c.get_normal()); break
 	if au_sol:
 		for i in get_slide_collision_count():
 			var k := get_slide_collision(i).get_collider()
 			if k == lie and lie and not inverse and get_slide_collision(i).get_normal().y > 0.7: lacher()   # on ne tire pas la chose qui nous porte, sinon elle vole
 			if k is Objet and k.id == "grenouille" and get_slide_collision(i).get_normal().y > 0.7:
-				global_position.x = k.global_position.x; global_position.z = k.global_position.z; elancer(k.avant() * ELAN, SAUT_GRENOUILLE); corps.rotation.y = k.rotation.y; k.rebond(); break
+				global_position.x = k.global_position.x; global_position.z = k.global_position.z; var molle: bool = k.sur_flotteur(); elancer(k.avant() * ELAN, SAUT_GRENOUILLE * (0.6 if molle else 1.0)); if molle: _mou("la grenouille s'enfonce : elle lance moins haut."); corps.rotation.y = k.rotation.y; k.rebond(); break
 			if k is Objet and k.id == "tambour" and get_slide_collision(i).get_normal().y > 0.7:
-				velocity.y = 14.6; au_sol = false; t_air = 1.0; k.rebond(); Sons.jouer("rebond", global_position); break
+				var mou: bool = k.sur_flotteur(); velocity.y = 8.0 if mou else 14.6; if mou: _mou("le tambour s'enfonce : le rebond est mou.")
+				au_sol = false; t_air = 1.0; k.rebond(); Sons.jouer("rebond", global_position); break
 		if au_sol and not avant and chute < -6.0: Sons.jouer("pas", global_position, 0.7); m.poussiere(global_position)
 	if d.length() > 0.1:
 		var a := atan2(d.x, d.y); corps.rotation.y = lerp_angle(corps.rotation.y, a, 1.0 - exp(-14.0 * dt))
@@ -79,7 +88,14 @@ func _physics_process(dt: float) -> void:
 	_liane()
 
 func monter(o: Objet) -> void: lacher(); poser_ptero(); monture = o; lance = Vector3.ZERO; velocity = Vector3.ZERO
+func _assis(dt: float) -> void: # sur le traineau, qui le porte
+	velocity = Vector3.ZERO; au_sol = false; t_air = 1.0; chute = 0.0; global_position = monture.siege()
+	if e.prendre("effacer"): tout_effacer(); return
+	_anime(dt, 0.0); corps.rotation = Vector3(monture.corps.rotation.x, monture.cap, 0.0)
+	if e.prendre("saut"): var a := Vector3(sin(monture.cap), 0, cos(monture.cap)) * monture.vit * 0.75; monture = null; global_position.y += 0.4; velocity = a + Vector3.UP * 6.5; Sons.jouer("saut", global_position)
+	e.coups.clear(); _cacher(); liane.visible = false
 func _cramponne(dt: float) -> void: # Ougo se tient a la corne pendant que le scarabee grimpe
+	if monture.ecorce == null: _assis(dt); return
 	var but := monture.siege(); global_position = global_position.lerp(but, 1.0 - exp(-18.0 * dt)); velocity = Vector3.ZERO; au_sol = false; t_air = 1.0; var n := monture.ecorce.global_basis.z; corps.rotation.y = lerp_angle(corps.rotation.y, atan2(-n.x, -n.z), minf(1.0, dt * 12.0))
 	if e.prendre("saut"): monture = null; velocity = n * 4.5 + Vector3.UP * 5.0
 	elif e.prendre("effacer"): tout_effacer()
@@ -89,11 +105,12 @@ func _marche_haute(av: Vector3) -> void: # petit rebord : Ougo leve le pied tout
 	if test_move(global_transform, Vector3.UP * 0.45) or test_move(haut, av): return
 	if test_move(haut.translated(av), Vector3.DOWN * 0.45, c) and c.get_normal().y > 0.8: global_position = haut.origin + av + c.get_travel(); au_sol = true
 
+func _mou(quoi: String) -> void: if not dit_mou: dit_mou = true; m.jeu.hud.toast("Sur ce qui flotte, " + quoi)
 func elancer(v: Vector3, y: float) -> void: lance = v; velocity = Vector3(v.x, y, v.z); au_sol = false; t_air = 1.0
 func projeter(c: Vector3, duree := 0.9) -> void: # lance en cloche jusqu'a un point
 	var v := c - global_position; elancer(Vector3(v.x, 0, v.z) / duree, v.y / duree + 0.5 * G * duree)
 func arrivee(p: Vector3, a: Vector3) -> Vector3: # ou retombe ce que lance une grenouille posee en p
-	var q := p + Vector3.UP * 0.86; var v := a * ELAN + Vector3.UP * SAUT_GRENOUILLE; var ou := q
+	var q := p + Vector3.UP * 0.86; var v := a * ELAN + Vector3.UP * SAUT_GRENOUILLE * (0.6 if Objet.flotteur_sous(get_world_3d(), p, []) else 1.0); var ou := q
 	for i in 90:
 		var n := q + v * 0.03; v.y -= G * 0.03; ou = n; var r := get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(q, n, 1))
 		if r: return r.position
@@ -127,13 +144,15 @@ func _viser() -> void:
 	var i: Dictionary = Empreintes.TOUT[id]; pose_ok = false
 	var but := devant() * float(i.d)
 	if e.vise is Vector3: but = e.vise - global_position; but.y = 0; but = but.limit_length(4.2); if but.length() < i.d: but = but.normalized() * float(i.d)
+	if i.get("radeau", false) and not e.vise is Vector3: # debout sur un radeau : le suivant se pose juste apres
+		for o in copies: if o is ObjetToundra and o.plaque and Vector2(o.global_position.x - global_position.x, o.global_position.z - global_position.z).length() < 1.5 and absf(o.global_position.y + 0.3 - global_position.y) < 0.3: but = (o.global_position - global_position) * Vector3(1, 0, 1) + devant() * 3.0; break
 	for f: float in [1.0, 0.85, 0.7]:
-		var p := global_position + but * f; var y := surface(p, i.get("cale", 0.42) if i.get("flotte", false) else 0.0, i.get("eau", false))
+		var p := global_position + but * f; var y := surface(p, i.get("cale", 0.42) if i.get("flotte", false) or i.get("radeau", false) else 0.0, i.get("eau", false))
 		if y > -50.0 and y - global_position.y < 2.7: pose_pos = Vector3(p.x, y, p.z); pose_ok = true; break
 	if not pose_ok: pose_pos = global_position + but; pose_pos.y = maxf(m.hauteur(pose_pos.x, pose_pos.z), global_position.y)
 	fantome.visible = proche == null or e.vise != null; fantome.global_position = pose_pos; fantome.rotation.y = atan2(but.x, but.z)
 	for q in Modele.maillages(fantome): q.material_override.set_shader_parameter("ok", 1.0 if pose_ok else 0.0)
-	if id == "grenouille" and pose_ok and fantome.visible: anneau.visible = true; anneau.global_position = arrivee(pose_pos, but.normalized()) + Vector3.UP * 0.08; anneau.scale = Vector3.ONE * (1.0 + sin(t * 6.0) * 0.08)
+	if id in ["grenouille", "chouette"] and pose_ok and fantome.visible: anneau.visible = true; anneau.global_position = (arrivee(pose_pos, but.normalized()) if id == "grenouille" else ObjetToundra.depose(m, pose_pos, but.normalized())) + Vector3.UP * 0.08; anneau.scale = Vector3.ONE * (1.0 + sin(t * 6.0) * 0.08)
 func _viser_pont(id: String) -> void:
 	if fantome_id != id:
 		if fantome: fantome.queue_free()
@@ -225,6 +244,7 @@ func lancer() -> void:
 	if o == null: Sons.jouer("non", global_position); return
 	lie = o; ecart = o.global_position - global_position; inverse = false; geste = 0.4; Sons.jouer("liane", global_position)
 	if o is Objet: o.lie = self
+var dit_mou := false
 func lacher() -> void:
 	if is_instance_valid(lie) and lie is Objet: lie.lie = null
 	lie = null; inverse = false; liane.visible = false
@@ -236,6 +256,7 @@ func _liane() -> void:
 	var im: ImmediateMesh = liane.mesh; im.clear_surfaces(); im.surface_begin(Mesh.PRIMITIVE_TRIANGLE_STRIP)
 	liane.global_transform = Transform3D.IDENTITY
 	var a: Vector3 = global_position + Vector3.UP * 0.7 + devant() * 0.3; var b: Vector3 = lie.global_position + Vector3.UP * (0.0 if lie.is_in_group("vole") or lie.get("id") == "boulet" else 0.5)
+	if m.jeu.premiere_personne: a = global_position + Vector3.UP * 0.62 + devant().cross(Vector3.UP) * 0.42 + devant() * 0.2   # elle part de la main droite, pas du milieu de la vue
 	var c: Vector3 = Vector3.UP.cross(b - a).normalized() if (b - a).cross(Vector3.UP).length() > 0.05 else Vector3.RIGHT
 	for i in 25:
 		var k := i / 24.0; var p := a.lerp(b, k) + Vector3.DOWN * sin(k * PI) * 0.35 + c * sin(k * 20.0 + t * 6.0) * 0.07 * sin(k * PI)
@@ -275,14 +296,15 @@ func _anime(dt: float, d: float) -> void:
 	var s := sin(marche) * clampf(v / 5.0, 0, 1); var r := sin(t * 2.4) * 0.02
 	if not au_sol and not inverse: P.jambeG.rotation.x = 0.5; P.jambeD.rotation.x = -0.6; P.brasG.rotation.x = lerpf(P.brasG.rotation.x, -2.4, 0.2); P.brasD.rotation.x = P.brasG.rotation.x
 	else: P.jambeG.rotation.x = s * 0.9; P.jambeD.rotation.x = -s * 0.9; P.brasG.rotation.x = lerpf(P.brasG.rotation.x, -s * 0.9, 0.4); P.brasD.rotation.x = lerpf(P.brasD.rotation.x, s * 0.9, 0.4)
-	if plane or inverse or monture: P.brasG.rotation.x = -3.0; P.brasD.rotation.x = -3.0
+	if monture and monture.ecorce == null: P.jambeG.rotation.x = -1.35; P.jambeD.rotation.x = -1.35; P.brasG.rotation.x = -1.2 - 0.15 * sin(t * 9.0); P.brasD.rotation.x = P.brasG.rotation.x
+	elif plane or inverse or monture: P.brasG.rotation.x = -3.0; P.brasD.rotation.x = -3.0
 	elif lie: P.brasG.rotation.x = -1.4; P.brasD.rotation.x = -1.4
 	if geste > 0.0: P.brasD.rotation.x = -1.6; P.brasD.rotation.z = sin(geste * 22.0) * 0.7
 	else: P.brasD.rotation.z = 0.0
 	P.tete.position = P.tete.get_meta("p") + Vector3(0, absf(sin(marche)) * 0.045 * clampf(v / 5.0, 0, 1) + r, 0); P.tete.rotation.z = s * 0.05; P.corps.position = P.corps.get_meta("p") + Vector3(0, absf(sin(marche)) * 0.03 * clampf(v / 5.0, 0, 1), 0)
-	corps.rotation.x = lerpf(corps.rotation.x, 0.5 if plane and not au_sol else d * 0.10, 0.12)
+	corps.rotation.x = lerpf(corps.rotation.x, 0.5 if plane and not au_sol else (1.35 if glisse and v > 7.0 else d * 0.10), 0.12)   # sur une pente gelee, il finit sur le ventre
 	corps.visible = (invincible <= 0.0 or fmod(invincible, 0.2) > 0.08) and not m.jeu.premiere_personne
 	if au_sol and v > 1.0:
 		pas_t += v * dt
-		if pas_t > 1.5: pas_t = 0.0; Sons.jouer("pas", global_position, 0.35)
+		if pas_t > (1.5 if not glisse else 3.0): pas_t = 0.0; Sons.jouer("glisse" if glisse else "pas", global_position, 0.35)
 	if plane: plane.global_position = global_position + Vector3.UP * 1.55; plane.rotation.y = corps.rotation.y; plane.vol = not au_sol

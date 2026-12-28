@@ -24,6 +24,7 @@ static func donnees() -> Dictionary:
 	"objets": [
 		{"g": "passage", "id": "sortie_v", "p": V.call(0, 53), "a": PI, "vers": "marais", "mains": 0, "entrer": "Ressortir par la gueule", "arrive": Vector3(-8, -1.25, 11), "cap": 0.0},
 		{"g": "panneau", "p": V.call(3.4, 43.6), "a": -0.5, "txt": ["Le marais a un ventre, et ce ventre a une gardienne.", "« Elle nage quand l'eau est haute. Elle dort quand l'eau s'en va. »"]},
+		{"g": "decor", "m": "tronccouche", "p": V.call(0, 9.5), "a": PI / 2, "h": 3.0, "s": 0.86, "b": Vector3(2.4, 2.8, 12.0), "r": 0.0},   # son ventre touche presque l'eau haute : a pied a maree basse, pas debout sur une feuille
 		{"g": "ammonite", "id": "am_v1", "p": V.call(4.6, 28.6), "a": -0.5}, {"g": "ambre", "p": V.call(-7.5, 24)}, {"g": "ambre", "p": V.call(0, 8)},
 		{"g": "ammonite", "id": "am_v2", "p": V.call(-10.4, -4.6), "a": 1.0}, {"g": "ambre", "p": V.call(7.4, -1.0)},
 		{"g": "oeuf", "id": "oeuf_ventre", "don": "ambres", "p": V.call(5.0, 0.8), "a": -0.5},

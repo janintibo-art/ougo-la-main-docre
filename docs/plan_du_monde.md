@@ -1,13 +1,13 @@
 # Plan du monde d'Ougo
 
-Le Blanc a effacé dix terres. Chaque terre retrouvée ajoute des couleurs, des habitants, des empreintes et un gardien à soigner. La version 0.3.1 contient les trois premières.
+Le Blanc a effacé dix terres. Chaque terre retrouvée ajoute des couleurs, des habitants, des empreintes et un gardien à soigner. La version 0.4.0 contient les quatre premières.
 
 | Terre | Ambiance | Nouvelles empreintes (idées) | Énigmes de la terre | Gardien |
 |---|---|---|---|---|
 | 1. Vallée des Fougères (faite) | prairie ocre, rivière | bloc, rondin, tambour, feu, champilampe, Raptounet, Mammouton, Ptéroplume | poids, pont, rebond, vol plané | l'Auroch Blanc |
 | 2. Marais aux Champilampes (faite) | soir turquoise, champignons lumineux | nénuphar filant, grenouille ressort, luciole | lumière, eau qui monte et descend, lancers | la Grande Salamandre |
 | 3. Forêt des Arbres-Dragons (faite) | arbres géants, passerelles | liane-pont, scarabée porteur, graine qui pousse | hauteur, plantes qui grandissent | le Cerf aux Mille Bois |
-| 4. Toundra des Mammoutons | neige bleue, aurores | glaçon, traîneau, chouette | glisse, glace et feu | le Mammouth Endormi |
+| 4. Toundra des Mammoutons (faite) | neige bleue, aurores | glaçon, traîneau, chouette | glisse, vent, glace et feu, vol | le Mammouth Endormi |
 | 5. Volcan Ronron | lave rose, vapeur | tortue de basalte, geyser, piment | chaleur, plates-formes, explosions | le Volcan lui-même |
 | 6. Désert des Os qui chantent | dunes, squelettes géants | os-flûte, taupe, tourbillon de sable | sons, chemins sous le sable | la Reine Scorpion |
 | 7. Falaises des Ptéroplumes | vents, nids | éventail, nuage, œuf-ballon | courants d'air | le Vieux Ptéro |

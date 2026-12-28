@@ -43,7 +43,7 @@ static func _ligne(r: Dictionary, j: int, n: int, pas: float, T: float, lh: Arra
 	for i in n:
 		var p := Vector2(i * pas - T / 2, j * pas - T / 2)
 		var w := bruit.get_noise_2dv(p); var w2 := bruit.get_noise_2d(p.x * 2.5 + 50, p.y * 2.5); var o := (w + w2 * 0.4) * 1.5
-		var h: float = r.get("base", 0.0) + bruit.get_noise_2d(p.x * 0.35, p.y * 0.35 + 90) * float(r.get("houle", 0.35)); var chemin := 0.0; var sable := 0.0
+		var h: float = r.get("base", 0.0) + bruit.get_noise_2d(p.x * 0.35, p.y * 0.35 + 90) * float(r.get("houle", 0.35)); var chemin := 0.0; var sable := 0.0; var glace := 0.0
 		for f in r.formes:
 			match f[0]:
 				"plateau": # centre, rayon, hauteur
@@ -61,6 +61,12 @@ static func _ligne(r: Dictionary, j: int, n: int, pas: float, T: float, lh: Arra
 				"rampe":   # de, hauteur, a, hauteur, demi-largeur
 					var s := _seg(p, f[1], f[3])
 					if s.x < f[5] + 2.0: h = lerpf(h, lerpf(f[2], f[4], s.y), _dans(s.x - f[5] + o * 0.2, 0.6))
+				"piste":   # points (x, hauteur, z), demi-largeur : une pente en plusieurs morceaux, sans marche entre eux
+					var d: float = 1e9; var hp := 0.0
+					for k in f[1].size() - 1:
+						var a: Vector3 = f[1][k]; var b: Vector3 = f[1][k + 1]; var s := _seg(p, Vector2(a.x, a.z), Vector2(b.x, b.z)); if s.x < d: d = s.x; hp = lerpf(a.y, b.y, s.y)
+					d += -f[2] + o * 0.2
+					if d < 2.0: h = lerpf(h, hp, _dans(d, 0.5))
 				"riviere": # points, demi-largeur, fond
 					var d: float = 1e9
 					for k in f[1].size() - 1: d = minf(d, _seg(p, f[1][k], f[1][k + 1]).x)
@@ -74,8 +80,13 @@ static func _ligne(r: Dictionary, j: int, n: int, pas: float, T: float, lh: Arra
 				"lac":
 					var d: float = p.distance_to(f[1]) - f[2] + o
 					if d < 4.0: h = lerpf(h, f[3], 1.0 - smoothstep(-1.8, 0.7, d)); sable = maxf(sable, 1.0 - smoothstep(0.6, 3.0, d))
+				"glace":   # centre, rayon, hauteur : un lac gele, bien plat
+					var d: float = p.distance_to(f[1]) - f[2] + o * 0.12
+					if d < 2.0: h = lerpf(h, f[3], _dans(d, 0.7)); glace = maxf(glace, 1.0 - smoothstep(-0.7, -0.3, d))
+				"gel":     # points, demi-largeur : la pente gele, sans changer sa hauteur
+					for k in f[1].size() - 1: glace = maxf(glace, 1.0 - smoothstep(-0.25, 0.25, _seg(p, f[1][k], f[1][k + 1]).x - f[2] + o * 0.12))
 				"chemin":
 					for k in f[1].size() - 1: chemin = maxf(chemin, 1.0 - smoothstep(f[2] - 0.8, f[2] + 0.8, _seg(p, f[1][k], f[1][k + 1]).x + o * 0.4))
 				"place": chemin = maxf(chemin, 1.0 - smoothstep(f[2] - 0.8, f[2] + 0.8, p.distance_to(f[1]) + o * 0.5))
-		hs[i] = h; cs[i] = Color(chemin, sable if h < 0.6 else 0.0, clampf((h - 1.0) * 0.12, 0, 1))
+		hs[i] = h; cs[i] = Color(chemin, sable if h < 0.6 else 0.0, clampf((h - 1.0) * 0.12, 0, 1), 1.0 - glace)
 	lh[j] = hs; lc[j] = cs

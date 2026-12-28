@@ -74,7 +74,7 @@ static func donnees() -> Dictionary:
 
 static func fleurs() -> int: return int(Etat.fait("fleur_n")) + int(Etat.fait("fleur_s")) + int(Etat.fait("fleur_e"))
 static func objectif(m: Monde) -> String:
-	if Etat.fait("cerf"): return "L'Arbre-Mère est réveillée. Il reste des trésors à trouver !"
+	if Etat.fait("cerf"): return "L'Arbre-Mère est réveillée. Il reste des trésors à trouver !" if Etat.fait("mammouth") else ("L'Arbre-Mère est réveillée ! La toundra t'attend, au nord-ouest de la Vallée" if Etat.fait("vu_toundra") else "L'Arbre-Mère est réveillée ! Une porte s'est ouverte au nord-ouest de la Vallée")
 	if not Etat.connus.has("lianepont") and m.heros.global_position.x < -44: return "Touche le petit pont de lianes, près du ravin"
 	if not Etat.fait("vu_seve") and fleurs() < 3: return "Monte à Perchebourg et parle à Nonna Sève"
 	return "Réveille les trois Grandes Fleurs (%d sur 3)" % fleurs() if fleurs() < 3 else "Entre dans l'Arbre-Mère, au nord-est"

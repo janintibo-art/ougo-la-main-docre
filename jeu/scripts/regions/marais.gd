@@ -21,12 +21,12 @@ static func donnees() -> Dictionary:
 		# le grand etang : une chaussee noyee mene a la gueule de pierre
 		["plateau", V.call(-8, -3.5), 7.5, 3.0], ["couloir", V.call(7, 14), V.call(-8, 13), 2.3, -1.25], ["couloir", V.call(-8, 13), V.call(-8, 0.5), 2.5, -1.25],
 		# la mangrove : le Grand Champilampe du nord et l'ilot secret
-		["lac", V.call(3, -62), 11.5, -3.4], ["plateau", V.call(3, -61), 6.5, 2.4], ["plateau", V.call(-5.5, -38.5), 3.2, 0.7],
+		["lac", V.call(3, -62), 11.5, -3.4], ["plateau", V.call(3, -61), 6.5, 3.0], ["plateau", V.call(-5.5, -38.5), 3.2, 0.7],
 		# les bassins de l'ouest
 		["plateau", V.call(-37, 4), 9.0, 0.0], ["rampe", V.call(-41, -3), 0.0, V.call(-42.5, -9.5), -1.25, 1.8], ["rampe", V.call(-30, 8), 0.0, V.call(-24.5, 12), -1.25, 1.8], ["fosse", V.call(-40.5, -15), 3.6, -1.25],
 		["boite", V.call(-67, -14), V.call(10, 21), 8.5], ["fosse", V.call(-65.5, -16), 6.8, 0.55], ["couloir", V.call(-64, -16), V.call(-54.6, -16), 1.9, 0.55], ["couloir", V.call(-37, 18), V.call(-37, 9), 1.7, -1.25],
 		# le val des grenouilles
-		["plateau", V.call(-1, 36), 8.0, 0.0], ["rampe", V.call(5, 32), 0.0, V.call(10.5, 29), -1.25, 1.8], ["plateau", V.call(-17.5, 42), 4.5, 2.2], ["plateau", V.call(-31, 47.5), 5.2, 2.2], ["plateau", V.call(-31, 61.6), 2.7, 2.2],
+		["plateau", V.call(-1, 36), 8.0, 0.0], ["rampe", V.call(5, 32), 0.0, V.call(10.5, 29), -1.25, 1.8], ["plateau", V.call(-17.5, 42), 4.5, 2.2], ["plateau", V.call(-31, 47.5), 5.2, 2.2], ["plateau", V.call(-31, 61.6), 2.7, 2.8],
 		["boite", V.call(-61, 50), V.call(13, 14), 9.5], ["plateau", V.call(-45.5, 49), 3.2, 2.2], ["couloir", V.call(-46, 49), V.call(-56, 49.5), 2.1, 2.2], ["fosse", V.call(-60, 50), 7.6, 2.2],
 		# la chorale, la tour, le camp, les trois yeux
 		["plateau", V.call(-44, -54), 8.5, 0.0], ["rampe", V.call(-42, -47), 0.0, V.call(-40.5, -40.5), -1.25, 1.8], ["plateau", V.call(-24, -47), 4.5, 0.0],
@@ -76,7 +76,7 @@ static func donnees() -> Dictionary:
 		{"g": "voyage", "id": "marais_village", "p": V.call(18.6, 15.8), "a": 0.7}, {"g": "voyage", "id": "marais_ouest", "p": V.call(-33.4, 8.8), "a": 3.1},
 		{"g": "ambre", "p": V.call(-14, 13)}, {"g": "ambre", "p": V.call(8, 27)}, {"g": "ambre", "p": V.call(41, 44)}, {"g": "ambre", "p": V.call(62, -34)}, {"g": "ambre", "p": V.call(-24, 12)},
 		# la gueule de pierre
-		{"g": "decor", "m": "gueule", "p": V.call(-8, -1.6), "a": 0.0, "h": -1.25, "r": 0.0}, {"g": "passage", "id": "gueule", "p": V.call(-8, -0.6), "a": 0.0, "s": 1.0, "vers": "ventre", "mains": 0, "cond": ["lampe_n", "lampe_s", "lampe_o"], "entrer": "Entrer dans le Ventre du Marais", "noye": ["Le bas de la porte est sous l'eau.", "Il faut faire descendre le marais. L'ammonite de Roseaubourg est réveillée !"], "sans": ["La grande gueule reste fermée. Elle attend que le marais se rallume.", "Il faut réveiller les trois Grands Champilampes : au nord, au sud et à l'ouest."]},
+		{"g": "decor", "m": "gueule", "p": V.call(-8, -1.6), "a": 0.0, "h": -1.25, "r": 0.0}, {"g": "passage", "id": "gueule", "p": V.call(-8, -0.6), "a": 0.0, "s": 1.0, "fond": 2.6, "vers": "ventre", "mains": 0, "cond": ["lampe_n", "lampe_s", "lampe_o"], "entrer": "Entrer dans le Ventre du Marais", "noye": ["Le bas de la porte est sous l'eau.", "Il faut faire descendre le marais. L'ammonite de Roseaubourg est réveillée !"], "sans": ["La grande gueule reste fermée. Elle attend que le marais se rallume.", "Il faut réveiller les trois Grands Champilampes : au nord, au sud et à l'ouest."]},
 	]}
 	for e in [[18.6, -36.6, 0.05], [15.4, -39.0, 0.35], [12.0, -41.2, 0.7], [9.6, -44.2, 1.05], [7.6, -47.6, 1.45], [5.8, -51.0, 1.85], [4.6, -53.4, 2.2], [8.6, -39.6, 0.75], [4.9, -39.0, 0.75], [1.2, -39.2, 0.75]]: r.objets.append({"g": "dormeur", "p": Vector2(e[0], e[1]), "h": e[2]})
 	for i in 7: var a := 0.45 - i * 0.50; r.objets.append({"g": "dormeur", "p": TOUR + Vector2(sin(a), cos(a)) * 7.2, "h": 0.8 + i * 0.95})

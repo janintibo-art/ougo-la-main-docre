@@ -15,12 +15,15 @@ func _ready() -> void:
 	var x := XRServer.find_interface("OpenXR")
 	if reel and x and x.has_signal("pose_recentered"): x.pose_recentered.connect(recentrer)
 	if reel and x and x.has_signal("session_stopping"): x.session_stopping.connect(func() -> void: if jeu.joue: jeu.garder())   # sortie par le menu du casque
+	if reel and x and x.has_signal("session_visible"): x.session_visible.connect(func() -> void: if jeu.joue and hud.ecran == "" and hud.lignes.is_empty() and not get_tree().paused: jeu.pause())   # le menu du casque est ouvert : le jeu attend
 	if reel and x: x.session_begun.connect(_cadence.bind(x)); if x.has_signal("refresh_rate_changed"): x.refresh_rate_changed.connect(func(_f: float) -> void: _cadence(x))
+	if reel and Etat.finesse < 2: var ecr := get_viewport(); ecr.vrs_mode = Viewport.VRS_XR; ecr.msaa_3d = Viewport.MSAA_2X if Etat.finesse == 0 else Viewport.MSAA_4X   # casque seul : les bords de la vue un peu moins fins
 	world_scale = MAQUETTE
 func _trait(c: Color) -> MeshInstance3D:
 	var r := MeshInstance3D.new(); r.top_level = true; var cy := CylinderMesh.new(); cy.top_radius = 0.02; cy.bottom_radius = 0.02; cy.height = 1.0; cy.radial_segments = 6; r.mesh = cy; var m := StandardMaterial3D.new(); m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED; m.albedo_color = c; r.material_override = m; r.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; add_child(r); return r
 func recentrer() -> void: recentre = 3
 func _cadence(x: Object) -> void: # un pas de physique par image du casque, sinon le decor tremble a 72 ou 120 Hz
+	if Etat.finesse < 2 and reel and x.get_display_refresh_rate() > 72.5: x.set_display_refresh_rate(72.0)   # casque seul : une image toutes les 14 ms
 	var f: float = x.get_display_refresh_rate(); if f >= 60.0: Engine.physics_ticks_per_second = clampi(roundi(f), 60, 144)
 func changer_vue() -> void: jeu.premiere_personne = not jeu.premiere_personne; world_scale = 0.8 if jeu.premiere_personne else MAQUETTE; noir = 1.0; recentre = 3; voile.visible = true; voile.scale = Vector3.ONE * world_scale; voile.material_override.set_shader_parameter("noir", 1.0)
 func _front(c: XRController3D, b: String, analog := false) -> bool:
@@ -47,7 +50,7 @@ func _process(dt: float) -> void:
 	elif jeu.premiere_personne and ancre.distance_to(v) > 2.0: ancre = v; noir = 1.0
 	elif jeu.premiere_personne: ancre = Vector3(v.x, lerpf(ancre.y, v.y, 1 - exp(-12 * dt)), v.z) if absf(ancre.y - v.y) < 3.0 else v
 	elif Etat.reglages.vr_doux: ancre = ancre.lerp(v, 1 - exp(-3.2 * dt)) if ancre.distance_to(v) < 14.0 else v
-	elif ancre.distance_to(v) > 3.4: ancre = v; noir = 1.0
+	elif ancre.distance_to(v) > (12.0 if emporte else 3.4): ancre = v; noir = 1.0   # en traineau, un saut plus long : la vue ne doit pas clignoter
 	var ac: bool = jeu.premiere_personne and is_instance_valid(h.monture) and h.monture.ecorce != null
 	if ac != accroche: accroche = ac; ancre = v; noir = 1.0   # le scarabee s'agrippe ou lache : la vue bouge d'un coup, les yeux fermes
 	_placer(ancre); noir = maxf(0.0, noir - dt * 4.0); var cache := maxf(noir, hud.voile); voile.material_override.set_shader_parameter("noir", cache); voile.material_override.set_shader_parameter("tunnel", tunnel); voile.visible = maxf(cache, tunnel) > 0.01; voile.scale = Vector3.ONE * world_scale
@@ -78,9 +81,11 @@ func _commandes(dt: float, h: Heros, menu: bool) -> void:
 	if Etat.reglages.vr_tourne: # en continu : la vue tourne autour d'Ougo
 		var r := sd.x if absf(sd.x) > 0.2 and absf(sd.x) > absf(sd.y) else 0.0; tourne = r != 0.0
 		if tourne: var q := -r * dt * 1.7; cap += q; ancre = h.global_position + (ancre - h.global_position).rotated(Vector3.UP, q)
-	elif absf(sd.x) > 0.7 and absf(sd.x) > absf(sd.y): if not cran: cran = true; cap -= signf(sd.x) * PI / 6; ancre = _voulu(); noir = 0.6
+	elif absf(sd.x) > 0.7 and absf(sd.x) > absf(sd.y):
+		if not cran: cran = true; cap -= signf(sd.x) * PI / 6; ancre = _voulu(); noir = 0.6
 	elif absf(sd.x) < 0.3: cran = false
-	if absf(sd.y) > 0.7 and absf(sd.y) > absf(sd.x): if not cran_y: cran_y = true; Etat.tourner(1 if sd.y < 0 else -1); Sons.jouer("mot", h.global_position)
+	if absf(sd.y) > 0.7 and absf(sd.y) > absf(sd.x):
+		if not cran_y: cran_y = true; Etat.tourner(1 if sd.y < 0 else -1); Sons.jouer("mot", h.global_position)
 	elif absf(sd.y) < 0.3: cran_y = false
 	if A: h.e.coup("saut")
 	if B: h.e.coup("agir")

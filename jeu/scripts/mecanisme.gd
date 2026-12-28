@@ -14,8 +14,8 @@ func _ready() -> void:
 	match g:
 		"source":
 			add_to_group("interactif"); portee = 2.3
-			var bete: bool = id in ["raptounet", "mammouton", "ptero", "luciole"]
-			corps = Modele.creer(id); add_child(corps); position.y += {"ptero": 0.35, "luciole": 1.1}.get(id, 0.0)
+			var bete: bool = id in ["raptounet", "mammouton", "ptero", "luciole", "chouette"]
+			corps = Modele.creer(id); add_child(corps); position.y += {"ptero": 0.35, "luciole": 1.1, "chouette": 0.9}.get(id, 0.0)
 			if not bete: _solide(boite(Empreintes.TOUT[id].boite), Empreintes.TOUT[id].h, 4)
 			if id in ["feu", "champilampe", "luciole"]: add_to_group("lumiere"); _lum(Color({"feu": "#ff9a4a", "champilampe": "#6ff5e0", "luciole": "#f4ff9a"}[id]), 1.1 if id != "luciole" else 0.1, 7.0)
 			if id == "feu": add_to_group("chaud")
@@ -27,8 +27,8 @@ func _ready() -> void:
 			for n in corps.get_children(): n.set_meta("p", n.position)
 		"dalle": corps = Modele.creer("dalle"); add_child(corps)
 		"porte": corps = Modele.creer("porte"); add_child(corps); _solide(boite(Vector3(4.2, 14, 0.6)), 7.0); if Etat.fait(id): _ouvrir(true)
-		"ronces": corps = Modele.creer("ronces"); add_child(corps); _solide(boite(Vector3(4.4, 5, 0.9)), 2.5); if Etat.fait(id): queue_free()
-		"fissure": corps = Modele.creer("fissure"); add_child(corps); corps.scale = Vector3(1.15, 1.1, 1.1); _solide(boite(Vector3(4.4, 5, 1.2)), 2.5); add_to_group("fissures"); if Etat.fait(id): queue_free()
+		"ronces": corps = Modele.creer("ronces"); add_child(corps); _solide(boite(Vector3(4.4, 14, 0.9)), 7.0); if Etat.fait(id): queue_free()
+		"fissure": corps = Modele.creer("fissure"); add_child(corps); corps.scale = Vector3(1.15, 1.1, 1.1); _solide(boite(Vector3(4.4, 14, 1.2)), 7.0); add_to_group("fissures"); if Etat.fait(id): queue_free()
 		"brasero": corps = Modele.creer("brasero"); add_child(corps); _solide(cylindre(0.5, 1.1), 0.55); _lum(Color("#ff9a4a"), 1.7, 8.0); lumiere.visible = false; corps.get_node("flamme").scale = Vector3.ONE * 0.01; if Etat.fait(d.get("fait", "cercle")): actif = true
 		"oeil": corps = Modele.creer("oeilcristal"); add_child(corps); _solide(cylindre(0.4, 1.5), 0.75)
 		"oeuf":
@@ -42,7 +42,8 @@ func _ready() -> void:
 			var de := Decal.new(); de.texture_albedo = load("res://images/%s.svg" % d.img); var l: float = d.l; var r: float = float(de.texture_albedo.get_height()) / de.texture_albedo.get_width(); de.size = Vector3(l, 5.0, l * r); var n := Vector3(sin(rotation.y), 0, cos(rotation.y))
 			rotation = Vector3.ZERO; de.basis = Basis(n.cross(Vector3.DOWN), n, Vector3.DOWN); de.position.y = d.h; de.normal_fade = 0.25; de.upper_fade = 0.01; de.lower_fade = 0.01; de.albedo_mix = 0.92; add_child(de)
 		"decor":
-			corps = Modele.creer(d.m); add_child(corps); if d.has("lum"): _lum(Color(d.lum), d.get("lum_y", 1.6), 8.0); corps.scale = Vector3.ONE * float(d.get("s", 1.0))
+			corps = Modele.creer(d.m); if d.m in ["defenses", "tronccouche"]: Modele.effacable(corps, 0.016 if d.m == "defenses" else 0.03)
+			add_child(corps); if d.has("lum"): _lum(Color(d.lum), d.get("lum_y", 1.6), 8.0); corps.scale = Vector3.ONE * float(d.get("s", 1.0))
 			if d.has("c"): Modele.param(corps, "couleur", Color(d.c))
 			if d.r > 0.0: _solide(cylindre(d.r, 5.0), 2.4 if d.m != "hutte" else 0.6)
 			if d.has("b"): _solide(boite(d.b), -d.b.y / 2.0)
@@ -73,7 +74,7 @@ func _marque(y: float) -> void: # main blanche qui flotte : « on peut memoriser
 func _passage() -> void:
 	var e: float = d.get("s", 1.35); corps = Modele.creer("porte"); corps.scale = Vector3.ONE * e; add_child(corps); corps.get_node("panneau").visible = d.mains > 0 or not _conditions(); add_to_group("interactif"); portee = 3.0
 	var noir := MeshInstance3D.new(); var q := QuadMesh.new(); q.size = Vector2(4.6, 4.4) * e / 1.35; noir.mesh = q; noir.position = Vector3(0, 2.1 * e / 1.35, -0.6); var mt := StandardMaterial3D.new(); mt.albedo_color = Color("#170a22"); mt.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED; noir.material_override = mt; add_child(noir)
-	if d.has("s"): _solide(boite(Vector3(6, 6, 0.8)), 3.0)
+	if d.has("s"): var fond: float = d.get("fond", 0.8); _solide(boite(Vector3(6, 6, fond)), 3.0); coll.position.z = 0.4 - fond * 0.5   # fond : ce qu'il faut pour toucher la falaise, sinon on tombe derriere
 	else: _solide(boite(Vector3(6, 7, 3)), 3.5); coll.position.z = -1.1   # epaisse : pas de fente entre la porte et le massif
 	if d.mains > 0:
 		var i := 0
@@ -179,6 +180,7 @@ func _physics_process(dt: float) -> void:
 			if id == "filant": global_position.y = maxf(m.eau, m.hauteur(global_position.x, global_position.z)) + 0.02 + sin(t * 1.6) * 0.02
 			if id == "grenouille": corps.get_node("corps").position.y = 0.3 + absf(sin(t * 2.6)) * 0.05; if fmod(t, 6.0) < dt: Sons.jouer("croa", global_position, 0.35)
 			if id == "ptero": corps.position.y = sin(t * 2) * 0.1; corps.get_node("aileG").rotation.z = sin(t * 3) * 0.35; corps.get_node("aileD").rotation.z = -sin(t * 3) * 0.35
+			if id == "chouette": corps.position.y = sin(t * 2.4) * 0.08; corps.get_node("aileG").rotation.z = sin(t * 7.0) * 0.4; corps.get_node("aileD").rotation.z = -sin(t * 7.0) * 0.4; corps.get_node("tete").rotation.y = sin(t * 0.9) * 0.9
 			if id == "feu": corps.get_node("flamme").scale.y = 1.0 + sin(t * 9) * 0.15; corps.get_node("flamme").rotation.y = t
 		"ambre":
 			corps.rotation.y = t * 2.0; corps.position.y = sin(t * 2.4) * 0.08

@@ -134,4 +134,51 @@ def arbremere(L, Q, b): # le coeur bat, la seve monte
         if m >= 4 and m % 2 == 0: poser(Q, flute(F(a[3] + 12), 1.8 * b, .15), o * b); poser(Q, flute(F(a[2] + 12), 1.8 * b, .13), (o + 2) * b)
         if m >= 4 and m % 2: poser(Q, flute(F(a[1] + 12), 3.4 * b, .14), (o + .5) * b)
 morceau('m_arbremere', 69, 12, arbremere)
+# terre 4 : la toundra (cloches de glace, grelots, choeur) et le grand sommeil (une berceuse)
+def celesta(f, d=1.8, v=1.0): t = T(d); return v * np.minimum(1, t * 600) * (np.sin(2 * np.pi * f * t) * np.exp(-2.6 * t) + .30 * np.sin(2 * np.pi * f * 4.0 * t) * np.exp(-7 * t) + .16 * np.sin(2 * np.pi * f * 6.7 * t) * np.exp(-14 * t))
+def cloche(f, d=2.8, v=1.0): t = T(d); return v * np.minimum(1, t * 800) * sum(a * np.sin(2 * np.pi * f * r * t) * np.exp(-k * t) for r, a, k in ((.5, .5, 1.1), (1, 1, 1.6), (1.19, .55, 2.2), (1.56, .35, 2.8), (2.0, .55, 3.2), (2.66, .25, 5), (3.76, .18, 8)))
+def grelot(v=1.0): t = T(.12); return v * sum(np.sin(2 * np.pi * f * t + p) for f, p in ((5200, 0), (6350, 1), (7480, 2), (8900, .5))) * np.exp(-38 * t) * np.minimum(1, t * 900) * .3
+def rafale(d, f0, f1): t = T(d); e = np.sin(np.pi * t / d); x = R.normal(size=len(t)); return filtre(x, f0) * e ** 2 + filtre(x * np.sin(2 * np.pi * (f1 + 120 * np.sin(2 * np.pi * 1.1 * t)) * t), 1600) * e ** 3 * .8
+t = T(.55); ecrire('glisse', filtre(R.normal(size=len(t)), 5200) * np.sin(np.pi * t / .55) ** 1.2 * .8 + np.sin(2 * np.pi * np.cumsum(900 + 500 * t) / SR) * np.sin(np.pi * t / .55) ** 2 * .12, gain=.35)
+ecrire('choc_glace', suite([(0, celesta(1850, .4, .8)), (.012, celesta(2470, .35, .6)), (0, tamb(170, .25, .8)), (.02, souffle(.2, 6500, 26) * .7)], .5), gain=.65)
+ecrire('fonte', suite([(i * .07 + .02 * R.random(), ton(700 + 500 * R.random(), 1500 + 500 * R.random(), .08, 18) * .5) for i in range(6)] + [(0, souffle(.5, 4200, 6) * .4)], .6), gain=.4)
+ecrire('traineau', suite([(i * .11, grelot(1.2 - i * .1)) for i in range(7)] + [(0, souffle(.8, 3000, 4) * .5), (0, tamb(110, .3, .7))], .95), gain=.55)
+def hou(f, d): t = T(d); e = np.sin(np.pi * t / d) ** .6; p = 2 * np.pi * np.cumsum(f * (1 + .05 * np.sin(np.pi * t / d) + .010 * np.sin(2 * np.pi * 14 * t))) / SR; return e * (np.sin(p) + .18 * np.sin(2 * p) + .06 * filtre(R.normal(size=len(t)), 1500))
+ecrire('chouette', suite([(0, hou(430, .22)), (.30, hou(430, .16)), (.50, hou(470, .55)), (.5, souffle(.5, 1400, 5) * .3)], 1.15), gain=.6)
+ecrire('vent', rafale(3.4, 700, 480), gain=.75); ecrire('eternue', suite([(0, ton(260, 420, .28, 3) * .6), (.30, souffle(.5, 2600, 7) * 1.4), (.30, ton(520, 130, .4, 6))], .9), gain=.8)
+ecrire('craque', suite([(q, bois(1500 + 900 * R.random(), .5 + .5 * R.random())) for q in (0, .05, .13, .17, .28, .31)] + [(0, celesta(2900, .3, .3))], .5), gain=.5)
+ecrire('cloche', suite([(0, cloche(F(74), 3.2)), (0, tamb(200, .15, .4))], 3.3), gain=.8); ecrire('congere', suite([(0, souffle(1.1, 1500, 4) * 1.6), (0, tamb(60, .6, 1.2)), (.06, tamb(75, .5)), (.13, souffle(.8, 3500, 6) * .6)], 1.3), gain=.9)
+ecrire('cristal', suite([(i * .15, celesta(F(n), 2.6, .8)) for i, n in enumerate((62, 69, 74, 76, 81, 86, 88, 93))] + [(0, voix(F(50), 4.0, .8)), (.4, voix(F(69), 3.6, .45)), (.9, voix(F(74), 3.2, .4)), (1.4, cloche(F(86), 2.4, .25))], 4.6), gain=.85)
+t = T(1.9); f = 78 + 62 * np.sin(np.pi * np.minimum(1, t / 1.5)) + 4 * np.sin(2 * np.pi * 17 * t); p = 2 * np.pi * np.cumsum(f) / SR; ecrire('mammouth', filtre(np.tanh(2 * (np.sin(p) + .7 * np.sin(2 * p) + .5 * np.sin(3 * p) + .3 * np.sin(5 * p))) + .2 * R.normal(size=len(t)), 1300) * np.sin(np.pi * t / 1.9) ** .5, gain=.8)
+t = T(1.8); ecrire('ronfle', suite([(0, filtre(np.sign(np.sin(2 * np.pi * np.cumsum(34 + 16 * t) / SR)) * .5 + R.normal(size=len(t)) * .5, 520) * np.sin(np.pi * t / 1.8) ** 1.5 * (1 + .5 * np.sign(np.sin(2 * np.pi * 21 * t)))), (1.25, ton(700, 1100, .4, 3) * .10)], 1.9), gain=.7)
+def toundra(L, Q, b): # re lydien : cloches de glace, grelots au trot, une flute au loin
+    acc = [(38, 57, 62, 66, 69), (40, 56, 62, 64, 71), (35, 54, 59, 62, 69), (43, 55, 59, 66, 71)]
+    mel = [[(0, 78, 1.5), (1.5, 76, .5), (2, 74, 1), (3, 69, 1)], [(0, 71, 1), (1, 76, 1.5), (2.5, 74, .5), (3, 71, 1)], [(0, 74, 1.5), (1.5, 73, .5), (2, 71, 1), (3, 66, 1)], [(0, 69, 1), (1, 71, 1), (2, 74, 2)],
+           [(0, 78, 1), (1, 81, 1), (2, 80, 1), (3, 78, 1)], [(0, 76, 1.5), (1.5, 78, .5), (2, 80, 2)], [(0, 81, 1.5), (1.5, 78, .5), (2, 74, 1), (3, 71, 1)], [(0, 73, 1), (1, 71, 1), (2, 69, 2)]]
+    for m in range(24):
+        a = acc[m % 4]; o = m * 4
+        for q, n in enumerate((1, 2, 3, 4, 3, 2, 4, 3)): poser(L if q % 2 else Q, celesta(F(a[n] + 12), 1.8, .30 if q in (0, 4) else .19), (o + q * .5) * b)
+        for q in range(8): poser(Q if q % 2 else L, grelot(.34 if q % 2 == 0 else .18), (o + q * .5) * b)   # le trot
+        for q, v in ((0, .7), (2, .5), (3.5, .28)): poser(L, tamb(72, .5, v), (o + q) * b)
+        for q in (1, 3): poser(Q, souffle(.10, 3200, 34) * .30, (o + q) * b)   # un pas dans la neige
+        poser(L, voix(F(a[0] + 12), 4.2 * b, .20), o * b); poser(Q, voix(F(a[2]), 4.2 * b, .13), o * b); poser(L, voix(F(a[3]), 4.2 * b, .10), o * b)
+        if m % 4 == 0: poser(Q, cloche(F(a[0] + 36), 2.4, .12), o * b)
+        if m >= 8:
+            for t, n, d in mel[m % 8]:
+                poser(Q, flute(F(n), d * b * .95, .23), (o + t) * b)
+                if m >= 16: poser(L, celesta(F(n + 12), 1.4, .16), (o + t) * b); poser(L, voix(F(n - 12), max(d * b, .5), .10), (o + t) * b)
+morceau('m_toundra', 100, 24, toundra)
+def glacier(L, Q, b): # une berceuse un peu tordue : boite a musique, gros ronflement tout en bas
+    acc = [(45, 57, 60, 64), (41, 57, 60, 65), (48, 55, 60, 64), (40, 56, 59, 62)]; mel = [[(0, 76, 2), (2, 72, 1)], [(0, 77, 1.5), (1.5, 76, .5), (2, 72, 1)], [(0, 79, 2), (2, 76, 1)], [(0, 74, 1), (1, 71, 1), (2, 68, 1)], [(0, 72, 2), (2, 76, 1)], [(0, 81, 1.5), (1.5, 79, .5), (2, 77, 1)], [(0, 76, 3)], [(0, 71, 1.5), (1.5, 74, .5), (2, 71, 1)]]
+    for m in range(16):
+        a = acc[m % 4]; o = m * 3
+        for q, n in ((0, 1), (1, 2), (2, 3)): poser(L if q % 2 else Q, celesta(F(a[n] + 12), 2.2, .30), (o + q) * b)
+        poser(L, voix(F(a[0]), 3.2 * b, .34), o * b); poser(Q, voix(F(a[2]), 3.2 * b, .10), o * b)
+        for t, n, d in mel[m % 8]: poser(Q, celesta(F(n + 12), 2.4, .34 if m >= 4 else .18), (o + t) * b); (poser(L, flute(F(n), d * b * .95, .10), (o + t) * b) if m >= 8 else None)
+        if m % 2 == 0: poser(L, tamb(46, 1.0, .5), o * b); x = T(1.5 * b); poser(L, filtre(R.normal(size=len(x)), 260) * np.sin(np.pi * x / x[-1]) ** 2 * .8, (o + 1) * b)
+        else: poser(Q, filtre(R.normal(size=len(x)), 1500) * np.sin(np.pi * x / x[-1]) ** 2 * .10, (o + 1) * b)
+        if m % 4 == 3: poser(Q, ton(1700, 2500, .10, 18) * .12, (o + 2.5) * b); poser(L, ton(1300, 2100, .10, 18) * .09, (o + 2.75) * b)   # deux gouttes
+morceau('m_glacier', 80, 12, glacier)
+def pouet(f0, f1, d): t = T(d); p = 2 * np.pi * np.cumsum(f0 * (f1 / f0) ** (t / d) * (1 + .02 * np.sin(2 * np.pi * 11 * t))) / SR; return filtre(np.tanh(1.6 * (np.sin(p) + .5 * np.sin(2 * p) + .3 * np.sin(3 * p))), 2200) * np.sin(np.pi * t / d) ** .5
+ecrire('mammouton', suite([(0, pouet(330, 430, .16)), (.2, pouet(420, 640, .34))], .6), gain=.5)
 print('sons ok')

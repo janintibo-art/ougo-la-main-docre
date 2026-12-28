@@ -926,5 +926,249 @@ def nid():
 def perleseve(): # goutte de seve : les veines qui vont a l'Arbre-Mere
     b = P('perle'); b.boule((0, 0, .02), (.30, .30, .12), '#ffffff', sub=2); b.boule((.1, -.1, .1), (.08, .08, .05), '#ffffff', sub=1); return [b]
 
+# ---------------------------------------------------------------- terre 4 : la Toundra des Mammoutons
+GLACE, GLACEB, NEIGE, NEIGEB, IVOIRE = '#a8f0ff', '#4f7fe0', '#f4f8ff', '#a3b4f2', '#fff0cf'
+def gemme(s, p, r, h, col, bas, rot=(0, 0, 0), n=6, pointe=.32, **k): # cristal taille : colonne a facettes et pointe
+    a = .3; vs = []; rings = []
+    for q, z in ((.72, 0), (1.0, h * .16), (.88, h * (1 - pointe)), (.42, h * (1 - pointe * .28))):
+        ring = [s.bm.verts.new((C(a + i * 6.283 / n) * r * q, S(a + i * 6.283 / n) * r * q, z)) for i in range(n)]; rings.append(ring); vs += ring
+    for A, B in zip(rings, rings[1:]):
+        for i in range(n): s.bm.faces.new((A[i], A[(i + 1) % n], B[(i + 1) % n], B[i]))
+    t = s.bm.verts.new((0, 0, h)); b = s.bm.verts.new((0, 0, 0)); vs += [t, b]
+    for i in range(n): s.bm.faces.new((rings[-1][i], rings[-1][(i + 1) % n], t)); s.bm.faces.new((rings[0][(i + 1) % n], rings[0][i], b))
+    return s.fin(vs, col, bas=bas, mat=Matrix.LocRotScale(V(p), Euler(rot), V((1, 1, 1))), **k)
+def reflets(s, y, l, c='#ffffff'): # coups de pinceau clairs sur la glace
+    for x, z, q in l: s.tube([(x - q * .5, y, z - q * .5), (x + q * .5, y, z + q * .5)], [(.05, .02), (.03, .02)], c, n=6, sub=1)
+@modele
+def glacon(): # cube de glace, une fougere prise dedans ; plaque : la rondelle qu'il devient sur l'eau (dessus a z = 0.30)
+    b = P('cube'); b.bloc((0, 0, .6), (1.18, 1.18, 1.2), GLACE, bas=GLACEB, biseau=.16, bruit=.03, freq=2)
+    for y in (-.6, .6): reflets(b, y, [(-.28, .86, .34), (-.12, .74, .22)]); b.tube([(.22, y, .22), (.30, y, .5), (.22, y, .74)], [.03, .03, .015], '#2f8fc0', n=6, sub=2)
+    for i in range(4):
+        for x in (-1, 1): b.tube([(.27, -.6, .34 + i * .1), (.27 + x * (.17 - i * .03), -.605, .42 + i * .1)], [.028, .01], '#2f8fc0', n=5, sub=1)
+    p = P('plaque'); p.tour((0, 0, 0), [(1.2, 0), (1.46, .10), (1.52, .22), (1.44, .30), (.02, .30)], '#e4fbff', bas='#5fa8ec', n=26, bruit=.05, freq=1.5)
+    for i in range(3): a = i * 2.1 + .4; p.tube([(C(a) * .2, S(a) * .2, .30), (C(a + .25) * .75, S(a + .25) * .75, .30), (C(a) * 1.3, S(a) * 1.3, .29)], [(.02, .012)] * 3, '#7fc4f0', n=5, sub=2)
+    return [b, p]
+@modele
+def traineau(): # l'avant vers -Y, assise a z = 0.42
+    b = P('traineau')
+    for x in (-1, 1):
+        b.tube([(x * .42, .98, .10), (x * .42, .3, .05), (x * .42, -.7, .05), (x * .42, -1.12, .22), (x * .42, -1.24, .56), (x * .42, -1.02, .74)], [.055, .06, .06, .06, .05, .03], IVOIRE, bas='#e0b070', n=9)
+        for y in (-.6, .1, .75): b.tube([(x * .42, y, .06), (x * .40, y, .34)], [.045, .045], '#8a4a3c', n=7, sub=1)
+    for i in range(6): b.bloc((0, -.72 + i * .32, .36), (1.02, .26, .10), ['#e08a4a', '#f0a65a'][i % 2], bas='#a5553a', biseau=.04)
+    b.tube([(-.42, -1.05, .72), (0, -1.12, .70), (.42, -1.05, .72)], [.035] * 3, '#8a4a3c', n=7, sub=2)
+    b.boule((0, .42, .44), (.40, .40, .07), '#a5548f', sub=3, bruit=.05, freq=7); b.tube([(0, .78, .42), (-.46, .9, .42), (-.44, .9, .72), (0, .92, .84), (.44, .9, .72), (.46, .9, .42), (0, .78, .42)], [.035] * 7, '#8a4a3c', n=7, sub=3)
+    for x in (-1, 1): b.boule((x * .42, -1.0, .76), .075, '#ff5a3a', sub=2)
+    return [b]
+@modele
+def chouette(): # chouette des neiges ; les serres sont vers z = -0.42
+    c = P('corps', 0, 0, .1); c.boule((0, .05, .12), (.42, .40, .46), NEIGE, bas='#b9b0f5', sub=4, taches='#7a6fd8', tf=5.5, seuil=.12)
+    c.boule((0, -.20, .08), (.27, .22, .32), '#ffffff', bas='#ffd9e6', sub=3)
+    c.tube([(0, .34, .02), (0, .62, -.12), (0, .80, -.14)], [(.18, .07), (.24, .05), (.10, .02)], NEIGE, bas='#8f86e0', n=8, sub=3)
+    for x in (-1, 1):
+        c.tube([(x * .15, -.02, -.24), (x * .16, -.05, -.38)], [.06, .05], '#ffb52e', n=7, sub=1)
+        for q in (-1, 0, 1): c.tube([(x * .16 + q * .05, -.08, -.40), (x * .16 + q * .06, -.18, -.46)], [.035, .015], '#ffb52e', n=5, sub=1)
+    t = P('tete', 0, -.02, .45); t.boule((0, -.04, .66), (.42, .37, .34), NEIGE, bas='#d9d0ff', sub=4)
+    for x in (-1, 1):
+        t.tour((x * .165, -.30, .68), [(.02, .02), (.19, .0), (.20, .05), (.02, .07)], '#ffffff', rot=(1.45, 0, x * .22), n=20)
+        t.boule((x * .165, -.375, .68), (.115, .05, .125), '#ffc92e', sub=3); t.boule((x * .16, -.418, .68), (.06, .03, .07), '#2a1622', sub=2); t.boule((x * .16 + .025, -.44, .71), .02, '#ffffff', sub=1)
+        t.tube([(x * .20, -.08, .92), (x * .32, -.02, 1.10)], [.075, .015], '#7a6fd8', n=6, sub=2)
+    t.tube([(0, -.38, .62), (0, -.47, .55), (0, -.45, .48)], [.05, .04, .012], '#ff8a2e', n=7, sub=2)
+    L = [c, t]
+    for n, x in (('G', 1), ('D', -1)):
+        a = P('aile' + n, x * .34, .02, .28); a.tube([(x * .30, .02, .28), (x * .75, .02, .36), (x * 1.18, .10, .30), (x * 1.45, .22, .20)], [(.22, .05), (.30, .04), (.24, .03), (.04, .015)], NEIGE, bas='#a79cf0', n=10, taches='#7a6fd8', tf=4.5, seuil=.14)
+        for i in range(4): a.tube([(x * (.72 + i * .20), .18, .31 - i * .02), (x * (.80 + i * .23), .50 - i * .04, .24 - i * .03)], [(.09, .02), (.03, .01)], '#8f86e0', n=6, sub=1)
+        L.append(a)
+    return L
+@modele
+def igloo(): # maison de neige, porte en defenses de mammouth
+    b = P('igloo'); b.tour((0, 0, -.1), lisse([(2.15, 0), (2.2, .5), (2.0, 1.25), (1.45, 1.95), (.7, 2.35), (.02, 2.45)], 3), NEIGE, bas=NEIGEB, n=34, bruit=.04, freq=2)
+    for z, r in ((.52, 2.21), (1.10, 2.08), (1.62, 1.78), (2.04, 1.33)): b.tube([(C(q * .2618) * r, S(q * .2618) * r, z) for q in range(25)], [(.028, .03)] * 25, '#7f95e6', n=5, sub=1)
+    for i in range(30): a = i * 2.399; z = .25 + (i % 4) * .53; r = [2.2, 2.17, 1.95, 1.58][i % 4]; b.tube([(C(a) * r, S(a) * r, z - .2), (C(a) * (r - .06), S(a) * (r - .06), z + .22)], [.022, .022], '#7f95e6', n=5, sub=1)
+    b.tube([(0, -1.4, .55), (0, -1.9, .53), (0, -2.2, .5)], [(1.0, .95), (.96, .91), (.90, .86)], NEIGE, bas=NEIGEB, n=20, sub=3); b.boule((0, -2.86, .52), (.62, .22, .72), '#3b1c4a', sub=3)
+    for x in (-1, 1): b.tube([(x * .95, -3.0, -.1), (x * 1.08, -3.05, .8), (x * .72, -3.02, 1.55), (x * .10, -3.0, 1.86)], [.16, .15, .12, .05], IVOIRE, bas='#e0b070', n=9, haut=(0, 1, 0))
+    b.boule((0, -3.02, 1.92), .14, '#ff5a3a', sub=2)
+    for i in range(9): a = i * .698 + .3; b.tube([(C(a) * .9, S(a) * .9, 2.24), (C(a) * 1.35, S(a) * 1.35, 1.98), (C(a) * 1.5, S(a) * 1.5, 1.74)], [(.26, .05), (.24, .05), (.02, .02)], ['#b765a0', '#8b3f80'][i % 2], n=7, sub=2)
+    b.tube([(.3, .2, 2.35), (.32, .2, 2.95)], [.14, .11], '#8a4a3c', n=8, sub=1)
+    f = P('flamme')
+    for x in (-1, 1): f.boule((x * 1.52, -1.40, 1.15), (.20, .12, .24), '#ffe06a', rot=(0, 0, x * -.8), sub=2)
+    f.boule((0, -2.98, .36), (.34, .10, .36), '#ff9a3e', sub=2); return [b, f]
+@modele
+def cristal(): # Grand Cristal d'aurore, endormi ; 5 m de haut, le visage vers -Y
+    b = P('base'); b.tour((0, 0, -.2), lisse([(1.9, 0), (1.75, .35), (1.3, .7), (.4, .85), (.02, .85)], 2), '#8f7ac8', bas='#5a4a94', n=26, bruit=.14, freq=1.4)
+    for i in range(9): a = i * .698; b.boule((C(a) * 1.5, S(a) * 1.5, .34), (.42, .36, .20), NEIGE, bas=NEIGEB, sub=3, bruit=.05)
+    c = P('cristal', 0, 0, .3); c1, c2 = '#ffffff', '#8f9ad8'; gemme(c, (0, 0, .3), 1.05, 4.9, c1, c2, n=6)
+    for x, y, r, h, rx, ry in ((.95, .1, .52, 3.0, .05, .38), (-.98, .15, .56, 3.3, .08, -.34), (.45, .75, .5, 2.6, -.42, .16), (-.5, .8, .42, 2.2, -.45, -.2), (1.25, -.35, .32, 1.5, .25, .62), (-1.3, -.3, .30, 1.4, .22, -.66)): gemme(c, (x, y, .25), r, h, c1, c2, rot=(rx, ry, 0), n=6)
+    d = P('dort'); e = P('eveil')
+    for x in (-1, 1):
+        d.tube([(x * .30 - .15, -.90, 2.28), (x * .30, -.95, 2.19), (x * .30 + .15, -.90, 2.28)], [.035] * 3, '#3a2555', n=6); e.boule((x * .30, -.90, 2.28), (.12, .08, .17), '#2a1622', sub=2); e.boule((x * .30 + .04, -.97, 2.35), .04, '#ffffff', sub=1)
+        for q in (d, e): q.boule((x * .52, -.80, 2.03), (.11, .05, .07), '#ff9fc4', sub=2)
+    d.boule((0, -.93, 2.0), (.05, .03, .04), '#3a2555', sub=1); e.tube([(-.13, -.92, 2.05), (0, -.95, 1.98), (.13, -.92, 2.05)], [.03] * 3, '#3a2555', n=6)
+    return [b, c, d, e]
+@modele
+def cloche(): # cloche de glace pendue a deux os ; son coeur est a z = 1.1
+    b = P('pied')
+    for x in (-1, 1): b.tube([(x * .78, 0, -.1), (x * .80, 0, 1.2), (x * .52, 0, 1.95), (0, 0, 2.12)], [.10, .09, .08, .08], IVOIRE, bas='#e0b070', n=9, haut=(0, 1, 0)); b.boule((x * .78, 0, 0), (.24, .24, .16), NEIGE, bas=NEIGEB, sub=2)
+    b.boule((0, 0, 2.16), .13, '#ff5a3a', sub=2)
+    c = P('cloche', 0, 0, 2.05); c.tube([(0, 0, 2.05), (0, 0, 1.75)], [.03, .03], '#8a4a3c', n=6, sub=1); c.tour((0, 0, .62), lisse([(.58, 0), (.60, .08), (.46, .35), (.38, .78), (.22, 1.08), (.02, 1.16)], 2), GLACE, bas=GLACEB, n=24); c.tube([(C(q * .4488) * .52, S(q * .4488) * .52, .86) for q in range(15)], [.03] * 15, '#ffcf4a', n=5, sub=1)
+    c.boule((0, 0, .60), (.13, .13, .15), '#ffcf4a', sub=2); reflets(c, -.47, [(-.12, 1.15, .24)]); return [b, c]
+@modele
+def pilier(): # colonne de glace de 2.40 m, pour porter la cloche haute
+    b = P('pilier'); b.tour((0, 0, -.3), lisse([(1.0, 0), (.72, .5), (.58, 1.4), (.66, 2.3), (.92, 2.6), (.9, 2.7), (.02, 2.7)], 2), GLACE, bas=GLACEB, n=14, bruit=.07, freq=1.6)
+    for i in range(7): a = i * .898; b.boule((C(a) * .8, S(a) * .8, .05), (.42, .38, .20), NEIGE, bas=NEIGEB, sub=2)
+    return [b]
+@modele
+def murglace(): # un feu le fait fondre. 4.6 m de large, 5 m de haut
+    b = P('mur'); q = random.Random(5); b.bloc((0, .25, 2.2), (4.9, .9, 5.2), '#7fd4f4', bas=GLACEB, biseau=.3, bruit=.12, freq=.9)
+    for i, (x, r, h) in enumerate(((-2.0, .55, 4.2), (-1.15, .62, 5.3), (-.25, .66, 4.7), (.65, .62, 5.6), (1.45, .58, 4.5), (2.15, .5, 5.0))): gemme(b, (x, -.12 - .10 * (i % 2), -.3), r, h, GLACE, GLACEB, rot=(q.uniform(-.03, .03), q.uniform(-.05, .05), 0), n=6, pointe=.2)
+    for x, z in ((-1.2, 1.7), (.62, 2.6), (1.5, 1.4)): reflets(b, -.78, [(x, z, .5), (x + .16, z - .12, .3)])
+    b.boule((0, -.68, 2.0), (.34, .10, .40), '#ff8a3e', sub=3); b.tube([(-.10, -.74, 1.85), (.02, -.78, 2.1), (.08, -.74, 2.45)], [.10, .09, .02], '#ffd23f', n=7)   # dessin d'une flamme
+    return [b]
+@modele
+def congere(): # mur de neige tassee : seul un traineau lance le traverse
+    b = P('neige'); b.bloc((0, .1, 1.3), (6.6, 1.5, 3.4), NEIGE, bas=NEIGEB, biseau=.7, bruit=.22, freq=.9, )
+    for x, z, r in ((-2.6, .5, .9), (-1.2, .3, .8), (.4, .35, .9), (1.8, .3, .85), (2.9, .5, .8), (-1.9, 2.6, .8), (.2, 2.9, .9), (1.9, 2.6, .8)): b.boule((x, -.25, z), (r, .75, r * .7), NEIGE, bas=NEIGEB, sub=3, bruit=.08)
+    for x in (-1, 1): b.tube([(x * .30, -.98, 1.0), (x * .30, -1.04, 1.7), (x * .30, -.98, 2.35)], [.07, .08, .07], '#ff6a3c', n=7, sub=2)
+    for z in (1.25, 1.65, 2.05): b.tube([(-.42, -1.05, z), (.42, -1.05, z)], [.06, .06], '#ff6a3c', n=7, sub=1)
+    return [b]
+@modele
+def cubeglace(): # prison de glace d'un petit mammouton (rendu transparent)
+    b = P('cube'); b.bloc((0, 0, .95), (2.0, 2.3, 2.1), '#ffffff', biseau=.3, bruit=.06, freq=1.3); return [b]
+def flocage(b, x, y, z, r, e=.4): b.boule((x, y, z), (r, r, r * e), NEIGE, bas='#c3cdfa', sub=3, bruit=.05, freq=3)
+@modele
+def sapin(): # sapin en moufles
+    b = P('arbre'); b.tube([(0, 0, -.3), (.03, 0, .9), (0, 0, 1.6)], [.30, .20, .15], '#8a4a5c', bas='#5c2b46', n=9)
+    for i, (z, r) in enumerate(((1.0, 1.35), (1.95, 1.10), (2.85, .82), (3.65, .52))):
+        for q in range(7 - i):
+            a = q * 6.283 / (7 - i) + i * .5; b.tube([(C(a) * r * .15, S(a) * r * .15, z + .55), (C(a) * r * .68, S(a) * r * .68, z + .28), (C(a) * r, S(a) * r, z - .12)], [(.34 * r, .20), (.40 * r, .20), (.17 * r, .10)], ['#2f8aa8', '#3fa3b0'][q % 2], bas='#1f4f86', n=8, sub=3)
+            b.tube([(C(a) * r * .22, S(a) * r * .22, z + .70), (C(a) * r * .66, S(a) * r * .66, z + .43), (C(a) * r * .90, S(a) * r * .90, z + .10)], [(.25 * r, .10), (.31 * r, .10), (.10 * r, .05)], NEIGE, bas='#c3cdfa', n=7, sub=2)
+    b.tour((0, 0, 3.75), [(.26, 0), (.24, .3), (.10, .7), (.01, .95)], NEIGE, bas='#3fa3b0', n=10)
+    for i in range(6): a = i * 1.9; b.boule((C(a) * (1.25 - i * .13), S(a) * (1.25 - i * .13), 1.0 + i * .42), .085, ['#ff5a5a', '#ffb52e'][i % 2], sub=1)
+    return [b]
+@modele
+def buisson(): # baies rouges sous la neige
+    b = P('buisson'); q = random.Random(8)
+    for i in range(12): a = i * .5236; r = q.uniform(.45, .75); b.tube([(0, 0, 0), (C(a) * r * .6, S(a) * r * .6, .42), (C(a) * r, S(a) * r, .66)], [.05, .035, .015], '#b5523f', bas='#6e2f4e', n=5, sub=2); b.boule((C(a) * r, S(a) * r, .68), .085, ['#ff3f4f', '#ff6a3a'][i % 2], sub=1); b.boule((C(a + .3) * r * .7, S(a + .3) * r * .7, .54), .07, '#ff3f4f', sub=1)
+    flocage(b, 0, 0, .16, .45, .5); return [b]
+@modele
+def rocneige():
+    b = P('rocher'); b.boule((0, 0, .45), (1.05, .85, .80), '#8f86cc', bas='#564a8c', sub=4, bruit=.35, freq=1.3); b.boule((.85, .35, .2), (.5, .45, .4), '#a08fd0', bas='#564a8c', sub=3, bruit=.2, freq=2)
+    b.boule((-.05, .05, 1.06), (.82, .66, .24), NEIGE, bas='#c3cdfa', sub=4, bruit=.10, freq=3); b.boule((.88, .35, .52), (.40, .36, .14), NEIGE, bas='#c3cdfa', sub=3, bruit=.05); return [b]
+@modele
+def pic(): # gerbe de cristaux de glace
+    b = P('pic')
+    for x, y, r, h, rx, ry in ((0, 0, .42, 2.5, .05, .04), (.42, .1, .28, 1.6, .06, .42), (-.44, .06, .30, 1.8, .1, -.38), (.1, .42, .26, 1.3, -.5, .1), (-.1, -.36, .22, 1.0, .5, -.1)): gemme(b, (x, y, -.15), r, h, GLACE, GLACEB, rot=(rx, ry, 0), n=5)
+    for i in range(5): a = i * 1.257; flocage(b, C(a) * .55, S(a) * .55, .04, .34, .42)
+    return [b]
+@modele
+def brindille(): # herbe seche et doree qui perce la neige
+    b = P('herbe'); q = random.Random(6)
+    for i in range(9): a = i * .698; l = q.uniform(.28, .52); d = q.uniform(.08, .24); b.tube([(C(a) * .04, S(a) * .04, -.05), (C(a) * d * .6, S(a) * d * .6, l * .6), (C(a) * d, S(a) * d, l)], [(.028, .012), (.022, .01), (.004, .004)], ['#ffb84a', '#ff8f4a', '#ffd97a'][i % 3], bas='#c9704a', n=4, sub=2)
+    return [b]
+@modele
+def perceneige(): # fleurs des neiges, roses et jaunes
+    b = P('fleur'); q = random.Random(9)
+    for i in range(5):
+        a = i * 1.257; x, y = C(a) * q.uniform(.08, .26), S(a) * q.uniform(.08, .26); h = q.uniform(.22, .40); b.tube([(x * .5, y * .5, -.05), (x, y, h * .7), (x * 1.2, y * 1.2, h)], [.018, .015, .012], '#2fa8a0', n=5, sub=1); c = ['#ff5fa8', '#ffd23f', '#ff8fd0'][i % 3]
+        for k in range(5): t = k * 1.257; b.boule((x * 1.2 + C(t) * .055, y * 1.2 + S(t) * .055, h), (.045, .045, .03), c, sub=1)
+        b.boule((x * 1.2, y * 1.2, h + .02), .028, '#fff6c0', sub=1)
+    return [b]
+@modele
+def abri(): # muret de pierres contre le vent ; son fanion montre d'ou il souffle. Le vent vient de +Y
+    b = P('pierres'); q = random.Random(12)
+    for z, n in ((.35, 5), (1.0, 4), (1.6, 3)):
+        for i in range(n): x = (i - (n - 1) / 2) * .62; b.bloc((x + q.uniform(-.05, .05), q.uniform(-.08, .08), z), (.72, .85 - z * .12, .70), q.choice(['#8f86cc', '#a08fd0', '#7a72b8']), bas='#4f4386', biseau=.2, bruit=.05, rot=(0, q.uniform(-.1, .1), q.uniform(-.1, .1)))
+    b.boule((0, .1, 2.0), (1.0, .46, .20), NEIGE, bas='#c3cdfa', sub=3, bruit=.07); b.boule((0, .58, .25), (1.75, .5, .36), NEIGE, bas=NEIGEB, sub=3, bruit=.08); b.tube([(.95, 0, .5), (.98, 0, 2.9)], [.06, .045], '#8a4a3c', n=7, sub=1)
+    f = P('toile', .98, 0, 2.7); f.tube([(.98, 0, 2.72), (1.0, -.45, 2.70), (.98, -.85, 2.64)], [(.03, .20), (.03, .15), (.01, .02)], '#ff5a3a', n=7, sub=3); return [b, f]
+@modele
+def barriere(): # cloture de l'enclos, 2 m
+    b = P('barriere')
+    for x in (-.95, .95): b.tube([(x, 0, -.3), (x, 0, 1.0)], [.10, .08], '#8a4a3c', bas='#5c2b46', n=8, sub=1); flocage(b, x, 0, 1.03, .14, .6)
+    for z in (.38, .74): b.tube([(-1.05, -.02, z), (0, .02, z + .03), (1.05, -.02, z)], [.06, .055, .06], IVOIRE, bas='#e0b070', n=7, sub=2)
+    return [b]
+@modele
+def defenses(): # arche en defenses de mammouth, 6 m de large
+    b = P('arche')
+    for x in (-1, 1): b.tube([(x * 2.7, 0, -.3), (x * 3.15, 0, 1.6), (x * 2.7, 0, 3.4), (x * 1.5, 0, 4.7), (x * .25, 0, 5.0)], [.34, .33, .28, .20, .07], IVOIRE, bas='#d99a5a', n=11, haut=(0, 1, 0)); b.tour((x * 2.7, 0, -.2), [(.9, 0), (.85, .3), (.45, .55), (.02, .55)], NEIGE, bas=NEIGEB, n=16, bruit=.06)
+    b.tube([(-1.9, 0, 4.25), (0, 0, 3.9), (1.9, 0, 4.25)], [.04] * 3, '#8a4a3c', n=6)
+    for i in range(5): x = (i - 2) * .72; b.tube([(x, 0, 3.98 + abs(x) * .10), (x, -.02, 3.5 + abs(x) * .10)], [(.17, .03), (.02, .02)], ['#ff5a3a', '#ffcf4a', '#38c6c0', '#ff8fd0', '#b765a0'][i], n=6, sub=1)
+    return [b]
+@modele
+def sechoir(): # poissons qui sechent
+    b = P('sechoir')
+    for x in (-1.0, 1.0):
+        for y in (-.35, .35): b.tube([(x, y, -.1), (x, y * .1, 1.75)], [.055, .045], '#8a4a3c', bas='#5c2b46', n=6, sub=1)
+    b.tube([(-1.2, 0, 1.68), (1.2, 0, 1.68)], [.045, .045], '#8a4a3c', n=6, sub=1)
+    for i in range(5): x = -.8 + i * .4; c = ['#ff8f6a', '#6fc4e8', '#ffcf4a'][i % 3]; b.tube([(x, 0, 1.6), (x, -.02, 1.25), (x, 0, .98)], [(.03, .03), (.12, .05), (.02, .02)], c, n=7, sub=3); b.tube([(x - .09, 0, .88), (x, 0, 1.0), (x + .09, 0, .88)], [.02, .03, .02], c, n=5, sub=1); b.boule((x + .05, -.05, 1.42), .022, '#2a1622', sub=1)
+    return [b]
+def capuche(t, poil, bord, pompon=None): # capuche de fourrure
+    t.boule((0, .20, 1.10), (.52, .38, .52), poil, sub=4, bruit=.05, freq=6)
+    for i in range(17): a = i * .3696; t.boule((C(a) * .40, -.17 + .05 * abs(C(a)), 1.04 + S(a) * .40), (.12, .10, .12), bord, sub=2, bruit=.03, freq=9)
+    if pompon: t.boule((0, .20, 1.66), .15, pompon, sub=3, bruit=.05, freq=9)
+def moufles(L, c):
+    for i, x in ((2, 1), (3, -1)): L[i].boule((x * .44, -.07, .27), (.15, .14, .16), c, sub=3, bruit=.03, freq=8); L[i].tube([(x * .34, -.05, .38), (x * .52, -.05, .40)], [.07, .07], IVOIRE, n=8, sub=1)
+@modele
+def givre(): # la doyenne de Moufleville
+    L = humain('#d99a78', '#f4f0ff', '#7a6fd8', '#ffcf4a', barbe=False, os=False, main='#d99a78', nez='#c87f66'); capuche(L[1], '#7a6fd8', '#f4f0ff', '#ff8fd0'); moufles(L, '#ff6f9f'); return L
+@modele
+def moufle(): # le fabricant de traineaux
+    L = humain('#c47a4e', '#ff8a3a', '#c9443f', '#ffe0a8', os=False, main='#c47a4e', nez='#ad5c38'); capuche(L[1], '#c9443f', '#ffe9c8'); moufles(L, '#2fb7a3'); return L
+@modele
+def flocon(): # l'enfant qui garde les mammoutons
+    L = humain('#8f5638', '#241a38', '#38c6c0', '#fff6dc', barbe=False, os=False, main='#8f5638', nez='#7a452b'); capuche(L[1], '#38c6c0', '#fff6dc', '#ffcf4a'); moufles(L, '#ffcf4a'); return L
+@modele
+def roulaneige(): # boule de Blanc gribouillee qui roule sur Ougo
+    c = P('corps', 0, 0, .5); c.boule((0, 0, .5), (.50, .50, .50), '#e6e4ff', bas='#a7a2e8', sub=4, bruit=.05, freq=4)
+    r = random.Random(4)
+    for i in range(7):
+        a = r.uniform(0, 6.28); b = r.uniform(-1.1, 1.1); n = V((C(a) * C(b), S(a) * C(b), S(b))); u = n.cross(V((0, 0, 1))).normalized(); w = n.cross(u); c.tube([V((0, 0, .5)) + (n + (u * C(k * .9) + w * S(k * .9)) * (.05 + k * .03)).normalized() * .51 for k in range(9)], [.022] * 9, '#5a3f9c', n=5, sub=2)
+    for x in (-1, 1): c.boule((x * .17, -.44, .60), (.10, .06, .12), '#fffaf0', sub=2); c.boule((x * .16, -.49, .59), (.045, .03, .06), '#2a1622', sub=1); c.tube([(x * .30, -.44, .80), (x * .08, -.50, .70)], [.035, .03], '#2a1622', n=6, sub=1)
+    c.tube([(-.16, -.47, .36), (-.05, -.51, .42), (.05, -.51, .36), (.16, -.47, .42)], [.025] * 4, '#2a1622', n=5, sub=2)
+    for i in range(6): a = i * 1.047 + .5; c.tube([(C(a) * .12, .1 + S(a) * .12, .96), (C(a) * .25, .1 + S(a) * .25, 1.16)], [(.07, .02), (.01, .01)], '#5a3f9c', n=5, sub=1)
+    return [c]
+@modele
+def mammouth(): # le Mammouth Endormi : il marche en dormant, bonnet de nuit sur la tete. 5 m au garrot du bonnet, face vers -Y
+    A, B, K, R = '#b765a0', '#6c2f6e', '#8b3f80', '#ff9d5c'; q = random.Random(7)
+    c = P('corps', 0, 0, 2.2); c.boule((0, .55, 2.75), (1.55, 1.95, 1.50), A, bas=B, sub=5, bruit=.22, freq=1.8); c.boule((0, -.35, 3.55), (1.05, 1.0, .85), R, bas=A, sub=4, bruit=.16, freq=2.6)
+    for i in range(38): a = i * .1653; c.tube([(C(a) * 1.42, .55 + S(a) * 1.78, 2.35), (C(a) * 1.62, .55 + S(a) * 2.02, 1.65), (C(a) * 1.55, .55 + S(a) * 1.96, q.uniform(.75, 1.05))], [.34, .26, .03], [K, A][i % 2], bas=B, n=7, sub=3)
+    c.tube([(0, 2.35, 3.0), (0, 2.75, 2.5), (0, 2.8, 2.0)], [.12, .10, .20], B, n=8, sub=3)
+    t = P('tete', 0, -1.15, 3.1); t.boule((0, -1.85, 3.45), (1.08, .98, 1.08), A, bas='#a05590', sub=5, bruit=.08, freq=2.4)
+    for i in range(9): x = (i - 4) * .20; t.tube([(x, -1.95, 4.35), (x * 1.35, -2.65, 4.15), (x * 1.5, -2.86, 3.86)], [.20, .15, .02], R, n=7, sub=3)
+    for x in (-1, 1):
+        t.boule((x * 1.42, -1.45, 3.35), (.66, .20, .82), A, bas=K, rot=(0, x * .28, x * -.42), sub=4, bruit=.05); t.boule((x * 1.46, -1.58, 3.32), (.45, .12, .60), '#ffb3b8', rot=(0, x * .28, x * -.42), sub=3)
+        t.tube([(x * .55, -2.55, 2.95), (x * 1.0, -3.15, 2.35), (x * 1.18, -3.85, 2.25), (x * .92, -4.40, 2.85), (x * .52, -4.45, 3.35)], [.22, .21, .18, .13, .04], IVOIRE, bas='#e0b070', n=11)
+        t.tube([(x * .62, -2.72, 2.86), (x * .86, -3.0, 2.52)], [.26, .235], '#ffcf4a', n=11, sub=1); t.boule((x * .74, -2.62, 3.28), (.18, .08, .13), '#ff8fa0', sub=2)
+    t.tour((0, -1.75, 4.28), lisse([(.92, 0), (.96, .14), (.80, .55), (.50, 1.05), (.24, 1.35)], 2), '#5a6fe8', bas='#3a3fae', rot=(.12, 0, 0), n=26, taches='#ffe45e', tf=1.9, seuil=.13); t.tube([(C(k * .4488) * .96, -1.76 + S(k * .4488) * .96, 4.34) for k in range(15)], [.15] * 15, NEIGE, n=8, sub=2)
+    t.tube([(0, -1.62, 5.45), (.35, -1.55, 5.78), (.85, -1.6, 5.62), (1.10, -1.7, 5.12)], [.27, .20, .14, .06], '#5a6fe8', n=10); t.boule((1.12, -1.7, 4.96), .23, NEIGE, sub=3, bruit=.05, freq=7)
+    d = P('dort'); e = P('eveil')
+    for x in (-1, 1):
+        d.tube([(x * .44 - .20, -2.70, 3.62), (x * .44, -2.80, 3.50), (x * .44 + .20, -2.70, 3.62)], [.05] * 3, '#2a1622', n=6); e.boule((x * .44, -2.68, 3.60), (.17, .10, .23), '#fffaf0', sub=3); e.boule((x * .42, -2.76, 3.60), (.10, .06, .15), '#2a1622', sub=2); e.boule((x * .42 + .05, -2.81, 3.68), .045, '#ffffff', sub=1)
+    m = P('trompe', 0, -2.65, 3.2); m.tube([(0, -2.60, 3.2), (0, -3.10, 2.65), (0, -3.18, 1.85), (0, -3.10, 1.15), (0, -3.42, .72)], [.42, .36, .29, .24, .21], A, bas=K, n=14); m.boule((0, -3.50, .70), (.15, .06, .13), '#5a1830', rot=(.6, 0, 0), sub=2)
+    for i in range(5): m.tube([(-.30 + i * .02, -3.38 - (.05 if i == 1 else 0), 2.45 - i * .30), (0, -3.50, 2.40 - i * .30), (.30 - i * .02, -3.38, 2.45 - i * .30)], [.03] * 3, K, n=5, sub=2)
+    L = [c, t, d, e, m]
+    for n, x, y in (('AG', .85, -.55), ('AD', -.85, -.55), ('RG', .85, 1.55), ('RD', -.85, 1.55)):
+        j = P('jambe' + n, x, y, 1.7); j.tour((x, y, 0), lisse([(.52, 0), (.56, .12), (.46, .7), (.52, 1.9)], 2), K, bas=B, n=18, bruit=.05)
+        for k in (-1, 0, 1): j.boule((x + k * .25, y - .46, .18), (.15, .12, .17), '#ffe3b8', sub=2)
+        L.append(j)
+    return L
+@modele
+def frontglace(): # tete de mammouth sculptee dans le glacier, au-dessus de la porte ; 10 m de large
+    b = P('front'); b.boule((0, 1.2, 6.6), (3.6, 1.9, 2.5), GLACE, bas=GLACEB, sub=5, bruit=.22, freq=.9); b.boule((0, 1.0, 9.0), (2.3, 1.5, 1.1), NEIGE, bas='#c3cdfa', sub=4, bruit=.14)
+    for x in (-1, 1):
+        b.boule((x * 4.1, 1.3, 6.2), (1.7, .7, 2.1), '#7fd4f4', bas=GLACEB, rot=(0, x * .2, x * -.3), sub=4, bruit=.12); b.tube([(x * 2.3, -.2, 5.4), (x * 3.4, -.8, 3.4), (x * 3.6, -1.6, 1.6), (x * 3.1, -2.6, .3), (x * 2.7, -3.3, .9)], [.55, .50, .42, .32, .08], IVOIRE, bas='#d99a5a', n=12)
+        b.tube([(x * 1.35 - .5, -.62, 7.0), (x * 1.35, -.78, 6.7), (x * 1.35 + .5, -.62, 7.0)], [.11] * 3, '#2f4fa0', n=7); b.boule((x * 2.5, -.2, 5.9), (.5, .2, .35), '#ff9fc4', sub=2)
+    for i in range(5): z = 5.6 - i * .16; b.tube([(-.9 + i * .1, -.62 - i * .05, z), (0, -.82 - i * .05, z - .1), (.9 - i * .1, -.62 - i * .05, z)], [.10] * 3, '#5fa8ec', n=6, sub=2)
+    return [b]
+
+@modele
+def virage(): # mur de glace courbe : le glacon entre par +Z (vers -Y ici) et ressort par +X, ou l'inverse
+    b = P('mur'); n = 9
+    for i in range(n):
+        a = math.pi + (i + .5) / n * math.pi / 2; x, z = 1.2 + 2.9 * C(a), 1.2 + 2.9 * S(a); b.bloc((x, -z, .5), (.42, .56, 1.15 + .12 * (i % 2)), GLACE, bas=GLACEB, biseau=.10, bruit=.04, rot=(0, 0, -a))
+        if i % 2: b.boule((x, -z, 1.10), (.26, .26, .10), NEIGE, bas='#c3cdfa', sub=2)
+    p = P('socle'); p.tour((0, 0, -.12), [(1.9, 0), (1.85, .14), (1.7, .17), (.02, .17)], '#c9e4ff', bas='#5fa8ec', n=30)
+    f = P('fleche'); pts = [(C(math.pi + k / 8 * math.pi / 2) * 1.25 + 1.25, -(S(math.pi + k / 8 * math.pi / 2) * 1.25 + 1.25), .06) for k in range(9)]; f.tube(pts, [(.13, .03)] * 9, '#ff6a3c', n=6, sub=2)
+    for (x, y), (dx, dy) in ((pts[0][:2], (0, -1)), (pts[-1][:2], (1, 0))): f.tube([(x + dx * .05 + dy * .28, y + dy * .05 + dx * .28, .06), (x + dx * .38, y + dy * .38, .06), (x + dx * .05 - dy * .28, y + dy * .05 - dx * .28, .06)], [(.10, .03)] * 3, '#ff6a3c', n=6, sub=1)
+    return [b, p, f]
+
 for nom, f in M.items():
     if not SEULS or nom in SEULS: ecrire(nom, f())

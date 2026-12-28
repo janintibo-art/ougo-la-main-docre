@@ -134,6 +134,6 @@ func _physics_process(dt: float) -> void:
 				temps -= dt; m.hud.chrono = temps; var p: Vector3 = d.pts[rang]; anneau.global_position = p + Vector3.UP * 0.9; var suite: Vector3 = d.pts[mini(rang + 1, d.pts.size() - 1)] if rang + 1 < d.pts.size() else p + (p - Vector3(d.pts[rang - 1])); anneau.global_basis = Basis(Vector3.UP, atan2(suite.x - p.x, suite.z - p.z)) * Basis(Vector3.RIGHT, PI / 2.0) * Basis.from_scale(Vector3.ONE * (1.0 + 0.06 * sin(t * 6.0)))
 				if (h.global_position + Vector3.UP * 0.7).distance_to(anneau.global_position) < 1.7:
 					rang += 1; Sons.jouer("ambre", h.global_position, 1.0, 1.0 + 0.06 * rang); m.eclaboussure(anneau.global_position, Color("#ffd23f"), 10)
-					if rang >= d.pts.size(): _fin_course(); Etat.faire(id); Sons.jouer("resolu", h.global_position); m.hud.toast("Bravo ! Il restait %d secondes." % ceili(temps))
+					if rang >= d.pts.size(): _fin_course(); Etat.faire(id); Sons.jouer("resolu", h.global_position); var sec := ceili(temps); m.hud.toast("Bravo ! Il restait %d seconde%s." % [sec, "s" if sec > 1 else ""])
 				elif temps <= 0.0: _fin_course(); Sons.jouer("non", h.global_position); m.hud.toast("Trop tard ! Le fanion attend une autre course.")
 func _fin_course() -> void: rang = -1; anneau.visible = false; m.hud.chrono = 0.0

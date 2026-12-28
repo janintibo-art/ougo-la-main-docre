@@ -23,10 +23,10 @@ func _controle() -> void: # verifie un .exe tout juste fabrique : -- controle do
 	await im.call(60); await _photo(ou + "/exe_titre.jpg")
 	nouvelle(); var texte := not hud.lignes.is_empty(); hud.lignes = []; heros.bloque = false; for id in Empreintes.TOUT: Etat.apprendre(id)
 	Etat.choisi = 0; await im.call(30); heros.e.coup("peindre"); await im.call(60); var bon := heros.copies.size() == 1; var pose: bool = heros.au_sol
-	charger("grotte"); await im.call(60); var grotte: bool = monde.cuit != null and monde.boss != null; charger("ventre"); await im.call(30); grotte = grotte and monde.cuit != null and monde.boss != null; charger("marais", Vector3(22, 0, 12.5)); await im.call(60); var marais: bool = monde.cuit != null and heros.au_sol and Sons.flux("m_marais") != null; lacet = 0.35; tangage = -0.35; await im.call(60); await _photo(ou + "/exe_marais.jpg"); charger("arbre"); await im.call(30); var foret: bool = monde.cuit != null and monde.boss != null; charger("foret", Vector3(-13, 0, 14.5)); await im.call(60); foret = foret and monde.cuit != null and heros.au_sol and Sons.flux("m_foret") != null; lacet = 0.5; tangage = -0.25; await im.call(60); await _photo(ou + "/exe_foret.jpg"); charger("vallee", Vector3(1.5, 0, 21)); heros.bloque = false; lacet = 0.3; tangage = -0.45; await im.call(90); await _photo(ou + "/exe_village.jpg")
+	charger("grotte"); await im.call(60); var grotte: bool = monde.cuit != null and monde.boss != null; charger("ventre"); await im.call(30); grotte = grotte and monde.cuit != null and monde.boss != null; charger("marais", Vector3(22, 0, 12.5)); await im.call(60); var marais: bool = monde.cuit != null and heros.au_sol and Sons.flux("m_marais") != null; lacet = 0.35; tangage = -0.35; await im.call(60); await _photo(ou + "/exe_marais.jpg"); charger("arbre"); await im.call(30); var foret: bool = monde.cuit != null and monde.boss != null; charger("foret", Vector3(-13, 0, 14.5)); await im.call(60); foret = foret and monde.cuit != null and heros.au_sol and Sons.flux("m_foret") != null; lacet = 0.5; tangage = -0.25; await im.call(60); await _photo(ou + "/exe_foret.jpg"); charger("glacier"); await im.call(30); var toundra: bool = monde.cuit != null and monde.boss != null; charger("toundra", Vector3(1.5, 0, 26)); await im.call(60); toundra = toundra and monde.cuit != null and heros.au_sol and Sons.flux("m_toundra") != null; lacet = 0.3; tangage = -0.2; await im.call(60); await _photo(ou + "/exe_toundra.jpg"); charger("vallee", Vector3(1.5, 0, 21)); heros.bloque = false; lacet = 0.3; tangage = -0.45; await im.call(90); await _photo(ou + "/exe_village.jpg")
 	pose = pose and heros.au_sol and monde.cuit != null; var son := Sons.flux("m_vallee") != null
-	var vrai_vr := OS.has_feature("vr"); var openxr := bool(ProjectSettings.get_setting_with_override("xr/openxr/enabled")); var v := str(ProjectSettings.get_setting("application/config/version")); var tout := bon and pose and son and texte and grotte and marais and foret and openxr == vrai_vr
-	print("CONTROLE %s version=%s vr=%s openxr=%s peindre=%s sol=%s son=%s texte=%s grotte=%s marais=%s foret=%s images/s=%d vr_actif=%s" % ["TOUT BON" if tout else "ECHEC", v, vrai_vr, openxr, bon, pose, son, texte, grotte, marais, foret, Engine.get_frames_per_second(), get_viewport().use_xr]); get_tree().quit(0 if tout else 1)
+	var vrai_vr := OS.has_feature("vr"); var openxr := bool(ProjectSettings.get_setting_with_override("xr/openxr/enabled")); var v := str(ProjectSettings.get_setting("application/config/version")); var tout := bon and pose and son and texte and grotte and marais and foret and toundra and openxr == vrai_vr
+	print("CONTROLE %s version=%s vr=%s openxr=%s peindre=%s sol=%s son=%s texte=%s grotte=%s marais=%s foret=%s toundra=%s images/s=%d vr_actif=%s" % ["TOUT BON" if tout else "ECHEC", v, vrai_vr, openxr, bon, pose, son, texte, grotte, marais, foret, toundra, Engine.get_frames_per_second(), get_viewport().use_xr]); get_tree().quit(0 if tout else 1)
 func _photo(f: String) -> void:
 	if DisplayServer.get_name() != "headless": await RenderingServer.frame_post_draw; get_viewport().get_texture().get_image().save_jpg(f, 0.9)
 func oreille() -> Vector3: return get_viewport().get_camera_3d().global_position if get_viewport().get_camera_3d() else Vector3.ZERO
@@ -69,18 +69,19 @@ func continuer() -> void:
 func fermer() -> void:
 	hud.ecran = ""; get_tree().paused = false; heros.bloque = not hud.lignes.is_empty(); heros.e.coups.clear(); if vr == null and not auto: Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 func pause() -> void:
+	var cadence := roundi(Engine.get_frames_per_second())
 	get_tree().paused = true; Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	var pc := func(n: String) -> Callable: return func() -> String: return {"son": "Bruitages", "musique": "Musique"}[n] + " : %d %%" % roundi(Etat.reglages[n] * 100)
 	var l := [["Reprendre", fermer], ["Carte", func() -> void: hud.ecran = "carte"], [pc.call("musique"), _regle.bind("musique")], [pc.call("son"), _regle.bind("son")]]
 	if vr: l.append([func() -> String: return "Vue : " + ("dans la peau d'Ougo" if premiere_personne else "maquette"), vr.changer_vue]); l.append([func() -> String: return "Caméra : " + ("douce" if Etat.reglages.vr_doux else "par sauts (confort)"), func() -> void: Etat.reglages.vr_doux = not Etat.reglages.vr_doux; Etat.garder_reglages()]); l.append([func() -> String: return "Tourner : " + ("en continu" if Etat.reglages.vr_tourne else "par crans (confort)"), func() -> void: Etat.reglages.vr_tourne = not Etat.reglages.vr_tourne; Etat.garder_reglages()]); l.append(["Recentrer", vr.recentrer])
 	else: l.append(["Plein écran", plein])
 	if not pierres().is_empty() and not monde.d.get("sombre", false): l.insert(2, ["Voyager", voyager])
-	l.append(["Commandes", commandes]); l.append(["Sauver et revenir au titre", func() -> void: garder(); titre()]); hud.ouvrir_menu("Pause", l)
+	l.append(["Commandes", commandes]); l.append(["Sauver et revenir au titre", func() -> void: garder(); titre()]); hud.ouvrir_menu("Pause" if Etat.finesse == 2 else "Pause (%d images/s)" % cadence, l)
 func _regle(n: String) -> void: Etat.reglages[n] = fposmod(Etat.reglages[n] + 0.2, 1.2) if Etat.reglages[n] < 0.99 else 0.0; Etat.reglages[n] = snappedf(Etat.reglages[n], 0.2); Sons.regler(); Etat.garder_reglages()
 func plein() -> void: DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_WINDOWED if DisplayServer.window_get_mode() == DisplayServer.WINDOW_MODE_FULLSCREEN else DisplayServer.WINDOW_MODE_FULLSCREEN)
 func quitter() -> void: get_tree().quit()
 func _notification(q: int) -> void: # la croix de la fenetre, ou Alt+F4
-	if q == NOTIFICATION_WM_CLOSE_REQUEST and joue: garder()
+	if q in [NOTIFICATION_WM_CLOSE_REQUEST, NOTIFICATION_APPLICATION_PAUSED] and joue: garder()   # la seconde : casque retire, ou retour a son menu
 func commandes() -> void:
 	var l: Array
 	if vr: l = ["Stick gauche : marcher     Stick droit : tourner, changer d'empreinte", "A : sauter     B : agir, toucher, parler", "Gâchette droite : peindre à l'endroit visé     Prise droite : liane", "Gâchette gauche : tout effacer     Prise gauche : inverser la liane", "X : empreintes     Y : maquette ou dans la peau d'Ougo     Menu : pause"]
@@ -96,7 +97,8 @@ func _retour() -> void:
 # ------------------------------------------------------------ pierres de voyage
 const PIERRES := {"vallee_village": ["Village de la Vallée", "vallee", Vector3(-8.2, 0, 18.6), 1.2], "vallee_nord": ["Grotte des Premières Mains", "vallee", Vector3(14.4, 0, -57.8), 0.0],
 	"marais_village": ["Roseaubourg", "marais", Vector3(20.0, 0, 14.6), 0.6], "marais_ouest": ["Bassins de l'ammonite", "marais", Vector3(-33.2, 0, 6.2), 0.0],
-	"foret_village": ["Perchebourg", "foret", Vector3(-7.4, 0, 17.4), 0.4], "foret_mere": ["L'Arbre-Mère", "foret", Vector3(27.2, 0, -32.0), 0.6]}
+	"foret_village": ["Perchebourg", "foret", Vector3(-7.4, 0, 17.4), 0.4], "foret_mere": ["L'Arbre-Mère", "foret", Vector3(27.2, 0, -32.0), 0.6],
+	"toundra_village": ["Moufleville", "toundra", Vector3(-7.4, 0, 17.4), 1.0], "toundra_nord": ["Le Grand Sommeil", "toundra", Vector3(7.6, 0, -48.6), 0.7]}
 func pierres() -> Array: return PIERRES.keys().filter(func(k: String) -> bool: return Etat.fait("voyage_" + k))
 func voyager() -> void:
 	get_tree().paused = true; Input.mouse_mode = Input.MOUSE_MODE_VISIBLE; var l: Array = []

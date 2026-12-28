@@ -12,6 +12,7 @@ func hauteur(x: float, z: float) -> float:
 	return lerpf(lerpf(hauteurs[a], hauteurs[a + 1], fx), lerpf(hauteurs[a + n], hauteurs[a + n + 1], fx), fz)
 func teinte(x: float, z: float) -> Color:
 	return masque[clampi(roundi((z + taille / 2) / pas), 0, n - 1) * n + clampi(roundi((x + taille / 2) / pas), 0, n - 1)]
+func glace(x: float, z: float) -> bool: return teinte(x, z).a < 0.5
 func pente(x: float, z: float) -> float:
 	return maxf(absf(hauteur(x + 0.7, z) - hauteur(x - 0.7, z)), absf(hauteur(x, z + 0.7) - hauteur(x, z - 0.7)))
 func texture() -> ImageTexture:

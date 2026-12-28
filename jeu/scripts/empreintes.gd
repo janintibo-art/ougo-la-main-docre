@@ -15,5 +15,8 @@ const TOUT := {
 	"lianepont": {"nom": "Liane-pont", "cout": 1, "d": 1.6, "pont": true, "boite": Vector3(1.6, 0.5, 3.0), "h": 0.25, "aide": "Elle s'accroche au-dessus du vide, jusqu'à huit pas. On marche dessus."},
 	"graine": {"nom": "Graine géante", "cout": 2, "d": 1.9, "boite": Vector3(1.7, 0.36, 1.7), "h": 0.18, "aide": "Monte dessus : elle pousse d'un coup ! Sur la terre noire, elle devient immense."},
 	"scarabee": {"nom": "Scarabée porteur", "cout": 2, "d": 1.8, "boite": Vector3(1.1, 0.86, 1.5), "h": 0.43, "aide": "Monte sur son dos : il marche tout droit et grimpe aux écorces."},
+	"glacon": {"nom": "Glaçon", "cout": 1, "d": 1.45, "boite": Vector3(1.18, 1.2, 1.18), "h": 0.6, "radeau": true, "cale": 0.17, "aide": "Pousse-le : sur la glace, il file tout droit. Sur l'eau, il devient un radeau."},
+	"traineau": {"nom": "Traîneau", "cout": 2, "d": 1.9, "boite": Vector3(1.05, 0.34, 2.1), "h": 0.17, "aide": "Monte dessus en haut d'une pente. Lancé très vite, il crève les murs de neige."},
+	"chouette": {"nom": "Chouette des neiges", "cout": 2, "d": 1.5, "boite": Vector3(0.8, 0.8, 0.8), "h": 0.0, "aide": "Elle emporte tout droit la chose posée sous elle, ou Ougo pendu à sa liane."},
 	"ptero": {"nom": "Ptéroplume", "cout": 2, "d": 0.0, "aide": "Tiens-le et saute de haut pour planer."},
 }

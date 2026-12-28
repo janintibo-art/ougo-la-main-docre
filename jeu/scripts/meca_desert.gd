@@ -209,7 +209,7 @@ func _cotes() -> void:
 			corps = Modele.creer("cascadesable", 0.0, 0.03); add_child(corps); vue = MeshInstance3D.new(); var y := BoxMesh.new(); y.size = Vector3(6.4, 7.6, 0.35); vue.mesh = y; vue.material_override = _sable(true); vue.position.y = 3.8; vue.set_instance_shader_parameter("couleur", Color("#ffd98a")); add_child(vue); _solide(boite(Vector3(9.4, 16, 0.6)), 8.0, 16)
 		"toit":
 			_solide(boite(Vector3(d.t.x, 4.9, d.t.y)), 11.45, 16); var en_x: bool = d.t.x > d.t.y; var l: Array[Transform3D] = []; var long: float = maxf(d.t.x, d.t.y); var large: float = minf(d.t.x, d.t.y); var n := int(long / 3.2)
-			for i in n:
+			for i in (0 if d.get("nu", false) else n):
 				for s: float in [-1.0, 1.0]:
 					var p := Vector3((i + 0.5) / n * long - long / 2.0, 9.6, 0.0); var b := Basis(Vector3.RIGHT, s * PI / 2.0).scaled(Vector3.ONE * minf(1.0, large / 14.0)); if not en_x: p = Vector3(0.0, 9.6, p.x); b = Basis(Vector3.UP, PI / 2.0) * b
 					l.append(Transform3D(b, p))

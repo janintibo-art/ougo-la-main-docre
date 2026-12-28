@@ -88,7 +88,9 @@ func _monter(dt: float) -> void:
 			if part: phase = 1; visee = hauts[mini(n, hauts.size() - 1)]; Sons.jouer("geyser", global_position)
 		1: leve = minf(visee, leve + 3.0 * dt); if leve >= visee: phase = 2; reste = 1.6
 		2: if reste <= 0.0: phase = 3
-		3: leve = maxf(0.0, leve - 4.0 * dt); if leve <= 0.0: phase = 0; reste = 2.4; Sons.jouer("dalle", global_position, 0.6)
+		3:
+			var q: Vector3 = m.heros.global_position - global_position; var bas := minf(leve, q.y + 1.36) if q.y < leve - 1.0 and Vector2(q.x, q.z).length() < 1.7 else 0.0   # Ougo est dessous : il attend au-dessus de sa tete
+			leve = maxf(bas, leve - 4.0 * dt); if leve <= 0.0: phase = 0; reste = 2.4; Sons.jouer("dalle", global_position, 0.6)
 	var dep := leve - y0
 	if dep != 0.0:
 		var l := _porte_dessus(0.3 + y0); if dep > 0.0 and m.heros in l and m.heros.test_move(m.heros.global_transform, Vector3.UP * (dep + 0.04)): leve = y0; dep = 0.0
@@ -120,10 +122,11 @@ func _physics_process(dt: float) -> void:
 			while tas.size() < chatons(): var o := Modele.creer("chaton"); add_child(o); var a := tas.size() * 1.257; o.position = Vector3(cos(a) * 0.75, 0.30, sin(a) * 0.75); o.rotation.y = -a; tas.append(o)
 			for i in tas.size(): tas[i].scale = Vector3.ONE * (0.95 + 0.04 * sin(t * 2.0 + i)); tas[i].get_node("tete").rotation.x = 0.35
 		"voile":
-			var ouvert: bool = d.has("cond") and _conditions(); if ouvert and not fini: fini = true; coll.collision_layer = 0
+			var ouvert: bool = d.has("cond") and (_conditions() or Etat.fait(d.get("libre", ""))); if ouvert and not fini: fini = true; coll.collision_layer = 0; if t < 0.2: jet.haut = 0.0
 			elif not ouvert and fini: fini = false; coll.collision_layer = 16
 			jet.haut = move_toward(jet.haut, 0.0 if fini else 7.0, dt * 6.0); var r: Vector3 = (h.global_position - global_position).rotated(Vector3.UP, -rotation.y)
-			if not fini and reste <= 0.0 and absf(r.z) < 0.95 and absf(r.x) < d.l / 2.0 and r.y < 8.0: reste = 8.0; Sons.jouer("siffle", h.global_position); m.hud.toast("Trop chaud ! Le voile de vapeur arrête Ougo. Un piment, lui, passerait.")
+			if not fini and reste <= 0.0 and absf(r.z) < 0.95 and absf(r.x) < d.l / 2.0 and r.y < 8.0 and r.y > -1.0: reste = 8.0; Sons.jouer("siffle", h.global_position); m.hud.toast(d.get("dit", "Trop chaud ! Le voile de vapeur arrête Ougo. Un piment, lui, passerait."))
+			if not fini: for o in h.copies: if is_instance_valid(o) and o is ObjetVolcan and o.id == "piment" and o.meche > 0.0 and absf((o.global_position - global_position).rotated(Vector3.UP, -rotation.y).z) < 0.4: o.eteindre(); m.hud.toast("Pschitt ! La vapeur a mouillé la flamme du piment.")
 		"chute": # un piment sauvage tombe dans la lave : on voit la regle avant de la lire
 			var q := fmod(t, 8.0); corps.visible = q < 1.2; corps.position = Vector3(0, float(d.haut) - 11.0 * q * q * 0.5, 0); corps.rotation.x = q * 5.0
 			if corps.visible and global_position.y + corps.position.y < m.eau: t += 1.2 - q + 0.001; corps.visible = false; Boum.image(m, Vector3(global_position.x, m.eau + 0.3, global_position.z), 0.55)

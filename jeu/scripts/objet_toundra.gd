@@ -78,7 +78,7 @@ func _tourner(v: Node3D) -> void: # un mur de glace courbe devie le glacon
 func _fondre(dt: float) -> void: # pres d'un feu, il fond
 	var chaud := false
 	for f in get_tree().get_nodes_in_group("chaud"): if f.global_position.distance_to(global_position) < 1.9: chaud = true
-	fonte = fonte + dt if chaud else maxf(0.0, fonte - dt * 0.5)
+	fonte = fonte + dt * (0.6 if m.lave else 1.0) if chaud else maxf(0.0, fonte - dt * 0.5)
 	if fonte > 0.0: corps.scale = Vector3.ONE * (1.0 - 0.28 * fonte); if chaud and bruit <= 0.0: bruit = 0.6; Sons.jouer("fonte", global_position, 0.6); m.eclaboussure(global_position, Color("#7fd4ff"), 4)
 	if fonte > 2.4: m.eclaboussure(global_position, Color("#7fd4ff"), 12); m.heros.copies.erase(self); effacer()
 func _plaquer() -> void: # sur l'eau : une rondelle de glace, large et stable
@@ -105,7 +105,7 @@ func _attendre(dt: float) -> void: # Ougo monte dessus : il part
 	attente += dt
 	if attente > 0.3 and not repos and not h.bloque and not (is_instance_valid(lie) and lie): _partir(h)
 func _partir(h: Heros) -> void:
-	pilote = true; cap = rotation.y; vit = 3.6; arret = 0.0; air = 0.0; montee = 0.0; saute = 0.0; velocity = Vector3.ZERO; collision_layer = 0; collision_mask = 1 | 4; floor_snap_length = 0.45; floor_max_angle = deg_to_rad(55); var s := SphereShape3D.new(); s.radius = 0.45; forme.shape = s; forme.position.y = 0.45; h.monter(self); Sons.jouer("traineau", global_position)
+	pilote = true; cap = rotation.y; vit = 3.6; arret = 0.0; air = 0.0; montee = 0.0; saute = 0.0; velocity = Vector3.ZERO; collision_layer = 0; collision_mask = 1 | 4 | 16; floor_snap_length = 0.45; floor_max_angle = deg_to_rad(55); var s := SphereShape3D.new(); s.radius = 0.45; forme.shape = s; forme.position.y = 0.45; h.monter(self); Sons.jouer("traineau", global_position)
 func _garer() -> void: # Ougo est descendu, ou a saute
 	pilote = false; repos = true; attente = 0.0; vit = 0.0; collision_layer = 4; collision_mask = 1 | 4 | 2; forme.shape = Mecanisme.boite(info.boite); forme.position.y = info.h; rotation.y = cap; corps.rotation = Vector3.ZERO; floor_snap_length = 0.1
 func _descendre_ici() -> void: var h: Heros = m.heros; _garer(); if h.monture == self: h.monture = null; h.corps.rotation.x = 0.0; h.global_position = global_position + Vector3.UP * 0.5; h.velocity = Vector3.ZERO

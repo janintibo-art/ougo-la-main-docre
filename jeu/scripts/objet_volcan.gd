@@ -32,7 +32,7 @@ func _sent() -> Node3D: # le piment le plus proche, sauf sur son dos ; elle gard
 	var mieux: Node3D = null; var r := FLAIR
 	for o in get_tree().get_nodes_in_group("appats"):
 		var v: Vector3 = o.global_position - global_position; var l := plat(v)
-		if not o.sent_bon() or (repue > 0.0 and o is Mecanisme) or absf(v.y) > 6.0 or (l < 1.3 and v.y > 0.3 and v.y < 1.0): continue
+		if not o.sent_bon() or (repue > 0.0 and o is Mecanisme) or absf(v.y) > 6.0 or (l < 1.3 and v.y > 0.3 and v.y < 2.0): continue
 		l -= 0.5 if o == appat else 0.0; if l < r: r = l; mieux = o
 	return mieux
 func _tortue(dt: float) -> void:
@@ -118,6 +118,7 @@ func _piment(dt: float) -> void:
 func allumer(duree := MECHE) -> void: # il gonfle, il gonfle...
 	if mort or meche > 0.0: return
 	meche = duree; corps.get_node("dort").visible = false; corps.get_node("eveil").visible = true; Sons.jouer("meche", global_position, 1.0, 1.0)
+func eteindre() -> void: meche = 0.0; chauffe = 0.0; corps.scale = Vector3.ONE; Modele.param(corps.get_node("corps"), "couleur", Color.WHITE); corps.get_node("dort").visible = true; corps.get_node("eveil").visible = false; Sons.jouer("gresille", global_position, 0.7); m.eclaboussure(global_position, Color("#f4ecff"), 10)   # la vapeur l'a mouille
 func boum() -> void:
 	if mort: return
 	var p := global_position + Vector3.UP * 0.3; if m.lave and m.brulant(p): p.y = maxf(p.y, m.eau + 0.3)

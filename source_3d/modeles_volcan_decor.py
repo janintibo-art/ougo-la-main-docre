@@ -212,3 +212,11 @@ def coussinet(): # gros coussin violet a pois, quatre pompons
         for R, z, t, r in ((.62, .485, -.12, .10), (1.18, .475, .28, .155)): a2 = a + (.16 if R > 1 else 0) * (-1) ** i; b.boule((C(a2) * R, S(a2) * R, z), (r, r, .018), '#ffe3f0', rot=(0, t, a2), sub=2)
     for i in range(4): a = i * 1.5708 + .7854; b.boule((C(a) * 1.68, S(a) * 1.68, .20), .15, '#ff8fb4', bas='#d9507f', sub=2, bruit=.03, freq=9)
     return [b]
+@modele
+def poils(): # touffes de poils de chat : la ou il y en a, la peinture ne tient pas
+    b = P('poils')
+    for x, y, r, ph, n in ((0, 0, .34, 0, 9), (.52, .26, .24, 1.1, 7), (-.40, .42, .22, 2.3, 7), (-.30, -.46, .26, .6, 7), (.44, -.40, .20, 1.9, 6)):
+        for i in range(n):
+            a = ph + i * 6.2832 / n + .35 * S(i * 2.4); l = r * (1.0 + .28 * S(i * 1.7 + ph)); h = r * (1.05 + .3 * C(i * 2.1)); c = ('#fff4e2', '#ffb878', '#fff4e2', '#d9a7e6')[i % 4]
+            VO_dbrin(b, [(x + C(a) * r * .10, y + S(a) * r * .10, -.03), (x + C(a) * l * .45, y + S(a) * l * .45, h * .75), (x + C(a + .5) * l * .95, y + S(a + .5) * l * .95, h * .95), (x + C(a + 1.0) * l * 1.25, y + S(a + 1.0) * l * 1.25, h * .62)], [(.11 * r / .3, .07 * r / .3), (.13 * r / .3, .06 * r / .3), (.085 * r / .3, .04 * r / .3)], c, n=4, bas='#c98a6a' if i % 4 == 1 else '#cdb0c0')
+    return [b]

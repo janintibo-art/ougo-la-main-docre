@@ -26,6 +26,10 @@ Un seul fichier suffit, et ceux du PC ne s'installent pas. Les commandes sont da
 - Dans la Toundra, un glaçon collé à un mur courbe ne part plus de travers, et un traîneau peint dans une paroi n'emporte plus Ougo sous la terre.
 - Au casque, avec la caméra « par sauts », l'image ne saute plus de côté pendant une descente en traîneau.
 - Tomber dans l'eau à cause d'un coup ne coûte plus qu'une flamme au lieu de deux.
+- Les portes de sortie des grottes étaient presque enfouies dans le mur. On les voit maintenant.
+- Quand Ougo est dos à un mur, la caméra passe au-dessus de lui au lieu de se coller à sa tête.
+- Dans le glacier, une pierre à lire était perchée en haut d'un mur. Elle est revenue au sol.
+- Le traîneau ne traverse plus le rideau de vent du glacier.
 
 **Arrivé avec la version 0.4.1**
 

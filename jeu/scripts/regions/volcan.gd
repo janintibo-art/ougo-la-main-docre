@@ -15,13 +15,13 @@ static func donnees() -> Dictionary:
 		["boite", V.call(-54, -3), V.call(22, 33), 12.0], ["fosse", V.call(-35.3, -20), 9.3, -2.8], ["fosse", V.call(-48.6, -20), 5.0, 0.0], ["fosse", V.call(-37.6, -9.4), 2.4, 0.0], ["couloir", V.call(-48.6, -23), V.call(-48.6, -32), 1.8, 0.0], ["couloir", V.call(-48.6, -32), V.call(-30, -33), 1.8, 0.0],
 		["couloir", V.call(-33, 8), V.call(-49, 8), 3.0, -2.8], ["couloir", V.call(-49, 8), V.call(-49, 22), 3.0, -2.8], ["couloir", V.call(-49, 22), V.call(-61.4, 22), 3.0, -2.8], ["fosse", V.call(-45.0, 15), 1.9, 0.0], ["fosse", V.call(-66, 22), 4.6, 0.0], ["couloir", V.call(-66, 24), V.call(-66, 34), 2.0, 0.0],
 		# le flanc de l'est : la Cuvette, la corniche, le Champ des Soupirs et sa mare, la poche de la deuxieme Patte
-		["boite", V.call(54, -6.5), V.call(22, 28.5), 16.0], ["couloir", V.call(29, -24), V.call(38, -24), 2.0, 0.0], ["fosse", V.call(43, -24), 6.0, 0.0], ["couloir", V.call(51, -24), V.call(53, -18), 2.4, 5.6], ["fosse", V.call(59, -5), 12.5, 0.0], ["fosse", V.call(61.5, -9), 6.5, -2.8], ["rampe", V.call(53, -18), 5.6, V.call(49.5, -6), 0.0, 2.2], ["couloir", V.call(51.2, -12.0), V.call(53.0, -11.5), 1.1, 2.8],
+		["boite", V.call(54, -6.5), V.call(22, 28.5), 22.0], ["couloir", V.call(29, -24), V.call(38, -24), 2.0, 0.0], ["fosse", V.call(43, -24), 6.0, 0.0], ["couloir", V.call(51, -24), V.call(53, -18), 2.4, 5.6], ["fosse", V.call(59, -5), 12.5, 0.0], ["fosse", V.call(61.5, -9), 6.5, -2.8], ["rampe", V.call(53, -18), 5.6, V.call(49.5, -6), 0.0, 2.2], ["couloir", V.call(51.2, -12.0), V.call(53.0, -11.5), 1.1, 2.8],
 		["fosse", V.call(59, 13.2), 5.2, 10.5], ["couloir", V.call(59, 9), V.call(59, 12), 1.8, 10.5],
 		# les Douves et la troisieme Patte
-		["boite", V.call(54, 49), V.call(17, 13), 12.0], ["couloir", V.call(37, 43), V.call(37, 55), 2.75, -2.8], ["couloir", V.call(41.05, 46.4), V.call(41.05, 51.6), 2.0, 0.0], ["couloir", V.call(42.4, 49), V.call(51, 49), 1.9, 0.0], ["fosse", V.call(56, 49), 5.0, 0.0],
+		["boite", V.call(54, 49), V.call(17, 13), 22.0], ["couloir", V.call(37, 43), V.call(37, 55), 2.75, -2.8], ["couloir", V.call(41.05, 46.4), V.call(41.05, 51.6), 2.0, 0.0], ["couloir", V.call(42.4, 49), V.call(51, 49), 1.9, 0.0], ["fosse", V.call(56, 49), 5.0, 0.0],
 		# l'etang des Marmites, le couloir de la Bombe, la tete du chat
 		["fosse", V.call(-14, 38), 10.0, -2.8], ["fosse", V.call(-14, 32.5), 1.1, 0.0], ["fosse", V.call(-9.2, 40.8), 1.1, 0.0], ["fosse", V.call(-18.8, 40.8), 1.1, 0.0],
-		["boite", V.call(-57, 54), V.call(18, 9), 8.0], ["couloir", V.call(-37, 54), V.call(-60, 54), 1.6, 0.0], ["fosse", V.call(-64, 54), 3.6, 0.0],
+		["boite", V.call(-57, 54), V.call(18, 9), 12.0], ["couloir", V.call(-37, 54), V.call(-60, 54), 1.6, 0.0], ["fosse", V.call(-64, 54), 3.6, 0.0],
 		["boite", V.call(0, 76), V.call(26, 9), 12.0], ["plateau", V.call(-13, 72), 5.0, 17.0], ["plateau", V.call(13, 72), 5.0, 17.0], ["couloir", V.call(0, 60), V.call(0, 69), 2.8, 0.0],
 		# le village : une grande empreinte de patte
 		["place", V.call(0, -16), 9.0], ["place", V.call(-11.5, -26), 3.6], ["place", V.call(-4.2, -31.5), 3.6], ["place", V.call(4.2, -31.5), 3.6], ["place", V.call(11.5, -26), 3.6],
@@ -52,7 +52,7 @@ static func donnees() -> Dictionary:
 		{"g": "source", "id": "geyser", "p": V.call(41.4, -20.8), "a": 0.0}, {"g": "panneau", "p": V.call(39.6, -26.8), "a": 0.9, "txt": ["Le geyser respire. Compte avec lui : il se repose, il fait des bulles, il pousse !", "Il soulève les pierres, et ce qu'il y a dessus. Entre les orteils, il ne fait que des chatouilles."]}, {"g": "ambre", "p": V.call(51.6, -24.6), "h": 5.6},
 		# le Champ des Soupirs et la Patte de l'est
 		{"g": "arcade", "p": V.call(62.1, -8.85), "h": 2.86, "a": 1.289}, {"g": "decor", "m": "spirale", "p": V.call(61.5, -9.02), "h": 2.88, "a": 0.0, "r": 0.0}, {"g": "fuite", "id": "fuite_1", "p": V.call(66, 2.5), "fini": "patte_e"}, {"g": "fuite", "id": "fuite_2", "p": V.call(61.5, -9), "h": -0.42, "fini": "patte_e"}, {"g": "couvercle", "id": "couvercle_e", "p": V.call(59, 5.9), "hauts": [2.5, 5.0, 10.5], "fuites": ["fuite_1", "fuite_2"], "fini": "patte_e"},
-		{"g": "panneau", "p": V.call(55.0, 2.8), "a": 2.6, "txt": ["Le couvercle monte, mais il est tout mou : son souffle s'échappe par deux petites bouches.", "L'une siffle dans l'herbe, l'autre au milieu de la mare. Un bouchon qui nage, ça existe ?"]}, {"g": "patte", "id": "patte_e", "p": V.call(59, 16.0), "a": PI, "c": "#ff6f9f", "ciel": 15.0}, {"g": "chaton", "id": "chaton_3", "p": V.call(62.2, 14.6), "a": -2.0}, {"g": "ambre", "p": V.call(56, 14.2)}, {"g": "ambre", "p": V.call(70.0, -6.6), "h": 2.95},
+		{"g": "panneau", "p": V.call(55.0, 2.8), "a": 2.6, "txt": ["Le couvercle monte, mais il est tout mou : son souffle s'échappe par deux petites bouches.", "L'une siffle dans l'herbe, l'autre au milieu de la mare. Un bouchon qui nage, ça existe ?"]}, {"g": "voile", "id": "voile_e", "p": V.call(59, 7.6), "h": 10.5, "l": 5.6, "cond": ["fuite_1", "fuite_2"], "libre": "patte_e", "dit": "Trop chaud ! Tant que ça fuit en bas, la vapeur s'échappe par ici."}, {"g": "patte", "id": "patte_e", "p": V.call(59, 16.0), "a": PI, "c": "#ff6f9f", "ciel": 15.0}, {"g": "chaton", "id": "chaton_3", "p": V.call(62.2, 14.6), "a": -2.0}, {"g": "ambre", "p": V.call(56, 14.2)}, {"g": "ambre", "p": V.call(70.0, -6.6), "h": 2.95},
 		# les Douves et la Patte du sud
 		{"g": "panneau", "p": V.call(28.4, 45.6), "a": 2.2, "txt": ["Les Douves. Au-dessus de la lave, la liane-pont brûle d'un bout à l'autre.", "Quel dommage. Ou quelle chance."]}, {"g": "voile", "id": "voile_s", "p": V.call(40.4, 49), "h": 0.0, "a": PI / 2, "l": 9.6, "cond": ["bouchon_3"]}, {"g": "bouchon", "id": "bouchon_3", "p": V.call(43.9, 49), "a": PI / 2}, {"g": "patte", "id": "patte_s", "p": V.call(58.6, 49), "a": -PI / 2, "c": "#b06bff", "ciel": 22.0}, {"g": "ambre", "p": V.call(55, 52.4)}, {"g": "ambre", "p": V.call(55, 45.6)},
 		# la Cheminee bouchee : le bouquet
@@ -77,6 +77,7 @@ static func objectif(m: Monde) -> String:
 	if Etat.fait("ronron"): return "Ronron ronronne, les bains fument. Il reste des trésors à trouver !"
 	if p.z < -46 and not Etat.fait("vu_bassine"): return "Touche ce drôle de caillou, sur la lave" if not Etat.connus.has("tortue") else "Passe la lave sur le dos de la tortue"
 	if not Etat.fait("vu_bassine") and n < 3: return "Parle à Parrain Bassine, à Bouillotte-les-Bains"
+	if not Etat.connus.has("tortue") and n < 3: return "Touche le drôle de caillou qui flotte sur la lave, au nord du village"
 	if not Etat.connus.has("piment") and n < 3: return "Trouve ce qui sent si bon, de l'autre côté du lac Moustache"
 	return "Réchauffe les trois Pattes de Ronron (%d sur 3)" % n if n < 3 else "Entre dans le Panier, tout au sud"
 
@@ -88,7 +89,8 @@ static func parler(_m: Monde, x: Mecanisme) -> Array:
 			elif not Etat.fait("vu_bassine") and n < 3: Etat.faire("vu_bassine"); l = ["Entre, entre ! L'eau est… glacée. Pardon. D'habitude, Ronron ronronne et ça chauffe tout seul.", "Il a pris froid aux pattes. Un chat qui a froid aux pattes, c'est un chat qui boude. Alors un volcan, tu penses.", "Trois Pattes dépassent : à l'ouest au bout du canal, à l'est tout en haut, au sud derrière les douves.", "Pose ta main contre la sienne. Et va donc voir au lac Moustache : ça sent rudement bon, en face."]
 			elif n < 3:
 				l = ["Plus qu'une Patte, et je me savonne !" if n == 2 else "Il a encore froid à %d Pattes. Moi aussi, d'ailleurs." % (3 - n)]
-				if not Etat.connus.has("piment"): l.append("Va voir au lac Moustache, à l'ouest. La tortue connaît le chemin : laisse-la faire.")
+				if not Etat.connus.has("tortue"): l.append("Tu as vu la Queue, au nord ? Il y a un caillou qui flotte, et il a une tête. Pose la main dessus !")
+				elif not Etat.connus.has("piment"): l.append("Va voir au lac Moustache, à l'ouest. La tortue connaît le chemin : laisse-la faire.")
 				else:
 					if not Etat.fait("patte_o"): l.append("À l'ouest, la tortue suit son nez. Tiens le piment au bout de ta liane, debout sur son dos.")
 					if not Etat.fait("patte_e"): l.append("À l'est, le couvercle manque de souffle. Moi, quand mon bain fuit, je bouche.")

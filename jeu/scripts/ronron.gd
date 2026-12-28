@@ -22,13 +22,13 @@ func conseil() -> String:
 	return ["Offre un piment à Ronron, puis écarte-toi", "Ronron veut jouer : fais courir le piment au bout de ta liane", "Ronron est perché : fais-lui monter un piment jusqu'aux moustaches"][mini(coups, 2)]
 func _devant() -> Vector3: return Vector3(sin(corps.rotation.y), 0, cos(corps.rotation.y))
 func _face(p: Vector3, v: float) -> void: var q := p - global_position; if Vector2(q.x, q.z).length() > 0.3: corps.rotation.y = rotate_toward(corps.rotation.y, atan2(q.x, q.z), v)
-func invite() -> String: return "Poser la main d'ocre !" if etat == "chaud" else ("Caresser Ronron" if fini else "")
+func invite() -> String: return "Poser la main d'ocre !" if etat == "chaud" and (coups < 2 or m.heros.global_position.y > global_position.y - 1.0) else ("Caresser Ronron" if fini else "")
 func agir(h: Heros) -> void:
 	if fini: Sons.jouer("ronron", global_position, 1.0, 0.7); m.eclaboussure(global_position + Vector3.UP * 3.5, Color("#ff8fb0")); return
 	if etat != "chaud": return
 	coups += 1; dit = true; h.geste = 0.8; Sons.jouer("memoriser", global_position); for i in 5: m.eclaboussure(global_position + Vector3(randf_range(-1.5, 1.5), 1.2 + randf() * 2.2, randf_range(-1.5, 1.5)), [Color("#ff8fb0"), Color("#ffb04a")][i % 2])
 	_couleur(); _refroidir(); salve = 0
-	if coups >= 3: fini = true; etat = "libre"; Etat.faire("ronron"); _couleur(); _chasser(); m.jeu.garder(); Sons.jouer("gagne", global_position); Sons.jouer("miaou_doux", global_position); m.boss_fini()
+	if coups >= 3: fini = true; _bondir(_chez_lui(), 1.1, "libre"); Etat.vie = Etat.vie_max; Etat.change.emit(); Etat.faire("ronron"); _couleur(); _chasser(); m.jeu.garder(); Sons.jouer("gagne", global_position); Sons.jouer("miaou_doux", global_position); m.boss_fini()
 	elif coups == 1: _bondir(centre + (global_position - centre).normalized() * ILOT, 1.1, "ilot"); Sons.jouer("miaou", global_position); m.hud.toast("Son ventre est tout chaud ! Mais un piment qui ne bouge pas, maintenant, ça l'ennuie.")
 	else: _bondir(centre + Vector3.UP * PERCHE, 0.9, "perche"); Sons.jouer("miaou", global_position); m.hud.toast("Il grimpe sur son arbre à chat ! Personne ne le fera descendre. Alors il faut monter.")
 func _chasser() -> void: for x in get_tree().get_nodes_in_group("pelotes"): x.eclater()
@@ -50,8 +50,8 @@ func _convoite(dt: float) -> ObjetVolcan:
 			0: if l < r and v.y < 1.6 and not m.brulant(o.global_position): r = l; mieux = o
 			1:
 				if o == tenu and bouge > 1.0 and l < r: r = l; mieux = o
-				elif o != tenu and l < 9.0 and dit_trop <= 0.0: dit_trop = 14.0; Sons.jouer("miaou", global_position, 0.6, 1.2); m.hud.toast("« Trop facile. » Il ne regarde que ce qui bouge, au bout d'un fil.")
-			2: if v.y > -1.8 and l < 6.0: mieux = o   # partout sur son ilot
+				elif o != tenu and l < 13.0 and dit_trop <= 0.0: dit_trop = 14.0; Sons.jouer("miaou", global_position, 0.6, 1.2); m.hud.toast("« Trop facile. » Il ne regarde que ce qui bouge, au bout d'un fil.")
+			2: if v.y > -0.5 and l < 6.0: mieux = o   # partout sur son ilot, a sa hauteur
 	return mieux
 func _physics_process(dt: float) -> void:
 	t += dt; chrono -= dt; dit_trop -= dt; portee = 6.0 if coups == 2 else 4.4; var h: Heros = m.heros; var loin := Vector2(h.global_position.x - centre.x, h.global_position.z - centre.z).length(); var envie := _convoite(dt) if etat in ["guette", "patte", "tousse"] else null
@@ -99,6 +99,7 @@ func _atterrir(h: Heros) -> void:
 			else: etat = "rate"; chrono = 1.0; Sons.jouer("feule", global_position, 0.6)
 		"rapporte": gueule.visible = false; _a_chaud()
 		"ilot", "perche": etat = "guette"; chrono = 2.4
+		"libre": etat = "libre"
 
 # ------------------------------------------------------------ pelotes et boules de poil
 func _lancer(h: Heros) -> void:

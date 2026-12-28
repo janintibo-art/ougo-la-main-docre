@@ -52,7 +52,7 @@ func _physics_process(dt: float) -> void:
 	if etat in ["marche", "inspire", "souffle", "luge"]: _pieds(h)
 	if etat in ["marche", "luge"] and vers.length() < 2.0 and absf(h.global_position.y - global_position.y) < 2.5: h.blesser(1, global_position)
 	if tourne > 0.0 and vers.length() > 0.5: var but := atan2(vers.x, vers.z); corps.rotation.y = rotate_toward(corps.rotation.y, but, tourne * dt)
-	if loin > 30.0 and not fini and etat != "dort":
+	if loin > 32.0 and not fini and etat != "dort":
 		etat = "dort"; coups = 0; tours = 0; _couleur(); etoiles.visible = false; _chasser(); global_position = centre; Sons.musique(m.d.musique); if dit: dit = false; m.hud.toast("Le Mammouth reblanchit. Il faudra recommencer.")
 	velocity = Vector3(v.x, velocity.y - 22.0 * dt, v.z); move_and_slide(); _posture(dt, v)
 func _pieds(h: Heros) -> void: # ce qu'il rencontre sur la glace

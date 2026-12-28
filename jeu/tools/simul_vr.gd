@@ -62,12 +62,15 @@ func _ready() -> void:
 	Etat.neuf(); Etat.apprendre("bloc"); Etat.apprendre("chouette"); j.charger("toundra", Vector3(1.5, 0, 25)); h = j.heros; h.bloque = false; v.cap = 0.3; v.recentrer(); await images(60); await photo("vr_toundra")
 	await bouton("left_hand", "by_button"); j.charger("toundra", Vector3(56, 17.6, -58)); h = j.heros; h.bloque = false; v.cap = PI; v.recentrer(); await images(30); var tl: Objet = j.monde.creer_copie("traineau", Vector3(56, 17.6, -56.4), 0.0); h.copies.append(tl); await images(20); h.global_position = tl.global_position + Vector3.UP * 0.5; await images(60); suivre(); await images(150); ecart = (v.cam.global_position - v._voulu()).length()
 	verif("traineau : la vue suit la descente (%.1f m/s, %.2f m d'ecart, tunnel %.1f)" % [tl.vit, ecart, v.tunnel], h.monture == tl and tl.vit > 9.0 and ecart < 0.45 and v.tunnel > 0.9); await photo("vr_traineau"); await images(400); verif("au bout, la vue est toujours avec Ougo (%.2f m)" % (v.cam.global_position - v._voulu()).length(), (v.cam.global_position - v._voulu()).length() < 0.5); suivi = false
-	await bouton("left_hand", "by_button"); Etat.reglages.vr_doux = false; j.charger("toundra", Vector3(56, 17.6, -58)); h = j.heros; h.bloque = false; v.recentrer(); await images(30); tl = j.monde.creer_copie("traineau", Vector3(56, 17.6, -56.4), 0.0); h.copies.append(tl); await images(20); h.global_position = tl.global_position + Vector3.UP * 0.8; var eclipses := 0; var sombre := false; var embarque := false
-	for i in 400:
-		await images(1); if h.monture == tl: embarque = true
-		if v.noir > 0.9 and not sombre: eclipses += 1
-		sombre = v.noir > 0.5
-	verif("maquette par sauts, en traineau : la vue ne clignote pas (%d eclipses)" % eclipses, embarque and eclipses <= 6); Etat.reglages.vr_doux = true; await bouton("left_hand", "by_button")
+	await bouton("left_hand", "by_button"); Etat.reglages.vr_doux = false
+	for q in [["vers le bas", PI], ["de cote", PI / 2], ["vers le haut", 0.0]]:
+		j.charger("toundra", Vector3(56, 17.6, -58)); h = j.heros; h.bloque = false; v.cap = q[1]; v.recentrer(); await images(30); tl = j.monde.creer_copie("traineau", Vector3(56, 17.6, -56.4), 0.0); h.copies.append(tl); await images(20); h.global_position = tl.global_position + Vector3.UP * 0.8; var eclipses := 0; var sombre := false; var assis := 0; var perdu := 0
+		for i in 400:
+			await images(1); if h.monture != tl: continue
+			assis += 1; if v.noir > 0.9 and not sombre: eclipses += 1
+			sombre = v.noir > 0.5; var og: Vector3 = v.cam.global_basis.inverse() * (h.global_position - v.cam.global_position); if og.z > -0.8 or absf(atan2(og.x, -og.z)) > PI / 4: perdu += 1
+		verif("maquette par sauts, regard %s : la vue ne clignote pas (%d eclipses), Ougo reste devant (hors de vue %d images sur %d)" % [q[0], eclipses, perdu, assis], assis > 200 and eclipses <= 7 and perdu < assis / 20)
+	Etat.reglages.vr_doux = true; await bouton("left_hand", "by_button")
 	j.charger("toundra", Vector3(-4, 0, 30)); h = j.heros; h.bloque = false; v.cap = 0.0; regard = 0.0; _tete(); v.recentrer(); await images(40); Etat.choisi = Etat.connus.find("chouette"); viser(Vector3(-4, 0.0, 28.4)); await images(12); verif("rond d'arrivee de la chouette", h.anneau.visible and h.anneau.global_position.distance_to(h.pose_pos) > 6.0)
 	entree("right_hand", "trigger", 1.0); await images(4); entree("right_hand", "trigger", 0.0); await images(20); entree("right_hand", "grip", 1.0); await images(4); entree("right_hand", "grip", 0.0); await images(6); entree("left_hand", "grip", 1.0); await images(4); entree("left_hand", "grip", 0.0); var y0 := h.global_position.y; await images(170); ecart = (v.cam.global_position - v._voulu()).length()
 	verif("chouette : la vue vole avec Ougo (%.1f m plus haut, %.2f m d'ecart)" % [h.global_position.y - y0, ecart], h.global_position.y - y0 > 2.0 and ecart < 0.6); await photo("vr_chouette"); await images(260); verif("puis il se pose %s lie %s sol %s" % [h.global_position, h.lie, h.au_sol], h.au_sol and h.lie == null)

@@ -194,6 +194,8 @@ jobs:
             base64 -d <<< "$CLE_BASE64" > "$C"
             keytool -list -keystore "$C" -storepass:env CLE_MDP -alias ougo > /dev/null || { echo "::error::la cle rangee dans les secrets ne s'ouvre pas"; exit 1; }
             echo "stable=true" >> "$GITHUB_OUTPUT"
+          elif [ -n "$CLE_BASE64$CLE_MDP" ]; then
+            echo "::error::il manque un des deux secrets : OUGO_CLE_BASE64 ou OUGO_CLE_MDP"; exit 1
           else
             JETABLE=$(openssl rand -hex 16); echo "::add-mask::$JETABLE"; echo "CLE_JETABLE=$JETABLE" >> "$GITHUB_ENV"
             CLE_MDP=$JETABLE keytool -genkeypair -keystore "$C" -storetype PKCS12 -storepass:env CLE_MDP -alias ougo -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=OUGO essai" 2> /dev/null
@@ -203,7 +205,7 @@ jobs:
 
       - name: Fabriquer OUGO-Quest.apk
         env:
-          CLE_MDP: ${{ secrets.OUGO_CLE_MDP }}
+          CLE_MDP: ${{ steps.cle.outputs.stable == 'true' && secrets.OUGO_CLE_MDP || '' }}
         run: |
           mkdir -p ~/.config/godot; printf '[gd_resource type="EditorSettings" format=3]\n\n[resource]\n' > ~/.config/godot/editor_settings-${GODOT_VERSION}.tres
           export GODOT=~/godot-quest/godot GABARITS=~/godot-quest SDK="$ANDROID_SDK_ROOT" REGLAGES_EDITEUR=~/.config/godot/editor_settings-${GODOT_VERSION}.tres

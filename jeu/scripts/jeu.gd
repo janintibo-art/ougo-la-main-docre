@@ -38,10 +38,18 @@ func charger(n: String, ou: Variant = null) -> void:
 	heros = Heros.new(); heros.m = monde; monde.heros = heros; monde.construire(n)
 	var p: Vector3 = ou if ou != null else monde.d.depart
 	for o in monde.d.objets: if o.g == "passage" and not o.has("s") and Vector2(p.x, p.z).distance_to(o.p) < 3.0: p = Vector3(o.p.x + sin(o.get("a", 0.0)) * 3.0, p.y, o.p.y + cos(o.get("a", 0.0)) * 3.0)   # une vieille partie sauvee la ou se dresse maintenant une porte
+	for v in get_tree().get_nodes_in_group("virage"): p = _hors_du_mur(p, v.position)
 	if monde.d.has("eau_basse") and monde.hauteur(p.x, p.z) < monde.d.eau - 0.3 and p.y < monde.d.eau: monde.maree_vite(true)   # on arrive au fond : l'eau est basse
 	p.y = maxf(p.y, monde.hauteur(p.x, p.z) + 0.05); heros.position = p; heros.sur = p; heros.sur_haut = p if not monde.basse and monde.hauteur(p.x, p.z) > monde.eau else Vector3.ZERO; monde.add_child(heros); heros.corps.rotation.y = PI
 	pivot = p + Vector3.UP; lacet = 0.0; Etat.region = n; Sons.musique(monde.d.musique)
 	if vr: vr.recentrer()
+func _hors_du_mur(p: Vector3, c: Vector3) -> Vector3: # sauve dans le creux d'un mur courbe, dont le tour n'est pas garde : on reprend juste a cote, sur du solide
+	var q := Vector2(p.x - c.x, p.z - c.z); if q.length() > 2.3: return p
+	q = q.normalized() if q.length() > 0.1 else Vector2.DOWN
+	for i in 8:
+		var r := q.rotated(PI / 4.0 * [0, 1, -1, 2, -2, 3, -3, 4][i]) * 2.5; var ici := Vector3(c.x + r.x, 0.0, c.z + r.y); ici.y = monde.hauteur(ici.x, ici.z)
+		if absf(ici.y - c.y) < 0.6 and not get_tree().get_nodes_in_group("fine").any(func(f: MecaToundra) -> bool: return f.dans(ici, 0.5)): return ici
+	return p
 func aller(n: String, ou: Variant = null, cap := PI) -> void:
 	if occupe: return
 	occupe = true; heros.bloque = true; var w := create_tween(); w.tween_property(hud, "voile", 1.0, 0.5); await w.finished

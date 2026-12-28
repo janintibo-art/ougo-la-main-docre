@@ -51,11 +51,20 @@ func _physics_process(dt: float) -> void:
 		collision_mask = 0 if nage and not tire else 1
 		if nage: global_position.y = lerpf(global_position.y, eau - 0.42 + sin(t * 1.5) * 0.015, 0.2); velocity.y = 0.0; lance = Vector3.ZERO
 	if velocity.length() > 0.02: move_and_slide()
+	if fond > (eau + 0.3 if flotte else eau - 0.5) and global_position.y < fond - (0.7 if flotte else 0.35): _remonter()
 	if lance != Vector3.ZERO and (is_on_floor() or is_on_wall()): lance = Vector3.ZERO; velocity = Vector3.ZERO; Sons.jouer("dalle", global_position, 0.7); m.poussiere(global_position)
 	if global_position.y < eau - 1.3 and fond < eau - 0.5 and not flotte:
 		Sons.jouer("plouf", global_position); m.eclaboussure(Vector3(global_position.x, eau, global_position.z), Color("#9df5ee"))
 		if copie: effacer()
 		else: global_position = depart; velocity = Vector3.ZERO
+var remontees := 0
+func _remonter() -> void: # peint a cheval sur une paroi, il est passe sous le sol : on le ramene vers Ougo
+	var v: Vector3 = (m.heros.global_position - global_position) * Vector3(1, 0, 1); var h0: float = m.heros.global_position.y; remontees += 1
+	for i in range(1, 13 if remontees < 12 else 0):
+		var q := global_position + v.limit_length(minf(i * 0.25, maxf(0.0, v.length() - 0.9))); var y: float = m.hauteur(q.x, q.z)
+		if y < h0 + 1.2 and y > m.eau: global_position = Vector3(q.x, y + 0.05, q.z); velocity = Vector3.ZERO; lance = Vector3.ZERO; return
+	if copie: effacer()
+	else: global_position = depart; velocity = Vector3.ZERO
 func tient() -> bool: return ecorce != null   # Ougo est accroche a cette chose
 func avant() -> Vector3: return Vector3(sin(rotation.y), 0, cos(rotation.y))
 func _voleter(dt: float) -> void: # la luciole suit Ougo, un peu en arriere de son epaule

@@ -61,9 +61,9 @@ func _tourner(v: Node3D) -> void: # un mur de glace courbe devie le glacon
 	var e: Vector3 = global_position - v.global_position; e.y = 0.0
 	if vit < 1.0 or e.length() > 1.75: return
 	var s2: Vector3 = v.sortie(sens)
-	if s2 == Vector3.ZERO:
+	if s2 == Vector3.ZERO or (e - sens * e.dot(sens)).length() >= 1.0: # de dos, ou mal vise : il bute
 		if e.dot(sens) < 0.0: _choc(v, vit)
-	elif absf(e.dot(sens)) < 0.16 and e.length() < 1.0:
+	elif absf(e.dot(sens)) < 0.16:
 		var p0 := global_position; global_position = Vector3(v.global_position.x, p0.y, v.global_position.z) + s2 * 0.17; sens = s2; corps.position = global_basis.inverse() * (p0 - global_position); create_tween().tween_property(corps, "position", Vector3.ZERO, 0.18); Sons.jouer("glisse", global_position, 1.0, 1.3); m.eclaboussure(global_position, Color("#dff8ff"), 6)
 func _fondre(dt: float) -> void: # pres d'un feu, il fond
 	var chaud := false
@@ -78,7 +78,7 @@ func _flotter(dt: float) -> void:
 	t += dt; var but := Vector3.ZERO
 	if is_instance_valid(lie) and lie and not lie.inverse: but = ((lie.global_position + lie.ecart - global_position) * Vector3(1, 0, 1) * 6.0).limit_length(5.0)
 	velocity = velocity.move_toward(but, 14.0 * dt); if velocity.length() > 0.05: move_and_slide()
-	global_position.y = lerpf(global_position.y, m.eau - 0.17 + sin(t * 1.5) * 0.015, minf(1.0, dt * 9.0))
+	global_position.y = lerpf(global_position.y, maxf(m.eau - 0.17 + sin(t * 1.5) * 0.015, _fond() + 0.02), minf(1.0, dt * 9.0))   # a maree basse, il se pose sur la vase
 
 # ------------------------------------------------------------ le traineau
 func tient() -> bool: return pilote
@@ -90,7 +90,7 @@ func _attendre(dt: float) -> void: # Ougo monte dessus : il part
 		attente = 0.0; repos = false; var v := (h.global_position - global_position).rotated(Vector3.UP, -rotation.y); var vers := Vector2(global_position.x - h.global_position.x, global_position.z - h.global_position.z).normalized()
 		if h.au_sol and h.monture == null and not h.bloque and absf(v.y) < 0.6 and absf(v.x) < 1.0 and absf(v.z) < 1.55 and h.e.dir.length() > 0.3 and h.e.dir.normalized().dot(vers) > 0.7: appui += dt   # il pousse contre le traineau : il l'enjambe
 		else: appui = 0.0
-		if appui > 0.2: appui = 0.0; h.global_position = global_position + Vector3.UP * 0.42; h.velocity = Vector3.ZERO; repos = false
+		if appui > 0.2 and global_position.y + 0.42 > _fond() - 0.1: appui = 0.0; h.global_position = global_position + Vector3.UP * 0.42; h.velocity = Vector3.ZERO; repos = false
 		return
 	attente += dt
 	if attente > 0.3 and not repos and not h.bloque and not (is_instance_valid(lie) and lie): _partir(h)

@@ -50,7 +50,10 @@ func _process(dt: float) -> void:
 	elif jeu.premiere_personne and ancre.distance_to(v) > 2.0: ancre = v; noir = 1.0
 	elif jeu.premiere_personne: ancre = Vector3(v.x, lerpf(ancre.y, v.y, 1 - exp(-12 * dt)), v.z) if absf(ancre.y - v.y) < 3.0 else v
 	elif Etat.reglages.vr_doux: ancre = ancre.lerp(v, 1 - exp(-3.2 * dt)) if ancre.distance_to(v) < 14.0 else v
-	elif ancre.distance_to(v) > (12.0 if emporte else 3.4): ancre = v; noir = 1.0   # en traineau, un saut plus long : la vue ne doit pas clignoter
+	elif emporte: # en traineau, des sauts longs, qui se posent en avant d'Ougo : la vue ne clignote pas, et il reste sous les yeux
+		var vue := -Vector3(sin(cap), 0, cos(cap)); var e := ancre - v; var f := e.dot(vue)
+		if f > 2.2 or f < -8.0 or (e - vue * f).length() > 4.6: var s := (-e * Vector3(1, 0, 1)).normalized() * 8.0; var fs := s.dot(vue); ancre = v + vue * minf(fs, 1.5) + (s - vue * fs).limit_length(4.0); noir = 1.0
+	elif ancre.distance_to(v) > 3.4: ancre = v; noir = 1.0
 	var ac: bool = jeu.premiere_personne and is_instance_valid(h.monture) and h.monture.ecorce != null
 	if ac != accroche: accroche = ac; ancre = v; noir = 1.0   # le scarabee s'agrippe ou lache : la vue bouge d'un coup, les yeux fermes
 	_placer(ancre); noir = maxf(0.0, noir - dt * 4.0); var cache := maxf(noir, hud.voile); voile.material_override.set_shader_parameter("noir", cache); voile.material_override.set_shader_parameter("tunnel", tunnel); voile.visible = maxf(cache, tunnel) > 0.01; voile.scale = Vector3.ONE * world_scale

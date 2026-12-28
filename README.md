@@ -19,8 +19,9 @@ Jeu d'aventure et d'énigmes pour PC Windows et PC VR. Ougo est un petit homme p
 
 - [OUGO-PC.exe](https://github.com/janintibo-art/ougo-la-main-docre/releases/latest/download/OUGO-PC.exe) : pour jouer à l'écran, au clavier et à la souris ou à la manette.
 - [OUGO-VR.exe](https://github.com/janintibo-art/ougo-la-main-docre/releases/latest/download/OUGO-VR.exe) : pour un casque relié au PC, par exemple un Quest avec Quest Link.
+- [OUGO-Quest.apk](https://github.com/janintibo-art/ougo-la-main-docre/releases/latest/download/OUGO-Quest.apk) : pour un Quest 2, un Quest 3 ou un Quest 3S, sans PC. À installer avec SideQuest.
 
-Chaque fichier pèse 116 Mo et se lance sans installation. Le jeu n'a pas de signature payante : si Windows affiche une fenêtre bleue, choisir « Informations complémentaires », puis « Exécuter quand même ».
+Les deux `.exe` pèsent environ 150 Mo et se lancent sans installation, l'APK pèse environ 120 Mo. Le jeu n'a pas de signature payante : si Windows affiche une fenêtre bleue, choisir « Informations complémentaires », puis « Exécuter quand même ».
 
 ## Contenu actuel
 
@@ -62,7 +63,7 @@ Le mode VR a été essayé avec un casque simulé, pas encore avec un vrai casqu
 
 ### Avec GitHub Actions
 
-À chaque changement du jeu, [la fabrication](https://github.com/janintibo-art/ougo-la-main-docre/actions/workflows/fabrication.yml) résout toutes les énigmes, joue avec un casque simulé, compile les deux `.exe`, puis les lance sous Windows. Les fichiers sont en bas de la page de chaque fabrication.
+À chaque changement du jeu, [la fabrication](https://github.com/janintibo-art/ougo-la-main-docre/actions/workflows/fabrication.yml) résout toutes les énigmes, joue avec un casque simulé, compile les deux `.exe` et l'APK du Quest, lance les `.exe` sous Windows et contrôle l'APK. L'APK n'est publié que s'il porte la clé d'OUGO, rangée dans les secrets du dépôt. Les fichiers sont en bas de la page de chaque fabrication.
 
 Pour publier une nouvelle version, changer `config/version` dans `jeu/project.godot`, écrire le texte de la page dans `docs/notes_de_version.md` en commençant par « Version » et ce numéro, puis envoyer sur `main`. La version se publie seule si tout a réussi. On peut aussi lancer une fabrication à la main avec le bouton « Run workflow ».
 
@@ -76,7 +77,7 @@ Il faut Godot 4.8 avec ses modèles d'export Windows, à placer dans `outils/god
 - `outils/cuire.sh` fabrique le relief et la carte de chaque terre.
 - `outils/photo.sh village riviere` fait des captures.
 - `outils/exporter.sh` fabrique `OUGO-PC.exe` et `OUGO-VR.exe`.
-- `outils/quest.sh` fabrique un `.apk` d'essai pour Quest 2 et Quest 3 sans PC. Il faut en plus les outils Android ; le début du fichier dit lesquels. L'image y est allégée : moins d'herbe, ombres plus simples. `FINESSE=0 RENDU=mobile outils/photo.sh village` montre sur PC ce que verra un Quest 2.
+- `outils/quest.sh` fabrique `OUGO-Quest.apk`, et `outils/quest_controle.sh` le vérifie. Il faut en plus les outils Android ; le début du fichier dit lesquels. L'image y est allégée : moins d'herbe, ombres plus simples. `FINESSE=0 RENDU=mobile outils/photo.sh village` montre sur PC ce que verra un Quest 2.
 - `source_3d/modeles.py` fabrique tous les modèles, `outils/sons.py` tous les sons.
 
 Personnages, modèles, musiques, textes et énigmes sont des créations originales.

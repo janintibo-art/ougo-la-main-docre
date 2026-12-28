@@ -1,6 +1,6 @@
 # Plan du monde d'Ougo
 
-Le Blanc a effacé dix terres. Chaque terre retrouvée ajoute des couleurs, des habitants, des empreintes et un gardien à soigner. La version 0.4.0 contient les quatre premières.
+Le Blanc a effacé dix terres. Chaque terre retrouvée ajoute des couleurs, des habitants, des empreintes et un gardien à soigner. La version 0.4.1 contient les quatre premières.
 
 | Terre | Ambiance | Nouvelles empreintes (idées) | Énigmes de la terre | Gardien |
 |---|---|---|---|---|

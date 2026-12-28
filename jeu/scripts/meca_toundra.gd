@@ -1,6 +1,6 @@
 class_name MecaToundra extends MecaForet
 # Les choses de la Toundra : grands souffles, abris, glace fine, cloches, murs courbes, cristaux d'aurore, murs de glace et de neige, mammoutons geles.
-const CHOSES := ["vent", "abri", "fine", "cloche", "virage", "cristal", "murglace", "congere", "gele", "enclos", "igloo"]
+const CHOSES := ["vent", "abri", "fine", "cloche", "virage", "cristal", "murglace", "congere", "gele", "enclos", "igloo", "rideau"]
 const CALME := 1.3; const ALERTE := 0.8; const RAFALE := 2.8   # le rythme des grands souffles
 const POUSSEE := 10.0
 static var verre: ShaderMaterial
@@ -31,6 +31,8 @@ func _ready() -> void:
 			corps = Modele.creer("mammouton"); corps.scale = Vector3.ONE * 0.92; add_child(corps); var b := Modele.creer("cubeglace"); add_child(b); vue_m = Modele.maillages(b)[0]; vue_m.material_override = glace(); vue_m.set_instance_shader_parameter("voile", 0.42); Modele.param(corps, "pale", 0.35)
 			_solide(boite(Vector3(2.0, 2.1, 2.3)), 1.0); add_to_group("interactif"); portee = 2.3; if Etat.fait(id): queue_free()
 		"enclos": _peupler()
+		"rideau": # un vent glace qui tombe : il arrete Ougo, pas les pierres
+			_solide(boite(Vector3(d.l + 3.8, 7.2, 0.4)), 2.7, 16); flocons = poudrerie(); add_child(flocons); flocons.position.y = 3.4; flocons.amount = 60; flocons.lifetime = 0.75; flocons.direction = Vector3.DOWN; flocons.spread = 3.0; flocons.initial_velocity_min = 4.0; flocons.initial_velocity_max = 5.4; flocons.emission_box_extents = Vector3(d.l / 2.0, 0.3, 0.12); flocons.scale_amount_min = 0.35; flocons.scale_amount_max = 0.8; flocons.emitting = true
 
 # ------------------------------------------------------------ les grands souffles : calme, alerte, rafale
 static func poudrerie() -> CPUParticles3D: # neige emportee par le vent, vers +Z
@@ -54,8 +56,9 @@ func _venter(dt: float) -> void:
 
 # ------------------------------------------------------------ la glace fine : elle porte un glacon, pas un Ougo
 func sous(p: Vector3) -> bool:
-	if coll.collision_layer == 0 or absf(p.y - global_position.y - 0.02) > 0.35: return false
-	var r := (p - global_position).rotated(Vector3.UP, -rotation.y); return Vector2(r.x, r.z).length() < d.r if d.has("r") else absf(r.x) < d.t.x / 2.0 and absf(r.z) < d.t.y / 2.0
+	return coll.collision_layer != 0 and absf(p.y - global_position.y - 0.02) <= 0.35 and dans(p)
+func dans(p: Vector3, marge := 0.0) -> bool:
+	var r := (p - global_position).rotated(Vector3.UP, -rotation.y); return Vector2(r.x, r.z).length() < d.r + marge if d.has("r") else absf(r.x) < d.t.x / 2.0 + marge and absf(r.z) < d.t.y / 2.0 + marge
 func _craquer(dt: float) -> void:
 	var h: Heros = m.heros
 	if reste > 0.0:
@@ -130,6 +133,9 @@ func _physics_process(dt: float) -> void:
 	t += dt; reste = reste - dt if g == "cloche" else reste
 	match g:
 		"vent": _venter(dt)
+		"rideau":
+			reste = maxf(0.0, reste - dt); var r: Vector3 = (m.heros.global_position - global_position).rotated(Vector3.UP, -rotation.y)
+			if reste <= 0.0 and r.y > -1.0 and absf(r.z) < 0.9 and absf(r.x) < d.l: reste = 8.0; Sons.jouer("vent", m.heros.global_position); m.hud.toast("Le rideau de vent repousse Ougo. Une pierre passerait !")
 		"abri": var v: float = m.rafale(global_position); corps.get_node("toile").rotation.y = sin(t * (4.0 + 14.0 * v)) * (0.5 - 0.35 * v); corps.get_node("toile").rotation.x = 0.9 * (1.0 - v)
 		"fine": _craquer(dt)
 		"cloche":

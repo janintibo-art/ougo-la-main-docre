@@ -13,7 +13,12 @@ ETAT=$(gh release list --limit 200 --json tagName,isDraft --jq ".[] | select(.ta
 
 if [ "$ETAT" = false ]; then # deja publiee : on complete les fichiers manquants et on corrige le texte, sans toucher aux .exe en place
 	POSES=$(gh release view "v$V" --json assets --jq '.assets[].name')
-	for f in $FICHIERS; do grep -qxF "$f" <<< "$POSES" || gh release upload "v$V" "livraison/$f"; done
+	ORIGINE=$(gh api "repos/$GITHUB_REPOSITORY/commits/v$V" --jq .sha)
+	for f in $FICHIERS; do
+		grep -qxF "$f" <<< "$POSES" && continue
+		if [ "$ORIGINE" = "$GITHUB_SHA" ]; then gh release upload "v$V" "livraison/$f"   # jamais un fichier fabrique avec un autre code que ses voisins
+		else echo "::warning::il manque $f dans la version $V, faite avec un autre commit : changer config/version pour en publier une nouvelle"; fi
+	done
 	if [ "$TETE" = "$GITHUB_SHA" ] && grep -qF "Version $V" $NOTES; then
 		gh release edit "v$V" --notes-file $NOTES || echo "::warning::le texte de la version $V n'a pas pu etre mis a jour"
 	fi
@@ -28,6 +33,7 @@ if S=$(gh api "repos/$GITHUB_REPOSITORY/commits/tags/v$V" --jq .sha 2> /dev/null
 	stop "le numero $V a deja servi pour un autre commit : changer config/version, ou supprimer l'etiquette v$V"
 fi
 grep -qF "Version $V" $NOTES || stop "$NOTES ne contient pas la ligne Version $V"
+if grep -qF OUGO-Quest.apk $NOTES && [ ! -s livraison/OUGO-Quest.apk ]; then stop "les notes annoncent OUGO-Quest.apk, mais il n'est pas la : verifier les secrets OUGO_CLE_BASE64 et OUGO_CLE_MDP"; fi
 if [ "$TETE" != "$GITHUB_SHA" ]; then # GitHub refuse de publier si ce fichier a change entre-temps, et la fabrication suivante s'en charge
 	git fetch -q --depth=1 origin main
 	if ! git diff --quiet HEAD FETCH_HEAD -- .github/workflows/fabrication.yml; then

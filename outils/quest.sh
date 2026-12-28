@@ -21,7 +21,8 @@ sed -i -E "s/^version\/code=.*/version\/code=$CODE/; s/^version\/name=.*/version
 if [ "$(cat "$P/android/.build_version" 2>/dev/null)" != "4.8.stable" ]; then rm -rf "$P/android"; mkdir -p "$P/android/build"; unzip -q "$GAB/android_source.zip" -d "$P/android/build" || exit 1; echo -n "4.8.stable" > "$P/android/.build_version"; touch "$P/android/build/.gdignore"; fi
 cp outils/quest_icones.gd "$P/"; (cd "$P"; timeout 60 "$G" --headless --xr-mode off --path . -s res://quest_icones.gd 2>&1 | grep -q ICONES) || { echo "ECHEC : icones"; exit 1; }; rm -f "$P/quest_icones.gd"
 # 4. import, puis fabrication (une petite fenetre s'ouvre : les shaders sont prepares d'avance)
-cd "$P"; for i in 1 2; do timeout ${LIMITE:-100} "$G" --headless --xr-mode off --path . --import > "$L" 2>&1; done; grep -E "SCRIPT ERROR|SHADER ERROR" "$L" | head -5
+cd "$P"; for i in 1 2; do timeout ${LIMITE:-100} "$G" --headless --xr-mode off --path . --import > "$L" 2>&1; done; if grep -E "SCRIPT ERROR|SHADER ERROR" -A2 "$L" | head -12 | grep .; then echo "ECHEC de l'import"; exit 1; fi
 rm -f "$R/livraison/OUGO-Quest.apk"; timeout ${LIMITE_QUEST:-900} "$G" ${FENETRE---xr-mode off --audio-driver Dummy --windowed --resolution 640x360} --path . --export-release Quest "$(cygpath -m "$R/livraison/OUGO-Quest.apk" 2>/dev/null || echo "$R/livraison/OUGO-Quest.apk")" >> "$L" 2>&1; C=$?
 if [ ! -s "$R/livraison/OUGO-Quest.apk" ]; then echo "ECHEC de l'APK, code $C"; grep -E "ERROR|FAILED|error:|What went wrong" -A3 "$L" | head -40; exit 1; fi
+if [ $C != 0 ] || grep -E "SCRIPT ERROR|SHADER ERROR" -A2 "$L" | head -12 | grep .; then echo "ECHEC : l'APK est fait, mais avec des erreurs (code $C)"; rm -f "$R/livraison/OUGO-Quest.apk"; exit 1; fi
 echo "VERSION $V, code $CODE"; ls -la "$R/livraison/OUGO-Quest.apk"

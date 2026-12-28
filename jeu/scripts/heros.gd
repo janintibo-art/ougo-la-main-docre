@@ -56,7 +56,7 @@ func _physics_process(dt: float) -> void:
 		if velocity.y < -26.0: velocity.y = -26.0
 	if e.prendre("saut"):
 		if inverse: var tenu: bool = au_sol or lie.is_in_group("vole"); lacher(); velocity.y = 6.0 if tenu else velocity.y
-		elif au_sol or t_air < 0.12: velocity.y = 7.6; t_air = 1.0; au_sol = false; Sons.jouer("saut", global_position)
+		elif au_sol or t_air < 0.12: calme = 0.0; velocity.y = 7.6; t_air = 1.0; au_sol = false; Sons.jouer("saut", global_position)
 	if not e.tenir_saut and velocity.y > 3.0 and velocity.y < 7.6 and not inverse and lance == Vector3.ZERO: velocity.y -= G * dt * 0.8
 	chute = velocity.y
 	var avant := au_sol; move_and_slide(); au_sol = is_on_floor()
@@ -112,7 +112,7 @@ func _marche_haute(av: Vector3) -> void: # petit rebord : Ougo leve le pied tout
 func _a_dos(dt: float, d: Vector2) -> void:
 	tortue = null; if au_sol or t_air < 0.1: for x in get_tree().get_nodes_in_group("tortues"): if x.dessus(global_position) and not x.mort: tortue = x; break
 	var oui: bool = tortue != null and is_instance_valid(lie) and lie is ObjetVolcan and lie.id == "piment" and not inverse and velocity.y < 1.0
-	if oui and not canne: var v := lie.global_position - tortue.global_position; cap_canne = atan2(v.x, v.z) if Vector2(v.x, v.z).length() > 0.5 else corps.rotation.y; m.astuce("canne", "La canne à piment ! Montre où aller avec le manche : la tortue court après.")
+	if oui and not canne: var v := lie.global_position - tortue.global_position; cap_canne = atan2(v.x, v.z) if Vector2(v.x, v.z).length() > 0.5 else corps.rotation.y; m.astuce("canne", "La canne à piment ! Montre où aller : la tortue court après. Pour descendre, saute !")
 	if canne and not oui and tortue != null and not is_instance_valid(lie) and velocity.y < 1.0: calme = 0.6   # le chat a pris le piment : le manche ne jette pas Ougo dans la lave
 	calme = maxf(0.0, calme - dt) if d.length() > 0.1 else 0.0; canne = oui
 	if canne:
@@ -186,7 +186,7 @@ func _rids(l: Array) -> Array[RID]:
 	return r
 func _sur_empreinte(p: Vector3) -> bool: var r := get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(p + Vector3.UP * 0.2, p + Vector3.DOWN * 0.2, 4)); return not r.is_empty() and r.collider in copies and r.collider.id != "geyser"
 func _sol_franc(p: Vector3) -> bool: # un geyser ne perce que le vrai sol, a plat, loin d'un autre
-	for o in get_tree().get_nodes_in_group("geysers"): if o.global_position.distance_to(p) < 1.6: return false
+	for o in get_tree().get_nodes_in_group("geysers"): if o not in copies and o.global_position.distance_to(p) < 1.6: return false
 	var r := get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(p + Vector3.UP * 0.4, p + Vector3.DOWN * 0.4, 1 | 4, _rids(copies))); return not r.is_empty() and r.collider == m.terre and r.normal.y > 0.94
 func _viser_pont(id: String) -> void:
 	if fantome_id != id:
@@ -253,7 +253,7 @@ func peindre() -> void:
 		elif poils: m.hud.toast("Il y a des poils de chat partout ! La peinture ne tient pas.")
 		elif id == "geyser": m.astuce("geyser", "Un geyser ne perce que le vrai sol, bien plat.")
 		return
-	if id == "tortue": for c in copies.duplicate(): if c.id == "tortue": copies.erase(c); c.effacer()   # une seule tortue a la fois
+	if id in ["tortue", "geyser"]: var porte := _dessous(); for c in copies.duplicate(): if c.id == id and c not in porte: copies.erase(c); c.effacer()   # une seule tortue, un seul geyser a la fois
 	var garde: Array = _dessous() if m.lave else []   # au-dessus de la lave, ce qui porte Ougo ne s'efface pas
 	while cout_total() + int(i.cout) > Etat.ocre_max and not copies.is_empty(): # la plus ancienne s'efface
 		var vieille: Node3D = null; for c in copies: if c not in garde: vieille = c; break

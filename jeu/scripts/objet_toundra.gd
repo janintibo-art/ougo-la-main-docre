@@ -78,7 +78,7 @@ func _tourner(v: Node3D) -> void: # un mur de glace courbe devie le glacon
 func _fondre(dt: float) -> void: # pres d'un feu, il fond
 	var chaud := false
 	for f in get_tree().get_nodes_in_group("chaud"): if f.global_position.distance_to(global_position) < 1.9: chaud = true
-	fonte = fonte + dt * (0.6 if m.lave else 1.0) if chaud else maxf(0.0, fonte - dt * 0.5)
+	fonte = fonte + dt * (0.45 if m.lave else 1.0) if chaud else maxf(0.0, fonte - dt * 0.5)
 	if fonte > 0.0: corps.scale = Vector3.ONE * (1.0 - 0.28 * fonte); if chaud and bruit <= 0.0: bruit = 0.6; Sons.jouer("fonte", global_position, 0.6); m.eclaboussure(global_position, Color("#7fd4ff"), 4)
 	if fonte > 2.4: m.eclaboussure(global_position, Color("#7fd4ff"), 12); m.heros.copies.erase(self); effacer()
 func _plaquer() -> void: # sur l'eau : une rondelle de glace, large et stable

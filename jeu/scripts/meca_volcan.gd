@@ -108,7 +108,7 @@ func _physics_process(dt: float) -> void:
 		"flamme": var f: Node3D = corps.get_node("flamme"); f.scale = Vector3(1.0 + sin(t * 13.0) * 0.07, 1.0 + sin(t * 9.0) * 0.16, 1.0 + cos(t * 11.0) * 0.07); f.rotation.y = t * 1.3
 		"couvercle": _monter(dt)
 		"fuite":
-			var ok: bool = Etat.fait(d.get("fini", "")); if not ok: for o in get_tree().get_nodes_in_group("poids"): var v: Vector3 = o.global_position - global_position; if absf(v.y) < 1.3 and Vector2(v.x, v.z).length() < 0.9: ok = true; break
+			var ok: bool = Etat.fait(d.get("fini", "")); if not ok: for o in get_tree().get_nodes_in_group("poids"): var v: Vector3 = o.global_position - global_position; if absf(v.y) < 1.3 and Vector2(v.x, v.z).length() < 1.2: ok = true; break
 			if ok != actif: actif = ok; m.etats[id] = ok
 			jet.haut = 0.0 if ok else 1.7 + sin(t * 7.0) * 0.15; corps.scale = Vector3.ONE * (1.0 if ok else 1.0 + 0.05 * sin(t * 25.0))
 			if not ok and reste <= 0.0 and h.global_position.distance_to(global_position) < 14.0: reste = 2.6; Sons.jouer("siffle", global_position, 0.5)
@@ -122,11 +122,10 @@ func _physics_process(dt: float) -> void:
 			while tas.size() < chatons(): var o := Modele.creer("chaton"); add_child(o); var a := tas.size() * 1.257; o.position = Vector3(cos(a) * 0.75, 0.30, sin(a) * 0.75); o.rotation.y = -a; tas.append(o)
 			for i in tas.size(): tas[i].scale = Vector3.ONE * (0.95 + 0.04 * sin(t * 2.0 + i)); tas[i].get_node("tete").rotation.x = 0.35
 		"voile":
-			var ouvert: bool = d.has("cond") and (_conditions() or Etat.fait(d.get("libre", ""))); if ouvert and not fini: fini = true; coll.collision_layer = 0; if t < 0.2: jet.haut = 0.0
-			elif not ouvert and fini: fini = false; coll.collision_layer = 16
+			var ouvert: bool = d.has("cond") and (_conditions() or Etat.fait(d.get("libre", ""))); if ouvert and not fini: fini = true; coll.collision_layer = 0; if t < 0.2: jet.haut = 0.0   # une fois ouvert, il le reste
 			jet.haut = move_toward(jet.haut, 0.0 if fini else 7.0, dt * 6.0); var r: Vector3 = (h.global_position - global_position).rotated(Vector3.UP, -rotation.y)
 			if not fini and reste <= 0.0 and absf(r.z) < 0.95 and absf(r.x) < d.l / 2.0 and r.y < 8.0 and r.y > -1.0: reste = 8.0; Sons.jouer("siffle", h.global_position); m.hud.toast(d.get("dit", "Trop chaud ! Le voile de vapeur arrête Ougo. Un piment, lui, passerait."))
-			if not fini: for o in h.copies: if is_instance_valid(o) and o is ObjetVolcan and o.id == "piment" and o.meche > 0.0 and absf((o.global_position - global_position).rotated(Vector3.UP, -rotation.y).z) < 0.4: o.eteindre(); m.hud.toast("Pschitt ! La vapeur a mouillé la flamme du piment.")
+			if not fini: for o in h.copies: if is_instance_valid(o) and o is ObjetVolcan and o.id == "piment" and o.meche > 0.0 and _dans_vapeur(o.global_position): o.eteindre(); m.hud.toast("Pschitt ! La vapeur a mouillé la flamme du piment.")
 		"chute": # un piment sauvage tombe dans la lave : on voit la regle avant de la lire
 			var q := fmod(t, 8.0); corps.visible = q < 1.2; corps.position = Vector3(0, float(d.haut) - 11.0 * q * q * 0.5, 0); corps.rotation.x = q * 5.0
 			if corps.visible and global_position.y + corps.position.y < m.eau: t += 1.2 - q + 0.001; corps.visible = false; Boum.image(m, Vector3(global_position.x, m.eau + 0.3, global_position.z), 0.55)
@@ -147,3 +146,4 @@ func _couler(dt: float) -> void: # une grosse bulle court dans la rigole, du bou
 		return
 	k += dt / float(d.duree); var pts: Array = d.pts; var q := minf(k, 0.9999) * (pts.size() - 1); var i := int(q); var p: Vector2 = pts[i].lerp(pts[i + 1], q - i); corps.global_position = Vector3(p.x, m.hauteur(p.x, p.y) + 0.35 + absf(sin(k * 30.0)) * 0.2, p.y); corps.scale = Vector3.ONE * (1.5 + 0.25 * sin(t * 25.0))
 	if k >= 1.0: actif = false; corps.visible = false; m.etats[id] = true; m.plus_tard(0.3, func() -> void: m.etats[id] = false)
+func _dans_vapeur(p: Vector3) -> bool: var q := (p - global_position).rotated(Vector3.UP, -rotation.y); return absf(q.z) < 0.4 and absf(q.x) < d.l / 2.0 + 0.3 and q.y > -1.0 and q.y < 8.0

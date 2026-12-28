@@ -9,5 +9,5 @@ for s in $(grep -rohE 'Sons\.jouer\([^,)]*' scripts | grep -oE '"[a-z_]+"' | tr 
 	ls .godot/imported/$s.wav-*.sample > /dev/null 2>&1 || { echo "SON ABSENT : $s"; rate=1; }
 done
 # « if a: if b: x » puis « else: » a la ligne : GDScript donne le else au second if, sans prevenir
-for f in $(find scripts tools -name '*.gd'); do awk '{ match($0, /^\t*/); n = RLENGTH; s = substr($0, n + 1) } s ~ /^(else:|elif )/ && av[n] ~ /^(if|elif) .*[:;] ?(if|for|while) .*:/ { print "SINON MAL PLACE : " FILENAME ":" NR; r = 1 } s != "" { av[n] = s } END { exit r }' $f || rate=1; done
+for f in $(find scripts tools -name '*.gd'); do awk '{ match($0, /^\t*/); n = RLENGTH; s = substr($0, n + 1) } s ~ /^(else:|elif )/ && av[n] ~ /(^|; ?)(if|elif) .*[:;] ?(if|for|while) .*:/ { print "SINON MAL PLACE : " FILENAME ":" NR; r = 1 } s != "" { av[n] = s } END { exit r }' $f || rate=1; done
 exit $rate

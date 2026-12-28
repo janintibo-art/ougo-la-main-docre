@@ -1,6 +1,6 @@
 class_name ObjetVolcan extends Objet
 # Les trois empreintes du Volcan : la tortue de basalte, le piment boum, le geyser.
-const PAS := 2.4; const FLAIR := 20.0                      # la tortue : sa marche, son nez
+const PAS := 2.4; const FLAIR := 22.0                      # la tortue : sa marche, son nez
 const TIEDE := 1.9; const RAYON := 2.6; const MECHE := 2.0   # le piment : portee d'une flamme, portee du boum, temps pour s'ecarter
 const REPOS := 2.4; const CYCLE := 6.0; const HAUTE := 3.6   # le geyser : repos 2,4 s, montee 1,2, tenue 1,6, descente 0,8
 const DESSUS := {"bloc": 1.2, "glacon": 1.2, "tortue": 0.6, "tambour": 0.62, "feu": 0.35, "piment": 0.62, "graine": 0.36, "champilampe": 1.0, "grenouille": 0.8, "scarabee": 0.86, "rondin": 0.82, "traineau": 0.34}

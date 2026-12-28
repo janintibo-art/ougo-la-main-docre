@@ -138,6 +138,7 @@ const VUES := {
 	"vo_tete2": {"reg": "volcan", "p": Vector3(0.6, 0, 58.0), "l": 3.25, "t": 0.12, "r": 11.0, "c": ["bloc"], "vers": 0.0, "faits": ["patte_o", "patte_e", "patte_s"], "att": 40},
 	"vo_carte": {"reg": "volcan", "p": Vector3(0, 0, -10), "c": ["bloc"], "faits": ["vu_marais", "vu_foret", "vu_toundra", "vu_volcan", "patte_o"], "ecran": "carte"},
 	"vo_roue": {"reg": "volcan", "p": Vector3(0, 0, -10), "c": ["bloc", "rondin", "tambour", "feu", "champilampe", "raptounet", "mammouton", "ptero", "filant", "grenouille", "luciole", "lianepont", "scarabee", "graine", "glacon", "chouette", "traineau", "tortue", "piment", "geyser"], "vie": 12, "ecran": "roue", "sel": 18},
+	"vo_flamme": {"reg": "volcan", "p": Vector3(-43.0, 0.2, 7.0), "l": 2.6, "t": -0.35, "r": 8.0, "c": ["bloc", "tortue", "piment"], "vers": 0.8, "canne": Vector3(-43.0, -0.6, 7.0), "att": 40},
 	"pa_dessus": {"reg": "panier", "p": Vector3(0, 0, 45), "haut": 95.0},
 	"pa_quai": {"reg": "panier", "p": Vector3(0.6, 0, 26.2), "l": 0.0, "t": -0.35, "r": 9.0, "c": ["bloc", "tortue"], "vers": 3.1, "f": [["tortue", Vector3(0, -0.6, 21.0)]], "att": 40},
 	"pa_rotonde": {"reg": "panier", "p": Vector3(1.0, 0, -13.0), "l": -1.2, "t": -0.25, "r": 11.0, "c": ["bloc", "geyser"], "vers": 1.6, "faits": ["bouchon_v1"], "att": 40},

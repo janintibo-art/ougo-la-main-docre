@@ -1,6 +1,6 @@
 # OUGO, la Main d'Ocre
 
-Jeu d'aventure et d'énigmes pour PC Windows et PC VR. Ougo est un petit homme préhistorique. Sa main rouge se souvient de tout ce qu'elle touche, et il peut repeindre ces choses où il veut. Il en a besoin : le Blanc efface les couleurs du monde.
+Jeu d'aventure et d'énigmes pour PC Windows, PC VR, Quest 2 et Quest 3. Ougo est un petit homme préhistorique. Sa main rouge se souvient de tout ce qu'elle touche, et il peut repeindre ces choses où il veut. Il en a besoin : le Blanc efface les couleurs du monde.
 
 ![Le village](captures/village.jpg)
 

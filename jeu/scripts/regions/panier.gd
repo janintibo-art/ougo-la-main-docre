@@ -16,7 +16,7 @@ static func donnees() -> Dictionary:
 		# 3. le retardateur : un anneau de sol, une croute au sud-ouest, un couvercle au nord
 		["fosse", V.call(-33, -16), 13.5, 0.0], ["fosse", V.call(-33, -16), 9.2, -2.8], ["couloir", V.call(-33, -31.4), V.call(-33, -41.5), 1.9, 7.0], ["rampe", V.call(-33, -41.5), 7.0, V.call(-13, -41.5), 0.0, 2.0],
 		# 4. l'arbre a chat
-		["fosse", V.call(3, -41.5), 15.5, 0.0], ["fosse", V.call(3, -41.5), 10.8, -2.8], ["fosse", V.call(3, -41.5), 5.7, 0.0],
+		["fosse", V.call(3, -41.5), 15.5, 0.0], ["fosse", V.call(3, -41.5), 10.8, -2.8], ["fosse", V.call(3, -41.5), 6.3, 0.0],
 		["chemin", [V.call(0, 50), V.call(0, 28)], 1.4], ["chemin", [V.call(0, 5), V.call(0, -14), V.call(-20, -14.5)], 1.1], ["place", V.call(0, -14), 4.0], ["chemin", [V.call(-33, -33), V.call(-33, -41.5), V.call(-14, -41.5)], 1.2],
 	],
 	"decor": {"orgue": 26, "cailloulave": 50, "fleurbraise": 60, "boulemousse": 24, "lueurs": 60},

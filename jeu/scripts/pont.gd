@@ -23,6 +23,7 @@ func _physics_process(dt: float) -> void:
 	var d := a.distance_to(b); var x := meche * 5.0; meche += dt; if x < 0.0: return
 	if not feu.is_in_group("chaud"): feu.add_to_group("chaud"); Sons.jouer("meche", feu.global_position, 0.7, 1.4)
 	var k := minf(1.0, meche * 5.0 / d); feu.global_position = (b if bout else a).lerp(a if bout else b, k) + Vector3.UP * 0.1; feu.scale = Vector3.ONE * (1.0 + 0.15 * sin(t * 30.0 + meche * 40.0)); var mm := planches.multimesh; if not bout: for i in mini(n, int(k * n)): mm.set_instance_transform(i, Transform3D(Basis.from_scale(Vector3.ONE * 0.001), Vector3.ZERO))
+	if k >= 1.0: for o in get_tree().get_nodes_in_group("piments"): if o.copie and not o.mort and o.meche <= 0.0 and o.fin < 0.0 and o.global_position.distance_to(feu.global_position) < 3.4: o.allumer()   # au bout, la meche crache plus loin
 	if meche > d / 5.0 + 0.6: m.heros.copies.erase(self); effacer()
 func _process(dt: float) -> void: # il se deroule d'une rive a l'autre
 	t += dt; planches.multimesh.visible_instance_count = mini(n, int(t * 45.0) + 1); if t * 45.0 > n: set_process(false)

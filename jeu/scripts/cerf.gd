@@ -48,7 +48,7 @@ func _physics_process(dt: float) -> void:
 			if etat == "charge" and vers.length() < 1.6 and absf(h.global_position.y - global_position.y) < 1.8: h.blesser(1, global_position)
 			if etat == "charge" and (is_on_wall() or chrono <= 0.0 or plat.length() > 15.6 and plat.dot(dirc) > 0.0): etat = "repos"; chrono = 1.4; Sons.jouer("coup", global_position); m.secousse(0.3)
 		"perche":
-			if not is_instance_valid(plante) or plante.mort: etat = "repos"; chrono = 0.8; etoiles.visible = false; plante = null
+			if not is_instance_valid(plante) or plante.mort: etat = "repos"; chrono = 0.8; etoiles.visible = false; plante = null; m.hud.toast("Sa graine s'est effacée, il est retombé ! Pour monter, un bloc suffit.")
 			else:
 				var y: float = plante.global_position.y + 0.36 + plante.haut; global_position = Vector3(lerpf(global_position.x, plante.global_position.x, dt * 8.0), y, lerpf(global_position.z, plante.global_position.z, dt * 8.0)); etoiles.rotation.y = t * 3.0; corps.rotation.z = sin(t * 5.0) * 0.07
 				if chrono <= 0.0: _lacher_plante(); etat = "bond"; chrono = 0.9
@@ -67,7 +67,7 @@ func _physics_process(dt: float) -> void:
 		elif n.name == "corps": n.position = n.get_meta("p") + Vector3(0, absf(sin(pas)) * 0.12 * q + sin(t * 1.8) * 0.03, 0)
 		elif n.name == "tete" and etat not in ["vise"]: n.rotation.x = lerpf(n.rotation.x, 0.5 if etat == "charge" else 0.0, dt * 6.0)
 func _soulever(o: Objet) -> void:
-	plante = o; o.germer(HAUT); etat = "perche"; chrono = 11.0; velocity = Vector3.ZERO; etoiles.visible = true; Sons.jouer("cerf", global_position, 1.0, 1.4); m.secousse(0.4); if coups == 0: m.hud.toast("Il est perché ! Grimpe à sa hauteur et pose ta main.")
+	plante = o; o.germer(HAUT); etat = "perche"; chrono = 11.0; velocity = Vector3.ZERO; etoiles.visible = true; Sons.jouer("cerf", global_position, 1.0, 1.4); m.secousse(0.4); if coups == 0: m.hud.toast("Il est perché ! Peins un bloc à ses pieds, monte dessus et pose ta main.")
 func _onde() -> void: var o := Onde.new(); o.m = m; m.add_child(o); o.global_position = Vector3(global_position.x, centre.y + 0.12, global_position.z); m.secousse(0.4); Sons.jouer("onde", global_position)
 func _grignotes() -> void:
 	if get_tree().get_nodes_in_group("ennemis").size() >= 2: return

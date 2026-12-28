@@ -146,10 +146,10 @@ func _oeuf(h: Heros) -> void:
 	fini = true; Etat.faire(id); Sons.jouer("oeuf", global_position)
 	var w := create_tween(); w.tween_property(corps.get_node("haut"), "rotation:x", -1.9, 0.5).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT); m.eclaboussure(global_position + Vector3.UP * 0.8, Color("#ffe27a"))
 	var don: String = d.don; var ob: Node3D
-	if don.begins_with("main_"): ob = Modele.creer("main"); Modele.param(ob, "couleur", COULEURS[don.substr(5)]); Etat.faire(don); m.hud.gain("La Main %s !" % don.substr(5), "Encore %d main(s) pour ouvrir la grotte du nord." % (3 - Etat.mains()) if Etat.mains() < 3 else "Les trois mains sont réunies. La grotte du nord t'attend !")
+	if don.begins_with("main_"): ob = Modele.creer("main"); Modele.param(ob, "couleur", COULEURS[don.substr(5)]); Etat.faire(don); m.hud.gain("La Main %s !" % don.substr(5), ("Encore une main pour ouvrir la grotte du nord." if Etat.mains() == 2 else "Encore deux mains pour ouvrir la grotte du nord.") if Etat.mains() < 3 else "Les trois mains sont réunies. La grotte du nord t'attend !")
 	elif don == "ocre": ob = Modele.creer("ambre"); Modele.param(ob, "couleur", Color("#ff5533")); Etat.ocre_max += 1; m.hud.gain("Un pot d'ocre de plus !", "Tu peux garder plus de peintures à la fois.")
 	elif don == "vie": ob = Modele.creer("feu"); Etat.vie_max += 1; Etat.vie = Etat.vie_max; m.hud.gain("Une flamme de vie !", "Ton feu intérieur grandit.")
-	else: ob = Modele.creer("ambre"); Etat.ambres += 5; m.hud.gain("Cinq perles d'ambre !", "Mémé Silex adore l'ambre.")
+	else: ob = Modele.creer("ambre"); Etat.ambres += 5; m.hud.gain("Cinq perles d'ambre !", "Dans chaque village, quelqu'un adore l'ambre.")
 	Etat.change.emit(); Sons.jouer("gagne", h.global_position); h.geste = 1.2
 	m.add_child(ob); ob.global_position = h.global_position + Vector3.UP * 1.7; ob.scale = Vector3.ONE * 0.8; var y := ob.create_tween(); y.set_parallel(); y.tween_property(ob, "rotation:y", TAU, 2.2); y.tween_property(ob, "position:y", ob.position.y + 0.5, 2.2); y.chain().tween_callback(ob.queue_free)
 	m.jeu.garder()
@@ -196,7 +196,7 @@ func _physics_process(dt: float) -> void:
 		"porte":
 			var ouvre := _conditions() or Etat.fait(d.get("libre", ""))
 			if actif and not d.get("tenue", true) and not ouvre and absf((h.global_position - global_position).dot(global_transform.basis.z)) > 1.2: actif = false; coll.collision_layer = 1; Sons.jouer("porte", global_position); create_tween().tween_property(corps.get_node("panneau"), "position:y", 0.0, 0.4)
-			elif not actif and ouvre: _ouvrir(); if d.get("tenue", true): Etat.faire(id); Sons.jouer("resolu", global_position)
+			elif not actif and ouvre: _ouvrir(); if d.get("tenue", true): Etat.faire(id); m.jeu.garder(); Sons.jouer("resolu", global_position)
 		"ronces":
 			if not fini:
 				for f in get_tree().get_nodes_in_group("chaud"): if f.global_position.distance_to(global_position) < 2.9 and absf((f.global_position - global_position).dot(global_transform.basis.x)) < 2.4: fini = true

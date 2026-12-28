@@ -50,7 +50,7 @@ static func donnees() -> Dictionary:
 		{"g": "nid", "p": V.call(14, -60)}, {"g": "oeuf", "id": "oeuf_nid", "don": "vie", "p": V.call(14, -60), "a": -1.2}, {"g": "ambre", "p": V.call(-31.4, -50.5)},
 		# la souche geante, au sud
 		{"g": "ecorce", "p": V.call(6, 51.5), "h": 0.0, "a": PI, "haut": 9.0}, {"g": "fleur", "id": "fleur_s", "p": V.call(6, 59.6), "c": "#ff6f9f", "veine": [V.call(6, 44), V.call(8, 32), V.call(12, 19), V.call(6, 2), V.call(4, -20), V.call(18, -27), V.call(35, -37)]},
-		{"g": "panneau", "p": V.call(10, 41.6), "a": 0.5, "txt": ["Le scarabée porteur ne sait faire que deux choses : marcher tout droit et grimper aux écorces.", "Il marche aussi sur les lianes."]}, {"g": "ambre", "p": V.call(8.4, 61)},
+		{"g": "panneau", "p": V.call(10, 41.6), "a": 0.5, "txt": ["Le scarabée porteur ne sait faire que deux choses : marcher tout droit et grimper aux écorces. Même sur une liane !", "Bourdon en élève un à Perchebourg, sur la troisième terrasse."]}, {"g": "ambre", "p": V.call(8.4, 61)},
 		# le creux de l'est : un oeil tout la-haut, et une dalle
 		{"g": "geant", "p": V.call(42, 3), "a": 0.39}, {"g": "decor", "m": "polypore", "p": V.call(42, 5.7), "h": 7.55, "r": 0.0}, {"g": "oeil", "id": "of", "fait": "porte_f", "p": V.call(42, 5.9), "h": 7.58, "a": 0.0, "lum": 4.4}, {"g": "terreau", "id": "t_est", "p": V.call(42, 9.0)}, {"g": "dalle", "id": "df", "p": V.call(47.6, 5.0)}, {"g": "porte", "id": "porte_f", "cond": ["of", "df"], "libre": "fleur_e", "p": V.call(52.6, 8), "a": PI / 2},
 		{"g": "fleur", "id": "fleur_e", "p": V.call(62, 8), "a": -PI / 2, "c": "#6fb8ff", "veine": [V.call(56, 8), V.call(47, 8), V.call(37, 9), V.call(32, 0), V.call(32, -20), V.call(36, -37)]}, {"g": "panneau", "p": V.call(37.6, 12.4), "a": 0.5, "txt": ["Un œil de cristal dort contre le tronc, tout là-haut. Il n'attend qu'une lumière.", "Et si la lumière prenait la graine pour monter ?"]}, {"g": "ambre", "p": V.call(63, 12)},
@@ -64,7 +64,7 @@ static func donnees() -> Dictionary:
 		{"g": "moussu", "id": "moussu_1", "p": V.call(-65, 24.6)}, {"g": "moussu", "id": "moussu_2", "p": V.call(-37, -3.4)}, {"g": "moussu", "id": "moussu_3", "p": V.call(-30.6, -36.4)}, {"g": "moussu", "id": "moussu_4", "p": V.call(66, -32)}, {"g": "moussu", "id": "moussu_5", "p": V.call(49, 66)},
 		# l'Arbre-Mere
 		{"g": "mere", "id": "mere", "p": MERE}, {"g": "decor", "m": "polypore", "p": V.call(34.7, -36.8), "h": 2.6, "b": Vector3(2.9, 2.8, 2.8), "r": 0.0},   # il bouche le creux entre la porte et les racines
-		 {"g": "passage", "id": "porte_mere", "p": MERE + Vector2(0, 9.0), "a": 0.0, "s": 1.0, "vers": "arbre", "mains": 0, "cond": ["fleur_n", "fleur_s", "fleur_e"], "entrer": "Entrer dans l'Arbre-Mère", "sans": ["Elle dort, toute blanche. Sa porte est fermée.", "Des perles de sève éteintes courent sur le sol, vers le nord, le sud et l'est. Il faut réveiller les trois Grandes Fleurs."]},
+		 {"g": "passage", "id": "porte_mere", "p": MERE + Vector2(0, 9.0), "a": 0.0, "s": 1.0, "vers": "arbre", "mains": 0, "cond": ["fleur_n", "fleur_s", "fleur_e"], "entrer": "Entrer dans l'Arbre-Mère", "sans": ["Elle dort, toute blanche. Sa porte est fermée.", "Des perles de sève éteintes partent de ses racines. Suis-les : au bout de chaque chemin dort une Grande Fleur."]},
 		{"g": "voyage", "id": "foret_mere", "p": V.call(25.4, -34.4), "a": 0.6},
 		{"g": "ambre", "p": V.call(20, -8 - 14)}, {"g": "ambre", "p": V.call(56, 34)}, {"g": "ambre", "p": V.call(-62, -20)}, {"g": "ambre", "p": V.call(24, 60)}, {"g": "ambre", "p": V.call(-30, 58)}, {"g": "ambre", "p": V.call(60, -24)}, {"g": "ambre", "p": V.call(-6, -46)}, {"g": "ambre", "p": V.call(18, 2)},
 		{"g": "decor", "m": "arche", "p": V.call(-38.6, 14), "a": PI / 2, "r": 0.0}, {"g": "decor", "m": "arche", "p": V.call(12, -24.2), "a": 1.95, "r": 0.0},
@@ -86,7 +86,7 @@ static func parler(_m: Monde, x: Mecanisme) -> Array:
 			if Etat.fait("cerf"): l = ["L'Arbre-Mère a ouvert les yeux ! J'en ai la sève toute retournée.", "Reviens grimper quand tu veux, Ougo. Ici, tu as ta branche."]
 			elif not Etat.fait("vu_seve") and fleurs() < 3: Etat.faire("vu_seve"); l = ["Tiens donc, un petit poilu qui grimpe ! Je suis Nonna Sève, la doyenne de Perchebourg.", "L'Arbre-Mère s'est endormie, toute blanche. Et quand elle dort, la forêt oublie de pousser.", "Trois Grandes Fleurs la nourrissent : au nord, au sud et à l'est. Réveille-les, et leur sève coulera jusqu'à elle.", "Mais prends garde. Dans son ventre galope le Cerf aux Mille Bois, et il ne reconnaît plus personne."]
 			elif fleurs() < 3:
-				l = ["Il reste %d Grande(s) Fleur(s) à réveiller." % (3 - fleurs())]
+				l = ["Plus qu'une Grande Fleur à réveiller !" if fleurs() == 2 else "Il reste %d Grandes Fleurs à réveiller." % (3 - fleurs())]
 				if not Etat.connus.has("graine"): l.append("Passe le ravin par le tronc couché, au nord. Il y pousse une graine qui grandit d'un coup.")
 				elif not Etat.fait("fleur_n"): l.append("Au nord, cherche la terre noire. Une graine posée dessus monte aussi haut qu'une falaise.")
 				elif not Etat.connus.has("scarabee"): l.append("Va voir Bourdon, sur la troisième terrasse. Il n'y a plus de pont ? Fais-en un !")

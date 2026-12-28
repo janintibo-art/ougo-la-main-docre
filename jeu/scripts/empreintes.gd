@@ -7,7 +7,7 @@ const TOUT := {
 	"tambour": {"nom": "Tambour bondissant", "cout": 1, "d": 1.5, "boite": Vector3(1.4, 0.62, 1.4), "h": 0.31, "aide": "Saute dessus pour rebondir très haut."},
 	"feu": {"nom": "Feu de camp", "cout": 1, "d": 1.7, "boite": Vector3(0.9, 0.35, 0.9), "h": 0.17, "aide": "Il brûle les ronces et allume les vasques."},
 	"champilampe": {"nom": "Champilampe", "cout": 1, "d": 1.4, "boite": Vector3(0.6, 1.0, 0.6), "h": 0.5, "aide": "Il éclaire le noir et réveille les yeux de cristal."},
-	"raptounet": {"nom": "Raptounet", "cout": 2, "d": 1.5, "bete": true, "aide": "Un petit ami qui chasse les Griffouilles."},
+	"raptounet": {"nom": "Raptounet", "cout": 2, "d": 1.5, "bete": true, "aide": "Un petit ami qui chasse les Griffouilles et les Grignotes."},
 	"mammouton": {"nom": "Mammouton", "cout": 3, "d": 1.8, "bete": true, "aide": "Il fonce tout droit et brise les murs fissurés."},
 	"filant": {"nom": "Nénuphar filant", "cout": 1, "d": 2.2, "boite": Vector3(2.2, 0.24, 2.2), "h": 0.0, "flotte": true, "cale": 0.12, "eau": true, "aide": "Peins-le sur l'eau et monte dessus : il file tout droit."},
 	"grenouille": {"nom": "Grenouille ressort", "cout": 2, "d": 1.5, "boite": Vector3(1.05, 0.8, 1.05), "h": 0.4, "aide": "Elle lance loin devant elle Ougo, ou la pierre posée sur son dos."},

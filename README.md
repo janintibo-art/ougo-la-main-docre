@@ -42,7 +42,7 @@ Le mode VR a été essayé avec un casque simulé, pas encore avec un vrai casqu
 | Action | Clavier et souris | Manette | VR |
 |---|---|---|---|
 | Marcher | ZQSD ou flèches | stick gauche | stick gauche |
-| Tourner | souris | stick droit | stick droit, par crans |
+| Tourner la caméra | souris | stick droit, dans tous les sens | stick droit, par crans ou en continu (au choix dans le menu pause) |
 | Sauter | Espace | A | A |
 | Toucher, parler, ouvrir | E | X | B |
 | Peindre | clic gauche | Y | gâchette droite, à l'endroit visé |

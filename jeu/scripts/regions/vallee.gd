@@ -84,9 +84,12 @@ static func donnees() -> Dictionary:
 		{"g": "voyage", "id": "vallee_village", "p": V.call(-10.2, 18.6), "a": 1.4}, {"g": "voyage", "id": "vallee_nord", "p": V.call(15.8, -59.4), "a": -0.7},
 	]}
 
+static func suite() -> String: # une terre visitee mais pas encore sauvee attend toujours
+	for q in [["salamandre", "Le marais t'attend, derrière la porte de l'ouest"], ["cerf", "La forêt t'attend, derrière la porte de l'est"]]: if not Etat.fait(q[0]): return q[1]
+	return "Il reste des œufs et de l'ambre à trouver !"
 static func objectif(m: Monde) -> String:
 	if not Etat.connus.has("bloc"): return "Touche le bloc de pierre avec ta main d'ocre"
-	if Etat.fait("auroch"): return "La vallée est sauvée. Une porte s'est ouverte à l'ouest !" if not Etat.fait("vu_marais") else ("Une porte s'est ouverte à l'est, vers la forêt !" if Etat.fait("salamandre") and not Etat.fait("vu_foret") else "Il reste des œufs et de l'ambre à trouver !")
+	if Etat.fait("auroch"): return "La vallée est sauvée. Une porte s'est ouverte à l'ouest !" if not Etat.fait("vu_marais") else ("Une porte s'est ouverte à l'est, vers la forêt !" if Etat.fait("salamandre") and not Etat.fait("vu_foret") else suite())
 	if m.heros.global_position.z > 44 and Etat.mains() == 0 and not Etat.fait("vu_meme"): return "Peins un bloc et sors du trou"
 	if not Etat.fait("vu_meme"): return "Va parler à Mémé Silex, au village"
 	return "Trouve les trois Mains de couleur (%d sur 3)" % Etat.mains() if Etat.mains() < 3 else "Entre dans la grotte, tout au nord"
@@ -101,7 +104,10 @@ static func parler(_m: Monde, x: Mecanisme) -> Array:
 				if Etat.fait("cerf"): l = ["Ça sent la sève jusque dans ma hutte ! L'Arbre-Mère s'est réveillée ?", "Trois terres sur dix, petit poilu. Le Blanc commence à avoir peur."]
 			elif Etat.ambres >= 8 and not Etat.fait("troc"): Etat.ambres -= 8; Etat.ocre_max += 1; Etat.faire("troc"); Sons.jouer("gagne", x.global_position); l = ["Oh, huit perles d'ambre ! Donne, donne !", "Tiens, un pot d'ocre bien rempli. Tu pourras peindre davantage."]
 			elif not Etat.fait("vu_meme"): Etat.faire("vu_meme"); l = ["Ougo ! Regarde au nord : le Blanc a tout effacé autour de la grotte.", "Ta main d'ocre se souvient de ce qu'elle touche. Touche, puis repeins. C'est ça, ton pouvoir.", "Trouve les trois Mains de couleur, cachées dans de gros œufs : à l'est, à l'ouest, et sur l'île du lac.", "Et si tu trouves huit perles d'ambre, je te ferai un beau troc."]
-			else: l = ["Il te manque %d Main(s) de couleur." % (3 - Etat.mains())] if Etat.mains() < 3 else ["Tu as les trois Mains ! File à la grotte, tout au nord."]; l.append(["À l'est, deux dalles veulent être pesées en même temps.", "À l'ouest, un mur fissuré attend une grosse tête.", "Le Ptéroplume vit au plus haut du plateau, au nord-ouest."][int(x.t) % 3])
+			elif Etat.mains() >= 3: l = ["Tu as les trois Mains ! File à la grotte, tout au nord."]
+			else:
+				var p: Array = [["main_rouge", "À l'est, deux dalles veulent être pesées en même temps."], ["main_bleue", "À l'ouest, un mur fissuré attend une grosse tête."], ["main_jaune", "Le Ptéroplume vit au plus haut du plateau, au nord-ouest."]].filter(func(q: Array) -> bool: return not Etat.fait(q[0]))
+				l = ["Plus qu'une Main de couleur !" if Etat.mains() == 2 else "Il te manque %d Mains de couleur." % (3 - Etat.mains()), p[int(x.t) % p.size()][1]]
 			if Etat.fait("auroch") and Etat.ambres >= 8 and not Etat.fait("troc"): Etat.ambres -= 8; Etat.ocre_max += 1; Etat.faire("troc"); Sons.jouer("gagne", x.global_position); l.append("Et tu as huit perles d'ambre ! Tiens, un pot d'ocre bien rempli.")
 		"pip":
 			if Etat.fait("boulette") and not Etat.fait("merci_pip"): Etat.faire("merci_pip"); Etat.ambres += 3; Etat.change.emit(); Sons.jouer("gagne", x.global_position); l = ["Tu as sauvé Boulette ! Mon mammouton à moi !", "Il va rester jouer là-bas, il adore cet endroit. Tiens, trois perles d'ambre !"]

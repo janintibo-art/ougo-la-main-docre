@@ -442,3 +442,24 @@ func e47() -> void: # vieilles parties, dialogues interrompus, affichage plein
 		Etat.connus = Array(Empreintes.TOUT.keys().slice(0, nb), TYPE_STRING, "", null) if Etat.connus.is_typed() else Empreintes.TOUT.keys().slice(0, nb); j.hud.ecran = "roue"; j.hud.queue_redraw(); await tic(6); var r0: Rect2 = j.hud.zones[0]; var r1: Rect2 = j.hud.zones[-1]; verif("roue a %d empreintes : dans l'ecran (%.0f a %.0f)" % [nb, r0.position.y, r1.end.y], r0.position.y > 88.0 and r1.end.y < 760.0)
 	for id in Empreintes.TOUT: var l: float = j.hud.police.get_string_size(Empreintes.TOUT[id].aide, 0, -1, 23).x; verif("aide de %s : %.0f" % [id, l], l < 1150.0) if l >= 1150.0 else null
 	j.hud.ecran = ""; j.hud.reparent(j.couche)
+
+func manette(b: int) -> void: # un vrai appui sur la manette
+	for p in [true, false]: var ev := InputEventJoypadButton.new(); ev.button_index = b; ev.pressed = p; j._input(ev)
+	await tic(3)
+func e48() -> void: # fermer la fenetre, recommencer, manette dans les menus
+	await partie("arbre", Vector3(0, 0, 40), ["bloc", "feu"], ["auroch", "salamandre", "camp_a"]); Etat.ambres = 7; j.auto = false; get_tree().root.propagate_notification(NOTIFICATION_WM_CLOSE_REQUEST); Etat.neuf(); verif("fermer la fenetre sauve la partie", Etat.charger() and Etat.ambres == 7 and Etat.fait("camp_a") and Etat.region == "arbre")
+	j.titre(); h = j.heros; await tic(5); var noms: Array = j.hud.menu.l.map(func(q: Array) -> Variant: return q[0]); verif("titre : Continuer d'abord %s" % [noms], noms[0] == "Continuer" and noms[1] == "Nouvelle partie")
+	get_tree().root.propagate_notification(NOTIFICATION_WM_CLOSE_REQUEST); Etat.neuf(); verif("fermer au titre ne touche pas a la partie", Etat.charger() and Etat.ambres == 7); j.hud.menu.l[1][1].call(); await tic(3); verif("Nouvelle partie demande d'abord : %s" % j.hud.menu.titre, not j.joue and j.hud.menu.l.size() == 2); j.hud.menu.l[0][1].call(); await tic(3); verif("non : retour au titre, partie intacte", j.hud.ecran == "titre" and Etat.charger() and Etat.ambres == 7)
+	j.hud.menu.l[0][1].call(); h = j.heros; await tic(10); verif("on continue", j.joue and j.monde.nom == "arbre"); j.pause(); await tic(3); var s0: int = j.hud.sel; await manette(JOY_BUTTON_DPAD_DOWN); verif("la croix descend dans le menu", j.hud.sel == s0 + 1); await manette(JOY_BUTTON_DPAD_UP); verif("la croix remonte, sans fermer", j.hud.sel == s0 and j.hud.ecran == "menu"); j.commandes(); await tic(3); verif("la page donne les boutons de la manette", "RT" in str(j.hud.menu.l)); j._retour(); await manette(JOY_BUTTON_B); verif("B ferme la pause", j.hud.ecran == "" and not get_tree().paused); await manette(JOY_BUTTON_DPAD_UP); verif("en jeu, la croix ouvre les empreintes", j.hud.ecran == "roue"); j.fermer(); j.manette = false; j.auto = true; Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	for q in [[["auroch"], "vu_marais"], [["auroch", "vu_marais"], "marais"], [["auroch", "vu_marais", "salamandre"], "forêt"], [["auroch", "vu_marais", "salamandre", "vu_foret"], "forêt"], [["auroch", "vu_marais", "salamandre", "vu_foret", "cerf"], "ambre"]]:
+		await partie("vallee", Vector3(0, 0, 20), ["bloc"], q[0]); verif("vallee, apres %d etapes : %s" % [q[0].size(), j.objectif()], q[1] in j.objectif() or q[1] == "vu_marais" and "ouest" in j.objectif())
+	for q in [[[], "Il te manque 3 Mains", ""], [["main_rouge", "main_bleue"], "Plus qu'une Main", "Ptéroplume"], [["main_rouge", "main_bleue", "main_jaune"], "File", ""]]:
+		await partie("vallee", Vector3(0, 0, 20), ["bloc"], q[0] + ["vu_meme"]); var l: Array = j.monde.region.parler(j.monde, meca("meme")); verif("Meme Silex : %s" % [l], l[0].contains(q[1]) and (q[2] == "" or l[1].contains(q[2])) and l.size() == (1 if q[0].size() == 3 else 2))
+func stick(ap: int, ax: int, v: float) -> void: # un vrai mouvement de joystick, sur la manette numero ap
+	var ev := InputEventJoypadMotion.new(); ev.device = ap; ev.axis = ax; ev.axis_value = v; Input.parse_input_event(ev); await tic(2)
+func e49() -> void: # le joystick droit bouge la camera, quelle que soit la manette
+	await partie("vallee", Vector3(0, 0, 20), ["bloc"], ["vu_meme"]); j.auto = false; Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	for ap in [0, 1, 3]:
+		var l0 := j.lacet; var p0 := h.global_position; await stick(ap, JOY_AXIS_RIGHT_X, 1.0); await tic(60); await stick(ap, JOY_AXIS_RIGHT_X, 0.0); var l1 := j.lacet; await tic(30); verif("manette %d : a droite, la camera tourne (%.2f)" % [ap, l1 - l0], l1 - l0 < -0.8 and absf(j.lacet - l1) < 0.02 and h.global_position.distance_to(p0) < 0.1)
+		var t0 := j.tangage; await stick(ap, JOY_AXIS_RIGHT_Y, 1.0); await tic(40); await stick(ap, JOY_AXIS_RIGHT_Y, 0.0); var t1 := j.tangage; await stick(ap, JOY_AXIS_RIGHT_Y, -1.0); await tic(80); await stick(ap, JOY_AXIS_RIGHT_Y, 0.0); verif("manette %d : elle monte et descend (%.2f, %.2f, %.2f)" % [ap, t0, t1, j.tangage], absf(t1 - t0) > 0.3 and (j.tangage - t1) * (t1 - t0) < 0.0); j.tangage = -0.62
+	j.auto = true

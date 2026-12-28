@@ -55,10 +55,11 @@ func _abri(d: Dictionary) -> void: # chez un gardien deja soigne, on reprendra d
 	var a: Array = d.get("abri", [])
 	if not a.is_empty() and Etat.fait(a[0]) and Vector2(Etat.pos.x, Etat.pos.z).distance_to(a[1]) < a[2]: Etat.region = a[3]; Etat.pos = a[4]
 func titre() -> void:
-	hud.lignes = []; hud.apres = Callable(); hud.chrono = 0.0; joue = false; get_tree().paused = false; charger("vallee", Vector3(-0.6, 0, 20.5)); heros.corps.rotation.y = 0.1; heros.bloque = true; heros.visible = true; var l := [["Nouvelle partie", nouvelle]]
+	hud.lignes = []; hud.apres = Callable(); hud.chrono = 0.0; joue = false; get_tree().paused = false; charger("vallee", Vector3(-0.6, 0, 20.5)); heros.corps.rotation.y = 0.1; heros.bloque = true; heros.visible = true; var l := [["Nouvelle partie", recommencer if Etat.existe() else nouvelle]]
 	if Etat.existe(): l.push_front(["Continuer", continuer])
 	l.append(["Commandes", commandes]); if vr == null: l.append(["Plein écran", plein])
 	l.append(["Quitter", quitter]); hud.ouvrir_menu("", l, "titre"); Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+func recommencer() -> void: hud.ouvrir_menu("Recommencer efface ta partie. Tu es sûr ?", [["Non, je garde ma partie", titre], ["Oui, tout recommencer", nouvelle]])
 func nouvelle() -> void:
 	Etat.neuf(); charger("vallee"); fermer(); joue = true
 	hud.parler("Ougo", ["Aïe, ma tête… J'ai dormi au fond de mon trou, moi ?", "Tiens, ma main droite est toute rouge. De l'ocre ? Et elle brille !", "Ce bloc de pierre a une main dessinée dessus. Et si je le touchais ?"])
@@ -71,18 +72,19 @@ func pause() -> void:
 	get_tree().paused = true; Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	var pc := func(n: String) -> Callable: return func() -> String: return {"son": "Bruitages", "musique": "Musique"}[n] + " : %d %%" % roundi(Etat.reglages[n] * 100)
 	var l := [["Reprendre", fermer], ["Carte", func() -> void: hud.ecran = "carte"], [pc.call("musique"), _regle.bind("musique")], [pc.call("son"), _regle.bind("son")]]
-	if vr: l.append([func() -> String: return "Vue : " + ("dans la peau d'Ougo" if premiere_personne else "maquette"), vr.changer_vue]); l.append([func() -> String: return "Caméra : " + ("douce" if Etat.reglages.vr_doux else "par sauts (confort)"), func() -> void: Etat.reglages.vr_doux = not Etat.reglages.vr_doux; Etat.garder_reglages()]); l.append(["Recentrer", vr.recentrer])
+	if vr: l.append([func() -> String: return "Vue : " + ("dans la peau d'Ougo" if premiere_personne else "maquette"), vr.changer_vue]); l.append([func() -> String: return "Caméra : " + ("douce" if Etat.reglages.vr_doux else "par sauts (confort)"), func() -> void: Etat.reglages.vr_doux = not Etat.reglages.vr_doux; Etat.garder_reglages()]); l.append([func() -> String: return "Tourner : " + ("en continu" if Etat.reglages.vr_tourne else "par crans (confort)"), func() -> void: Etat.reglages.vr_tourne = not Etat.reglages.vr_tourne; Etat.garder_reglages()]); l.append(["Recentrer", vr.recentrer])
 	else: l.append(["Plein écran", plein])
 	if not pierres().is_empty() and not monde.d.get("sombre", false): l.insert(2, ["Voyager", voyager])
 	l.append(["Commandes", commandes]); l.append(["Sauver et revenir au titre", func() -> void: garder(); titre()]); hud.ouvrir_menu("Pause", l)
 func _regle(n: String) -> void: Etat.reglages[n] = fposmod(Etat.reglages[n] + 0.2, 1.2) if Etat.reglages[n] < 0.99 else 0.0; Etat.reglages[n] = snappedf(Etat.reglages[n], 0.2); Sons.regler(); Etat.garder_reglages()
 func plein() -> void: DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_WINDOWED if DisplayServer.window_get_mode() == DisplayServer.WINDOW_MODE_FULLSCREEN else DisplayServer.WINDOW_MODE_FULLSCREEN)
-func quitter() -> void:
-	if joue: garder()
-	get_tree().quit()
+func quitter() -> void: get_tree().quit()
+func _notification(q: int) -> void: # la croix de la fenetre, ou Alt+F4
+	if q == NOTIFICATION_WM_CLOSE_REQUEST and joue: garder()
 func commandes() -> void:
 	var l: Array
 	if vr: l = ["Stick gauche : marcher     Stick droit : tourner, changer d'empreinte", "A : sauter     B : agir, toucher, parler", "Gâchette droite : peindre à l'endroit visé     Prise droite : liane", "Gâchette gauche : tout effacer     Prise gauche : inverser la liane", "X : empreintes     Y : maquette ou dans la peau d'Ougo     Menu : pause"]
+	elif manette: l = ["Stick gauche : marcher     Stick droit : tourner la caméra", "A : sauter     X : agir, toucher, parler", "Y : peindre     LB et RB : changer d'empreinte     Croix haut : toutes", "RT : liane     LT : inverser la liane     B : tout effacer", "Back : carte     Start : pause"]
 	else: l = ["ZQSD ou flèches : marcher     Souris : tourner la caméra", "Espace : sauter     E : agir, toucher, parler", "Clic gauche : peindre     Molette : changer d'empreinte     Tab : toutes", "Clic droit : liane     F : inverser la liane     R : tout effacer", "M : carte     Échap : pause     La manette marche aussi"]
 	var r: Array = []
 	for s in l: r.append([s, func() -> void: pass])
@@ -123,6 +125,9 @@ func _touches() -> void:
 		if j.has(a): var e := InputEventJoypadButton.new(); e.button_index = j[a]; e.device = -1; InputMap.action_add_event(a, e)
 		if s.has(a): var e := InputEventMouseButton.new(); e.button_index = s[a]; e.device = -1; InputMap.action_add_event(a, e)
 		if x.has(a): var e := InputEventJoypadMotion.new(); e.axis = x[a][0]; e.axis_value = x[a][1]; e.device = -1; InputMap.action_add_event(a, e)
+	for a in [["vue_gauche", JOY_AXIS_RIGHT_X, -1.0], ["vue_droite", JOY_AXIS_RIGHT_X, 1.0], ["vue_haut", JOY_AXIS_RIGHT_Y, -1.0], ["vue_bas", JOY_AXIS_RIGHT_Y, 1.0]]:
+		if InputMap.has_action(a[0]): continue
+		var e := InputEventJoypadMotion.new(); e.axis = a[1]; e.axis_value = a[2]; e.device = -1; InputMap.add_action(a[0], 0.0); InputMap.action_add_event(a[0], e)
 func _input(ev: InputEvent) -> void:
 	if vr or auto or occupe: return
 	if ev is InputEventJoypadButton or (ev is InputEventJoypadMotion and absf(ev.axis_value) > 0.5): manette = true
@@ -135,13 +140,16 @@ func _input(ev: InputEvent) -> void:
 		if ev is InputEventMouseButton:
 			if ev.pressed and ev.button_index == MOUSE_BUTTON_LEFT and (hud.survol(ev.position) or hud.ecran == "carte"): hud.valider()
 			return
+		if ev is InputEventJoypadButton and ev.button_index in [JOY_BUTTON_DPAD_UP, JOY_BUTTON_DPAD_DOWN, JOY_BUTTON_DPAD_LEFT, JOY_BUTTON_DPAD_RIGHT]:
+			if ev.pressed: hud.nav(int(ev.button_index == JOY_BUTTON_DPAD_RIGHT) - int(ev.button_index == JOY_BUTTON_DPAD_LEFT), int(ev.button_index == JOY_BUTTON_DPAD_DOWN) - int(ev.button_index == JOY_BUTTON_DPAD_UP))
+			return
 		var dx := int(ev.is_action_pressed("droite")) - int(ev.is_action_pressed("gauche")); var dy := int(ev.is_action_pressed("bas")) - int(ev.is_action_pressed("haut"))
 		if ev is InputEventJoypadMotion: # un pas par inclinaison
 			if t < stick_nav: return
 			if dx != 0 or dy != 0: stick_nav = t + 0.22
 		if dx != 0 or dy != 0: hud.nav(dx, dy)
 		elif ev.is_action_pressed("valider") or ev.is_action_pressed("saut"): hud.valider()
-		elif ev.is_action_pressed("pause") or ev.is_action_pressed("roue") or ev.is_action_pressed("carte"):
+		elif ev.is_action_pressed("pause") or ev.is_action_pressed("roue") or ev.is_action_pressed("carte") or (ev is InputEventJoypadButton and ev.is_action_pressed("effacer")):
 			if joue: fermer()
 		return
 	if not joue: return
@@ -163,8 +171,8 @@ func _process(dt: float) -> void:
 	if vr == null: _camera(dt)
 	if vr or auto or not joue: return
 	var d := Input.get_vector("gauche", "droite", "haut", "bas"); d = d.rotated(-lacet); heros.e.dir = d; heros.e.tenir_saut = Input.is_action_pressed("saut")
-	var r := Vector2(Input.get_joy_axis(0, JOY_AXIS_RIGHT_X), Input.get_joy_axis(0, JOY_AXIS_RIGHT_Y))
-	if r.length() > 0.2 and hud.ecran == "": lacet -= r.x * dt * 2.8; tangage = clampf(tangage - r.y * dt * 1.8, -1.35, 0.1)
+	var r := Input.get_vector("vue_gauche", "vue_droite", "vue_haut", "vue_bas", 0.18)   # le stick droit de n'importe quelle manette
+	if r != Vector2.ZERO and hud.ecran == "": lacet -= r.x * dt * 2.8; tangage = clampf(tangage - r.y * dt * 1.8, -1.35, 0.1)
 func _camera(dt: float) -> void:
 	if heros == null: return
 	var titre_ := hud.ecran == "titre" or (not joue and not auto)

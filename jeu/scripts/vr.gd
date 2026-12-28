@@ -3,7 +3,7 @@ class_name Vr extends XROrigin3D
 const MAQUETTE := 5.0
 var jeu; var hud: Hud; var reel := false; var cam: XRCamera3D; var G: XRController3D; var D: XRController3D
 var vue: SubViewport; var ecran: MeshInstance3D; var rayon: MeshInstance3D; var cible: MeshInstance3D; var outils: Array[Node3D] = []
-var cap := 0.0; var ancre := Vector3.ZERO; var tete0 := Vector3(0, 1.6, 0); var cap0 := 0.0; var avant := {}; var cran := false; var cran_y := false; var nav := 0.0; var voile: MeshInstance3D; var noir := 0.0; var tunnel := 0.0; var haut := 0.0; var recentre := 3; var t := 0.0; var accroche := false
+var cap := 0.0; var ancre := Vector3.ZERO; var tete0 := Vector3(0, 1.6, 0); var cap0 := 0.0; var avant := {}; var cran := false; var cran_y := false; var nav := 0.0; var voile: MeshInstance3D; var noir := 0.0; var tunnel := 0.0; var haut := 0.0; var recentre := 3; var t := 0.0; var accroche := false; var tourne := false
 func _ready() -> void:
 	process_mode = PROCESS_MODE_ALWAYS; process_priority = 10; cam = XRCamera3D.new(); cam.near = 0.05; cam.far = 500; add_child(cam)
 	G = XRController3D.new(); G.tracker = "left_hand"; G.pose = "aim"; D = XRController3D.new(); D.tracker = "right_hand"; D.pose = "aim"; add_child(G); add_child(D)
@@ -14,6 +14,7 @@ func _ready() -> void:
 	voile = MeshInstance3D.new(); var s := SphereMesh.new(); s.radius = 0.3; s.height = 0.6; s.flip_faces = true; voile.mesh = s; var mv := ShaderMaterial.new(); mv.shader = preload("res://shaders/voile_vr.gdshader"); mv.render_priority = 30; voile.material_override = mv; cam.add_child(voile)
 	var x := XRServer.find_interface("OpenXR")
 	if reel and x and x.has_signal("pose_recentered"): x.pose_recentered.connect(recentrer)
+	if reel and x and x.has_signal("session_stopping"): x.session_stopping.connect(func() -> void: if jeu.joue: jeu.garder())   # sortie par le menu du casque
 	if reel and x: x.session_begun.connect(_cadence.bind(x)); if x.has_signal("refresh_rate_changed"): x.refresh_rate_changed.connect(func(_f: float) -> void: _cadence(x))
 	world_scale = MAQUETTE
 func _trait(c: Color) -> MeshInstance3D:
@@ -41,7 +42,7 @@ func _process(dt: float) -> void:
 	var p := h.global_position + Vector3(sin(cap), 0, cos(cap)) * 5.6; var sol: float = maxf(jeu.monde.hauteur(p.x, p.z), jeu.monde.hauteur((p.x + h.global_position.x) / 2, (p.z + h.global_position.z) / 2) - 1.0) - h.global_position.y
 	haut = lerpf(haut, clampf(sol + 1.6 - 4.4, 0.0, 6.0), 1 - exp(-2.5 * dt))
 	var v := _voulu(); var ancre0 := ancre; var emporte := h.lance != Vector3.ZERO or h.porte > 0.0
-	tunnel = move_toward(tunnel, 1.0 if jeu.premiere_personne and emporte and not menu else 0.0, dt * 4.0)
+	tunnel = move_toward(tunnel, 0.0 if menu else (1.0 if jeu.premiere_personne and (emporte or tourne) else (0.6 if tourne else 0.0)), dt * 4.0)
 	if jeu.premiere_personne and h.lance != Vector3.ZERO and not menu and not Etat.reglages.vr_doux: noir = 1.0   # confort : on ferme les yeux pendant le bond
 	elif jeu.premiere_personne and ancre.distance_to(v) > 2.0: ancre = v; noir = 1.0
 	elif jeu.premiere_personne: ancre = Vector3(v.x, lerpf(ancre.y, v.y, 1 - exp(-12 * dt)), v.z) if absf(ancre.y - v.y) < 3.0 else v
@@ -60,7 +61,7 @@ func _process(dt: float) -> void:
 func _commandes(dt: float, h: Heros, menu: bool) -> void:
 	var sg := G.get_vector2("primary"); var sd := D.get_vector2("primary"); if sg.length() < 0.18: sg = Vector2.ZERO
 	var A := _front(D, "ax_button"); var B := _front(D, "by_button"); var X := _front(G, "ax_button"); var Y := _front(G, "by_button"); var tir := _front(D, "trigger", true); var pr := _front(D, "grip", true); var tg := _front(G, "trigger", true); var pg := _front(G, "grip", true); var M := _front(G, "menu_button")
-	rayon.visible = false; cible.visible = false
+	rayon.visible = false; cible.visible = false; tourne = false
 	if menu:
 		var pt: Variant = _ecran_vise(); var dessus := false
 		if pt is Vector2: dessus = hud.survol(pt)
@@ -74,7 +75,10 @@ func _commandes(dt: float, h: Heros, menu: bool) -> void:
 		if A or B or tir: hud.suite()
 		return
 	var base := cam.global_basis.get_euler().y; h.e.dir = Vector2(sg.x, -sg.y).rotated(-base); h.e.tenir_saut = D.is_button_pressed("ax_button")
-	if absf(sd.x) > 0.7 and absf(sd.x) > absf(sd.y): if not cran: cran = true; cap -= signf(sd.x) * PI / 6; ancre = _voulu(); noir = 0.6
+	if Etat.reglages.vr_tourne: # en continu : la vue tourne autour d'Ougo
+		var r := sd.x if absf(sd.x) > 0.2 and absf(sd.x) > absf(sd.y) else 0.0; tourne = r != 0.0
+		if tourne: var q := -r * dt * 1.7; cap += q; ancre = h.global_position + (ancre - h.global_position).rotated(Vector3.UP, q)
+	elif absf(sd.x) > 0.7 and absf(sd.x) > absf(sd.y): if not cran: cran = true; cap -= signf(sd.x) * PI / 6; ancre = _voulu(); noir = 0.6
 	elif absf(sd.x) < 0.3: cran = false
 	if absf(sd.y) > 0.7 and absf(sd.y) > absf(sd.x): if not cran_y: cran_y = true; Etat.tourner(1 if sd.y < 0 else -1); Sons.jouer("mot", h.global_position)
 	elif absf(sd.y) < 0.3: cran_y = false

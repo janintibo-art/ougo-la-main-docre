@@ -14,7 +14,7 @@ var region := "vallee"
 var pos := Vector3.ZERO
 var joue := 0.0
 var fichier := FICHIER
-var reglages := {"son": 0.8, "musique": 0.6, "souris": 1.0, "vr_doux": true}
+var reglages := {"son": 0.8, "musique": 0.6, "souris": 1.0, "vr_doux": true, "vr_tourne": false}
 
 func _ready() -> void:
 	if FileAccess.file_exists("user://reglages.json"):

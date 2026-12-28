@@ -84,7 +84,7 @@ static func donnees() -> Dictionary:
 
 static func lampes() -> int: return int(Etat.fait("lampe_n")) + int(Etat.fait("lampe_s")) + int(Etat.fait("lampe_o"))
 static func objectif(m: Monde) -> String:
-	if Etat.fait("salamandre"): return "Le marais brille de nouveau. Il reste des trésors à trouver !" if Etat.fait("vu_foret") else "Le marais brille ! Une porte s'est ouverte à l'est de la Vallée"
+	if Etat.fait("salamandre"): return "Le marais brille de nouveau. Il reste des trésors à trouver !" if Etat.fait("cerf") else ("Le marais brille ! La forêt t'attend, à l'est de la Vallée" if Etat.fait("vu_foret") else "Le marais brille ! Une porte s'est ouverte à l'est de la Vallée")
 	if not Etat.connus.has("filant") and m.heros.global_position.x > 44: return "Touche le grand nénuphar, au bord de l'eau"
 	if not Etat.fait("vu_goutte"): return "Va parler à Tata Goutte, à Roseaubourg"
 	if lampes() < 3: return "Réveille les trois Grands Champilampes (%d sur 3)" % lampes()
@@ -97,7 +97,7 @@ static func parler(_m: Monde, x: Mecanisme) -> Array:
 			if Etat.fait("salamandre"): l = ["Tu entends ? Les grenouilles rechantent. La Salamandre est revenue.", "Tu seras toujours chez toi à Roseaubourg, Ougo."]
 			elif not Etat.fait("vu_goutte"): Etat.faire("vu_goutte"); l = ["Un visiteur ! Avec une main d'ocre, en plus. Je suis Tata Goutte.", "Le Blanc a endormi nos trois Grands Champilampes : au nord, à l'ouest et au sud. Depuis, le marais a froid.", "Réveille-les avec ta main. Alors la gueule de pierre du grand étang s'ouvrira.", "Mais elle est sous l'eau ! À l'ouest, une grande ammonite fait descendre le marais quand on souffle dedans."]
 			elif lampes() < 3:
-				l = ["Il reste %d Grand(s) Champilampe(s) à réveiller." % (3 - lampes())]
+				l = ["Plus qu'un Grand Champilampe à réveiller !" if lampes() == 2 else "Il reste %d Grands Champilampes à réveiller." % (3 - lampes())]
 				if not Etat.fait("lampe_n"): l.append("Au nord, il fait noir. Touche la luciole des petits îlots, puis peins-la : elle te suivra, et les dormeurs s'ouvriront.")
 				elif not Etat.fait("lampe_s"): l.append("Au sud, demande à Floc. Ses grenouilles sautent mieux que nous.")
 				else: l.append("À l'ouest, il faut l'eau basse, puis l'eau haute. La dalle est au fond du bassin.")

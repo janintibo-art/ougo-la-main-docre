@@ -1,4 +1,4 @@
-**Version 0.3.0**, la troisième terre : la Forêt des Arbres-Dragons.
+**Version 0.3.1**, la caméra au joystick et des corrections.
 
 **Un jeu d'aventure et d'énigmes, pour PC Windows et PC VR.** Ougo est un petit homme préhistorique. Sa main d'ocre se souvient des choses qu'elle touche, et il les repeint où il veut pour résoudre les énigmes.
 
@@ -10,6 +10,15 @@
 Un seul fichier suffit, sans installation. Les commandes sont dans le menu « Commandes » du jeu. Une partie commencée avec une version d'avant continue dans celle-ci.
 
 **Nouveau dans cette version**
+
+- À la manette, le joystick droit bouge la caméra dans tous les sens, quelle que soit la manette. Avant, il ne marchait pas quand le PC voyait plusieurs manettes.
+- En VR, le menu pause permet de choisir : tourner par crans, ou en continu avec le joystick droit.
+- Fermer la fenêtre du jeu sauve maintenant la partie. Avant, on perdait ce qui avait été fait depuis le dernier œuf. Les portes ouvertes dans les grottes sont aussi sauvées.
+- « Nouvelle partie » demande une confirmation quand une partie existe déjà.
+- À la manette, la page « Commandes » montre les bons boutons, la croix se déplace dans les menus et B les ferme.
+- L'objectif affiché rappelle toujours la terre qui attend encore Ougo. Plusieurs textes sont plus clairs, surtout pendant le combat du Cerf.
+
+**Arrivé avec la version 0.3.0**
 
 - La Forêt des Arbres-Dragons, derrière la porte de l'est de la vallée. Elle s'ouvre quand la Grande Salamandre est soignée.
 - Trois empreintes : la liane-pont, qui enjambe les ravins, la graine géante, qui pousse d'un coup sous les pieds d'Ougo, et le scarabée porteur, qui grimpe aux écorces.

@@ -1,7 +1,9 @@
 class_name Jeu extends Node3D
 # Chef d'orchestre : region en cours, camera ou casque, commandes, menus.
 var monde: Monde; var heros: Heros; var hud: Hud; var vr: Vr = null; var couche: CanvasLayer; var cam: Camera3D
-var joue := false; var premiere_personne := false; var secousse := 0.0; var occupe := false; var manette := false; var auto := false
+var joue := false; var secousse := 0.0; var occupe := false; var manette := false; var auto := false
+var premiere_personne := false:
+	set(v): premiere_personne = v; RenderingServer.global_shader_parameter_set("arbres_pres", 0.0 if v else 4.5)   # dans la peau d'Ougo, les feuillages restent pleins
 var lacet := 0.0; var tangage := -0.62; var recul := 9.0; var pivot := Vector3.ZERO; var recul_vu := 9.0; var t := 0.0; var stick_nav := 0.0
 
 func _ready() -> void:
@@ -34,14 +36,17 @@ func charger(n: String, ou: Variant = null) -> void:
 	if monde: remove_child(monde); monde.free()
 	monde = Monde.new(); monde.process_mode = PROCESS_MODE_PAUSABLE; monde.jeu = self; monde.hud = hud; add_child(monde)
 	heros = Heros.new(); heros.m = monde; monde.heros = heros; monde.construire(n)
-	var p: Vector3 = ou if ou != null else monde.d.depart; p.y = maxf(p.y, monde.hauteur(p.x, p.z) + 0.05); heros.position = p; heros.sur = p; monde.add_child(heros); heros.corps.rotation.y = PI
+	var p: Vector3 = ou if ou != null else monde.d.depart
+	if monde.d.has("eau_basse") and monde.hauteur(p.x, p.z) < monde.d.eau - 0.3 and p.y < monde.d.eau: monde.maree_vite(true)   # on arrive au fond : l'eau est basse
+	p.y = maxf(p.y, monde.hauteur(p.x, p.z) + 0.05); heros.position = p; heros.sur = p; heros.sur_haut = p if not monde.basse else Vector3.ZERO; monde.add_child(heros); heros.corps.rotation.y = PI
 	pivot = p + Vector3.UP; lacet = 0.0; Etat.region = n; Sons.musique(monde.d.musique)
 	if vr: vr.recentrer()
-func aller(n: String) -> void:
+func aller(n: String, ou: Variant = null, cap := PI) -> void:
 	if occupe: return
 	occupe = true; heros.bloque = true; var w := create_tween(); w.tween_property(hud, "voile", 1.0, 0.5); await w.finished
-	charger(n, Vector3(10, 0, -66) if n == "vallee" else null); hud.toast(monde.d.nom); garder(); w = create_tween(); w.tween_property(hud, "voile", 0.0, 0.7); occupe = false
-	if n == "vallee": heros.corps.rotation.y = 0.0; lacet = PI
+	charger(n, ou); heros.corps.rotation.y = cap; lacet = wrapf(cap + PI, -PI, PI); hud.toast(monde.d.nom); Etat.faire("vu_" + n); garder()
+	if vr: vr.cap = lacet; vr.recentrer()
+	w = create_tween(); w.tween_property(hud, "voile", 0.0, 0.7); occupe = false
 func garder() -> void:
 	if heros and not auto: Etat.region = monde.nom; Etat.pos = heros.sur; Etat.sauver()
 func titre() -> void:
@@ -83,19 +88,8 @@ func _retour() -> void:
 func evanoui() -> void:
 	if occupe: return
 	occupe = true; heros.bloque = true; var w := create_tween(); w.tween_property(hud, "voile", 1.0, 0.8); await w.finished
-	Etat.vie = Etat.vie_max; charger(monde.nom, heros.sur if monde.nom == "vallee" else null); hud.toast("Ougo se réveille, un peu sonné."); w = create_tween(); w.tween_property(hud, "voile", 0.0, 0.8); occupe = false
-func fin() -> void:
-	hud.parler("Ougo", ["Tu étais tout pâle, gros copain. C'est le Blanc qui t'avait mangé tes couleurs ?", "Il y a d'autres terres effacées, là-bas… Ma main n'a pas fini de peindre !"], func() -> void: aller("vallee"))
-func objectif() -> String:
-	if monde.nom == "grotte":
-		if Etat.fait("auroch"): return "Ressors de la grotte"
-		if not monde.est_actif("pg1") : return "Réveille les deux yeux de cristal avec de la lumière"
-		return "Avance au fond de la grotte" if heros.global_position.z > -26 else "Rends ses couleurs à l'Auroch Blanc"
-	if not Etat.connus.has("bloc"): return "Touche le bloc de pierre avec ta main d'ocre"
-	if Etat.fait("auroch"): return "La vallée est sauvée. Il reste des œufs et de l'ambre à trouver !"
-	if heros.global_position.z > 44 and Etat.mains() == 0 and not Etat.fait("vu_meme"): return "Peins un bloc et sors du trou"
-	if not Etat.fait("vu_meme"): return "Va parler à Mémé Silex, au village"
-	return "Trouve les trois Mains de couleur (%d sur 3)" % Etat.mains() if Etat.mains() < 3 else "Entre dans la grotte, tout au nord"
+	Etat.vie = Etat.vie_max; charger(monde.nom, heros.sur if monde.d.bord < 500.0 else null); hud.toast("Ougo se réveille, un peu sonné."); w = create_tween(); w.tween_property(hud, "voile", 0.0, 0.8); occupe = false
+func objectif() -> String: return monde.region.objectif(monde)
 
 # ------------------------------------------------------------ commandes
 const NOMS := {"agir": ["E", "X", "B"], "saut": ["Espace", "A", "A"], "peindre": ["Clic", "Y", "Gâchette"], "liane": ["Clic droit", "RT", "Prise droite"], "inverse": ["F", "LT", "Prise gauche"]}

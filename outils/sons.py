@@ -59,4 +59,35 @@ def boss(L, Q, b):
         for q in (0, .75, 1.5, 2.5, 3): poser(L, kalimba(F(n), .8, .7), (m * 4 + q) * b); poser(Q, kalimba(F(n + 12), .8, .3), (m * 4 + q) * b)
         for t, k in ((0, 24), (1.5, 27), (2, 26), (3, 22)) if m % 2 else ((0, 31), (1, 29), (2, 27), (3, 24)): poser(Q, flute(F(n + k), b * .8, .26), (m * 4 + t) * b)
 morceau('m_boss', 138, 8, boss)
+# terre 2 (a la suite, pour ne pas changer le hasard des sons d'avant)
+def corne(): # grande coquille
+    t = T(2.0); f = 98 * (1 + .06 * np.minimum(1, t * 5) - .03 * np.maximum(0, t - 1.4)); p = 2 * np.pi * np.cumsum(f * (1 + .004 * np.sin(2 * np.pi * 5 * t))) / SR; e = np.minimum(1, t * 7) * np.minimum(1, (2.0 - t) * 3)
+    return e * np.tanh(1.6 * (np.sin(p) + .55 * np.sin(2 * p) + .35 * np.sin(3 * p) + .2 * np.sin(4 * p) + .1 * np.sin(5 * p))) + e * filtre(R.normal(size=len(t)), 700) * .5
+def coa(f=150, d=.26, v=1.0): t = T(d); g = np.sin(2 * np.pi * np.cumsum(f * (1 + .5 * t / d)) / SR); return v * np.tanh(2 * g) * (.5 + .5 * np.sign(np.sin(2 * np.pi * 38 * t))) * np.sin(np.pi * t / d) ** .7
+ecrire('corne', corne(), gain=.75); ecrire('croa', filtre(suite([(0, coa(150)), (.24, coa(185, .34))], .7), 2600), gain=.6)
+t = T(3.0); ecrire('maree', filtre(R.normal(size=len(t)), 480) * np.sin(np.pi * t / 3.0) ** .8 * (1 + .35 * np.sin(2 * np.pi * 1.7 * t)) + .5 * filtre(R.normal(size=len(t)), 2600) * np.sin(np.pi * t / 3.0) ** 2 * .4, gain=.6)
+ecrire('dormeur', suite([(0, ton(240, 640, .16, 9)), (.05, kalimba(F(79), .5, .5))], .6), gain=.45); ecrire('note', suite([(0, coa(196, .1, .25)), (0, flute(392, .5, .8)), (0, kalimba(392, .6, .5))], .75), gain=.65)
+ecrire('lampe', suite([(i * .11, kalimba(F(n), 2.2)) for i, n in enumerate((55, 62, 67, 71, 74, 79, 83, 86))] + [(0, flute(F(43), 2.6, .7)), (.5, flute(F(74), 2.0, .35)), (.7, flute(F(79), 1.8, .3))], 3.4), gain=.85)
+t = T(.6); ecrire('moustique', np.sign(np.sin(2 * np.pi * np.cumsum(560 + 90 * np.sin(2 * np.pi * 3 * t)) / SR)) * np.sin(np.pi * t / .6) * .5 + 0, gain=.22); ecrire('crache', suite([(0, souffle(.35, 900, 7)), (0, ton(150, 420, .3, 6))], .5), gain=.65)
+def marais(L, Q, b): # valse de nuit : trois temps, kalimba, flute, grenouilles et grillons
+    acc = [(45, 57, 64, 72), (41, 57, 65, 72), (48, 55, 64, 76), (43, 55, 62, 71)]; mel = [[(0, 76, 2), (2, 79, 1)], [(0, 81, 1.5), (1.5, 79, .5), (2, 77, 1)], [(0, 76, 3)], [(0, 74, 1), (1, 71, 1), (2, 74, 1)], [(0, 72, 2), (2, 76, 1)], [(0, 81, 1), (1, 84, 1), (2, 81, 1)], [(0, 79, 3)], [(0, 74, 1.5), (1.5, 76, .5), (2, 71, 1)]]
+    for m in range(24):
+        a = acc[m % 4]; o = m * 3
+        for q, n in enumerate((0, 2, 3, 1, 3, 2)): poser(L if q % 2 else Q, kalimba(F(a[n] + (12 if n else 0)), 1.9, .38 if q else .55), (o + q * .5) * b)
+        poser(L, flute(F(a[0]), 2.9 * b, .17), o * b); poser(Q, flute(F(a[1] + 12), 2.9 * b, .06), o * b); poser(L, tamb(70, .7, .5), o * b); poser(Q, tamb(120, .3, .18), (o + 2) * b)
+        if m % 4 == 3: poser(Q, filtre(coa(120, .2), 1500) * .16, (o + 1) * b); poser(Q, filtre(coa(140, .22), 1500) * .13, (o + 1.5) * b)
+        if m % 8 == 5: poser(L, filtre(coa(95, .3), 1200) * .15, (o + 2) * b)
+        for q in range(6): poser(L if q % 2 else Q, np.sin(2 * np.pi * 4300 * T(.045)) * np.hanning(int(.045 * SR)) * .035, (o + q * .5 + .25) * b)
+        if m >= 8:
+            for t, n, d in mel[m % 8]: poser(Q, flute(F(n), d * b * .96, .23), (o + t) * b)
+            if m >= 16:
+                for t, n, d in mel[m % 8]: poser(L, kalimba(F(n + 12), 1.4, .16), (o + t + .02) * b)
+morceau('m_marais', 96, 18, marais)
+def ventre(L, Q, b):
+    acc = [(40, 52, 59, 64), (36, 52, 60, 67), (45, 57, 60, 64), (47, 54, 59, 66)]
+    for m in range(8):
+        a = acc[m % 4]; o = m * 4; poser(L, flute(F(a[0]), 4 * b, .3), o * b); poser(Q, flute(F(a[2]), 4 * b, .09), o * b); poser(L, tamb(52, 1.0, .6), o * b)
+        for q, n, k in ((0, 1, 12), (1, 3, 12), (1.75, 2, 24), (2.5, 3, 24), (3.25, 1, 24)): poser(Q if k > 12 else L, kalimba(F(a[n] + k), 2.6, .34), (o + q) * b)
+        for q in (.6, 2.1, 3.4): poser(L if q > 2 else Q, ton(900 + 160 * (m % 3), 1500, .09, 20) * .16, (o + q) * b)   # gouttes
+morceau('m_ventre', 66, 8, ventre)
 print('sons ok')

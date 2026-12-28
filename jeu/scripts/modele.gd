@@ -1,13 +1,13 @@
 class_name Modele
 # Charge un modele Blender et lui donne la peinture et le contour a l'encre.
 static var mats := {}
-static func mat(vent := 0.0, lueur := 0.0, contour := 0.016, teinte := 0.0) -> ShaderMaterial:
-	var k := [vent, lueur, contour, teinte]
+static func mat(vent := 0.0, lueur := 0.0, contour := 0.016, teinte := 0.0, arbre := false) -> ShaderMaterial:
+	var k := [vent, lueur, contour, teinte, arbre]
 	if mats.has(k): return mats[k]
-	var m := ShaderMaterial.new(); m.shader = preload("res://shaders/peinture.gdshader")
+	var m := ShaderMaterial.new(); m.shader = preload("res://shaders/peinture_arbre.gdshader") if arbre else preload("res://shaders/peinture.gdshader")
 	m.set_shader_parameter("traits", preload("res://images/traits.png")); m.set_shader_parameter("vent", vent); m.set_shader_parameter("lueur", lueur); m.set_shader_parameter("teinte_instance", teinte)
 	if contour > 0.0:
-		var c := ShaderMaterial.new(); c.shader = preload("res://shaders/contour.gdshader"); c.set_shader_parameter("largeur", contour); c.set_shader_parameter("vent", vent); m.next_pass = c
+		var c := ShaderMaterial.new(); c.shader = preload("res://shaders/contour_arbre.gdshader") if arbre else preload("res://shaders/contour.gdshader"); c.set_shader_parameter("largeur", contour); c.set_shader_parameter("vent", vent); m.next_pass = c
 	mats[k] = m; return m
 
 static func creer(nom: String, vent := 0.0, contour := 0.016) -> Node3D:

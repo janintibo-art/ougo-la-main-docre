@@ -6,7 +6,7 @@ var dirc := Vector3.FORWARD; var attaque := 0.0; var eveil := 0.0
 func _ready() -> void:
 	collision_layer = 8; collision_mask = 1 | 4; floor_max_angle = deg_to_rad(52); floor_snap_length = 0.4; t = randf() * 5.0; maison = global_position; but = maison
 	var c := CollisionShape3D.new(); var s := CapsuleShape3D.new(); s.radius = 0.55 if id == "mammouton" else 0.32; s.height = 1.4 if id == "mammouton" else 1.0; c.shape = s; c.position.y = s.height / 2; add_child(c)
-	corps = Modele.creer(id); add_child(corps); pv = 2 if id == "griffouille" else 4
+	corps = Modele.creer(id); add_child(corps); pv = {"griffouille": 2, "grimouche": 1}.get(id, 4)
 	for n in corps.get_children(): n.set_meta("p", n.position)
 	if ami: add_to_group("amis"); add_to_group("liable")
 	else: add_to_group("ennemis")
@@ -15,6 +15,7 @@ func _ready() -> void:
 	Modele.pop(corps); dirc = Vector3(sin(rotation.y), 0, cos(rotation.y)); corps.rotation.y = rotation.y; rotation.y = 0
 func _physics_process(dt: float) -> void:
 	if mort: return
+	if id == "grimouche": _moustique(dt); return
 	t += dt; gel = maxf(0, gel - dt); attaque = maxf(0, attaque - dt); repos = maxf(0, repos - dt)
 	var v := Vector3.ZERO
 	if gel <= 0.0: v = _amie(dt) if ami else _ennemie(dt)
@@ -31,6 +32,19 @@ func _physics_process(dt: float) -> void:
 	if global_position.y < m.eau - 1.0 and m.hauteur(global_position.x, global_position.z) < m.eau - 0.5:
 		m.eclaboussure(global_position, Color("#9df5ee")); if ami: effacer() 
 		else: global_position = maison
+func _moustique(dt: float) -> void: # vole vers Ougo ; toute lumiere proche le fait eclater
+	t += dt; gel = maxf(0, gel - dt); attaque = maxf(0, attaque - dt); repos -= dt; var h: Heros = m.heros; var d := global_position.distance_to(h.global_position + Vector3.UP * 0.9); var v := Vector3.ZERO; var haut: float = maxf(m.eau, m.hauteur(global_position.x, global_position.z)) + 1.5
+	for l in get_tree().get_nodes_in_group("lumiere"): if l is Objet and l.global_position.distance_to(global_position) < 3.0: toucher(1, l.global_position); return
+	if maison.distance_to(h.global_position) < garde and d < 8.0 and not h.bloque:
+		if eveil <= 0.0: eveil = 1.0; Sons.jouer("moustique", global_position)
+		v = (h.global_position + Vector3.UP * 0.9 - global_position).normalized() * (3.0 if attaque <= 0.0 else -2.2)
+		if d < 0.75 and attaque <= 0.0: attaque = 1.6; h.blesser(1, global_position)
+	else:
+		eveil = 0.0; if repos <= 0.0: repos = 2.5; but = maison + Vector3(randf_range(-1, 1), 0, randf_range(-1, 1)) * 3.0
+		v = (but - global_position).limit_length(1.4)
+		v.y = (haut - global_position.y) * 2.0
+	velocity = velocity.lerp(v, minf(1.0, dt * 4.0)); move_and_slide(); if Vector2(velocity.x, velocity.z).length() > 0.3: corps.rotation.y = lerp_angle(corps.rotation.y, atan2(velocity.x, velocity.z), dt * 7.0)
+	corps.position.y = sin(t * 5.0) * 0.12; corps.get_node("aileG").rotation.z = sin(t * 45.0) * 0.5; corps.get_node("aileD").rotation.z = -sin(t * 45.0) * 0.5
 func _plus_pres(g: String, r: float) -> Node3D:
 	var b: Node3D = null
 	for o in get_tree().get_nodes_in_group(g):

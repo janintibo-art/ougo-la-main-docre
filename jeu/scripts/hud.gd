@@ -1,21 +1,22 @@
 class_name Hud extends Control
 # Tout l'affichage dessine : vie, ocre, empreinte choisie, dialogues, menus, roue, carte. Sert aussi de panneau en VR.
 const ENCRE := Color("#2b1220"); const PEAU := Color("#ffe6bf"); const OCRE := Color("#e8501f"); const JAUNE := Color("#ffc23a")
+const TERRES := ["vallee", "marais"]   # celles qu'on peut visiter, dans l'ordre du plan
 const PLAN := [["Vallée des Fougères", 0.50, 0.66, "#ff9a5c"], ["Marais aux Champilampes", 0.20, 0.72, "#3ce0c8"], ["Forêt des Arbres-Dragons", 0.80, 0.72, "#2cc79b"], ["Toundra des Mammoutons", 0.50, 0.42, "#a5b8ff"], ["Volcan Ronron", 0.80, 0.30, "#ff5b3a"], ["Désert des Os qui chantent", 0.84, 0.51, "#ffd166"], ["Falaises des Ptéroplumes", 0.17, 0.50, "#ff8ab0"], ["Archipel des Coquilles", 0.50, 0.90, "#2fb4ff"], ["Plateau des Géants", 0.22, 0.27, "#b98cff"], ["Le Cœur du Blanc", 0.51, 0.14, "#ffffff"]]
 var jeu; var police: FontVariation; var icones := {}; var t := 0.0
 var lignes: Array = []; var qui := ""; var lettre := 0.0; var apres := Callable()
 var avis := ""; var avis_t := 0.0; var g1 := ""; var g2 := ""; var g_t := 0.0; var g_id := ""
 var menu := {}; var sel := 0; var zones: Array = []; var ecran := ""   # "", menu, roue, carte
-var voile := 0.0; var carte: Texture2D; var vr := false
+var voile := 0.0; var cartes := {}; var vr := false
 
 func _ready() -> void:
 	set_anchors_preset(PRESET_FULL_RECT); process_mode = PROCESS_MODE_ALWAYS; mouse_filter = MOUSE_FILTER_IGNORE
 	police = FontVariation.new(); police.base_font = ThemeDB.fallback_font; police.variation_embolden = 0.75; police.spacing_glyph = 1
-	if ResourceLoader.exists("res://images/carte_vallee.png"): carte = load("res://images/carte_vallee.png")
+	for n in TERRES: if ResourceLoader.exists("res://images/carte_%s.png" % n): cartes[n] = load("res://images/carte_%s.png" % n)
 	for id in Empreintes.TOUT: _icone(id)
 func _icone(id: String) -> void: # photo du modele, prise une seule fois
 	var v := SubViewport.new(); v.size = Vector2i(192, 192); v.transparent_bg = true; v.own_world_3d = true; v.msaa_3d = Viewport.MSAA_4X; v.render_target_update_mode = SubViewport.UPDATE_ONCE; add_child(v)
-	var o := Modele.creer(id, 0.0, 0.03); v.add_child(o); o.rotation.y = 0.55 if id != "rondin" else 1.0
+	var o := Modele.creer(id, 0.0, 0.03); v.add_child(o); o.rotation.y = 0.55 if id != "rondin" else 1.0; if id == "filant": o.rotation.x = 0.5
 	var b := AABB(); var un := true
 	for m in Modele.maillages(o): var a := o.transform * m.transform * m.get_aabb(); b = a if un else b.merge(a); un = false
 	var c := Camera3D.new(); c.projection = Camera3D.PROJECTION_ORTHOGONAL; c.size = b.size.length() * 0.80; v.add_child(c); c.position = b.get_center() + Vector3(0, 3.0, 6.0); c.look_at_from_position(c.position, b.get_center())
@@ -52,6 +53,13 @@ func peau(r: Rect2, c := PEAU, g := 1.0, bord := ENCRE) -> void: # morceau de pe
 func main_dessin(p: Vector2, s: float, c: Color) -> void:
 	for a in [[-2.75, 0.62], [-2.15, 0.86], [-1.65, 0.95], [-1.15, 0.88], [-0.45, 0.66]]: draw_line(p, p + Vector2(cos(a[0]), sin(a[0])) * s * a[1], c, s * 0.24, true); draw_circle(p + Vector2(cos(a[0]), sin(a[0])) * s * a[1], s * 0.12, c, true, -1.0, true)
 	draw_circle(p + Vector2(0, s * 0.05), s * 0.42, c, true, -1.0, true)
+func but_dessin(f: String, p: Vector2, c: Color, e: float) -> void:
+	if f == "main": main_dessin(p, 25 * e, ENCRE); main_dessin(p, 19 * e, c); return
+	draw_line(p + Vector2(0, 2) * e, p + Vector2(0, 17) * e, ENCRE, 15 * e, true); draw_line(p + Vector2(0, 2) * e, p + Vector2(0, 15) * e, Color("#fff0dc"), 8 * e, true) # champilampe
+	for k in [[25.0, ENCRE], [20.0, c]]:
+		var pts := PackedVector2Array(); for i in 17: var a := PI + i * PI / 16; pts.append(p + Vector2(cos(a) * k[0], sin(a) * k[0] * 0.92 + (5.0 if k[0] > 22 else 2.0)) * e)
+		draw_colored_polygon(pts, k[1])
+	for q in [Vector2(-9, -6), Vector2(3, -10), Vector2(10, -3)]: draw_circle(p + q * e, 3.0 * e, Color(1, 1, 0.9), true, -1, true)
 func flamme(p: Vector2, s: float, plein: bool) -> void:
 	var f := sin(t * 7.0 + p.x) * 0.06 if plein else 0.0
 	for k in [[1.0, OCRE if plein else Color("#7d6a78")], [0.6, JAUNE if plein else Color("#9a8894")]]:
@@ -81,7 +89,7 @@ func _jeu(S: Vector2) -> void:
 	var x := S.x - 60
 	draw_circle(Vector2(x, 56), 17, ENCRE, true, -1, true); draw_circle(Vector2(x, 56), 13, JAUNE, true, -1, true); draw_circle(Vector2(x - 4, 51), 4, Color.WHITE, true, -1, true); txt(Vector2(x - 130, 68), str(Etat.ambres), 32, ENCRE, HORIZONTAL_ALIGNMENT_RIGHT, 100, 9)
 	var i2 := 0
-	for c in ["rouge", "jaune", "bleue"]: var p := Vector2(x - 190 - i2 * 46, 60); main_dessin(p, 25, ENCRE); main_dessin(p, 19, Mecanisme.COULEURS[c] if Etat.fait("main_" + c) else Color("#cfc3cf")); i2 += 1
+	for b in jeu.monde.d.get("buts", [["main_rouge", "main", "#ff4b2b"], ["main_jaune", "main", "#ffc928"], ["main_bleue", "main", "#2fb4ff"]]): but_dessin(b[1], Vector2(x - 190 - i2 * 50, 60), Color(b[2]) if Etat.fait(b[0]) else Color("#cfc3cf"), 1.0); i2 += 1
 	if ecran != "" : return
 	# empreinte choisie
 	var id := Etat.courant(); var b := Vector2(S.x / 2, S.y - 92)
@@ -143,16 +151,17 @@ func _roue(S: Vector2) -> void:
 	if n > 0: var q: Dictionary = Empreintes.TOUT[Etat.connus[clampi(sel, 0, n - 1)]]; var y := o.y + li * w + 24; peau(Rect2(S.x / 2 - 400, y, 800, 96), PEAU); txt(Vector2(S.x / 2, y + 41), q.nom, 31, OCRE, HORIZONTAL_ALIGNMENT_CENTER); txt(Vector2(S.x / 2, y + 76), q.aide, 23, ENCRE, HORIZONTAL_ALIGNMENT_CENTER)
 func _carte(S: Vector2) -> void:
 	var r := Rect2(S / 2 - Vector2(700, 380), Vector2(1400, 760)); peau(r, Color("#f7dcb0"), 3.0); var q := Rect2(r.position + Vector2(50, 90), Vector2(610, 610)); txt(q.position + Vector2(40, -26), jeu.monde.d.nom, 32, OCRE)
-	if carte and jeu.monde.nom == "vallee":
-		draw_texture_rect(carte, q, false); draw_rect(q, ENCRE, false, 4.0); var f := func(p: Vector2) -> Vector2: return q.position + (p / 160.0 + Vector2(0.5, 0.5)) * q.size
-		for l in [[Vector2(0, 17), "Village"], [Vector2(10, -70), "Grotte"], [Vector2(38, -30), "Griffouilles"], [Vector2(26, -52), "Cercle de feu"]]: txt(f.call(l[0]) + Vector2(0, 26), l[1], 17, ENCRE, HORIZONTAL_ALIGNMENT_CENTER, -1, 6)
-		for l in [["main_rouge", Vector2(57, 30), "rouge"], ["main_bleue", Vector2(-57, 13), "bleue"], ["main_jaune", Vector2(-13, -50), "jaune"]]: main_dessin(f.call(l[1]), 19, ENCRE); main_dessin(f.call(l[1]), 14, Mecanisme.COULEURS[l[2]] if Etat.fait(l[0]) else Color("#d8ccd8"))
+	var dc: Dictionary = jeu.monde.d.get("carte", {})
+	if cartes.has(jeu.monde.nom):
+		draw_texture_rect(cartes[jeu.monde.nom], q, false); draw_rect(q, ENCRE, false, 4.0); var f := func(p: Vector2) -> Vector2: return q.position + (p / 160.0 + Vector2(0.5, 0.5)) * q.size
+		for l in dc.mots: txt(f.call(l[0]) + Vector2(0, 26), l[1], 17, ENCRE, HORIZONTAL_ALIGNMENT_CENTER, -1, 6)
+		for l in dc.buts: but_dessin("main" if l[0].begins_with("main_") else "lampe", f.call(l[1]), Color(l[2]) if Etat.fait(l[0]) else Color("#d8ccd8"), 0.76)
 		var p: Vector2 = f.call(Vector2(jeu.heros.global_position.x, jeu.heros.global_position.z)); draw_circle(p, 12 + sin(t * 6) * 2, ENCRE, true, -1, true); draw_circle(p, 8, OCRE, true, -1, true)
-	else: txt(q.get_center(), "La grotte n'est pas sur la carte.", 24, ENCRE, HORIZONTAL_ALIGNMENT_CENTER)
+	else: txt(q.get_center(), "Sous la terre, pas de carte.", 24, ENCRE, HORIZONTAL_ALIGNMENT_CENTER)
 	var m := Rect2(r.position + Vector2(710, 90), Vector2(640, 610)); txt(m.position + Vector2(0, -26), "Le monde d'Ougo", 32, OCRE)
 	for i in PLAN.size():
-		var z: Array = PLAN[i]; var p := m.position + Vector2(z[1], z[2]) * m.size; var pts := PackedVector2Array(); for k in 24: var a := k * TAU / 24; pts.append(p + Vector2(cos(a) * 72, sin(a) * 42) * (1 + sin(a * 3 + i) * 0.12 + sin(a * 7 + i * 2) * 0.05))
-		draw_colored_polygon(pts, Color(z[3]) if i == 0 else Color("#efe6e6")); pts.append(pts[0]); draw_polyline(pts, ENCRE, 3.0 if i == 0 else 2.0, true); txt(p + Vector2(0, 60), z[0], 15, ENCRE, HORIZONTAL_ALIGNMENT_CENTER, -1, 5, Color("#f7dcb0")); if i > 0: txt(p + Vector2(0, 9), "effacé", 17, Color("#a795a5"), HORIZONTAL_ALIGNMENT_CENTER)
+		var vue: bool = i == 0 or (i < TERRES.size() and Etat.fait("vu_" + TERRES[i])); var z: Array = PLAN[i]; var p := m.position + Vector2(z[1], z[2]) * m.size; var pts := PackedVector2Array(); for k in 24: var a := k * TAU / 24; pts.append(p + Vector2(cos(a) * 72, sin(a) * 42) * (1 + sin(a * 3 + i) * 0.12 + sin(a * 7 + i * 2) * 0.05))
+		draw_colored_polygon(pts, Color(z[3]) if vue else Color("#efe6e6")); pts.append(pts[0]); draw_polyline(pts, ENCRE, 3.0 if vue else 2.0, true); txt(p + Vector2(0, 60), z[0], 15, ENCRE, HORIZONTAL_ALIGNMENT_CENTER, -1, 5, Color("#f7dcb0")); if not vue: txt(p + Vector2(0, 9), "effacé", 17, Color("#a795a5"), HORIZONTAL_ALIGNMENT_CENTER)
 func nav(dx: int, dy: int) -> void:
 	var n := zones.size()
 	if n == 0: return

@@ -55,6 +55,14 @@ blanc_b={
 "type": "vec4",
 "value": Vector4(0, 0, 0, 0)
 }
+blanc_c={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
+}
+arbres_pres={
+"type": "float",
+"value": 4.5
+}
 bord_monde={
 "type": "float",
 "value": 1000.0

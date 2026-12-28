@@ -10,10 +10,10 @@ func regler() -> void:
 func flux(n: String) -> AudioStream:
 	if not lots.has(n): lots[n] = load("res://sons/%s.wav" % n) if ResourceLoader.exists("res://sons/%s.wav" % n) else null
 	return lots[n]
-func jouer(n: String, p := Vector3.ZERO, vol := 1.0) -> void:
+func jouer(n: String, p := Vector3.ZERO, vol := 1.0, ton := 0.0) -> void:
 	var f := flux(n)
 	if f == null or not is_inside_tree(): return
-	var j := joueurs[i % joueurs.size()]; i += 1; j.stream = f; j.global_position = p; j.volume_db = linear_to_db(vol); j.pitch_scale = randf_range(0.95, 1.06); j.play()
+	var j := joueurs[i % joueurs.size()]; i += 1; j.stream = f; j.global_position = p; j.volume_db = linear_to_db(vol); j.pitch_scale = ton if ton > 0.0 else randf_range(0.95, 1.06); j.play()
 func musique(n: String) -> void:
 	if n == morceau: return
 	morceau = n; var f := flux("m_" + n)

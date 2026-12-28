@@ -4,7 +4,8 @@ static func donnees() -> Dictionary:
 	var V := func(a: float, b: float) -> Vector2: return Vector2(a, b)
 	return {
 	"nom": "Vallée des Fougères", "taille": 160.0, "pas": 0.5, "eau": -0.45, "depart": Vector3(0, 0, 63), "musique": "vallee", "bord": 73.0,
-	"blancs": [[Vector2(10, -62), 23.0, "auroch"]],
+	"blancs": [[Vector2(10, -62), 23.0, "auroch"], [Vector2(-71, -21), 12.0, "auroch"]],
+	"carte": {"mots": [[Vector2(0, 17), "Village"], [Vector2(10, -70), "Grotte"], [Vector2(38, -30), "Griffouilles"], [Vector2(26, -52), "Cercle de feu"], [Vector2(-67, -22), "Marais"]], "buts": [["main_rouge", Vector2(57, 30), "#ff4b2b"], ["main_bleue", Vector2(-57, 13), "#2fb4ff"], ["main_jaune", Vector2(-13, -50), "#ffc928"]]},
 	"formes": [
 		# nid de depart, sur sa butte
 		["plateau", V.call(0, 60), 17.0, 2.1], ["fosse", V.call(0, 62), 6.0, 0.0], ["rampe", V.call(2, 46), 2.1, V.call(2, 35), 0.0, 3.0],
@@ -21,16 +22,18 @@ static func donnees() -> Dictionary:
 		["plateau", V.call(60, -56), 6.0, 9.0], ["plateau", V.call(38, -30), 15.0, 1.0],
 		# falaise du nord, ou s'ouvre la grotte
 		["boite", V.call(12, -80), V.call(34, 8), 7.0], ["couloir", V.call(10, -62), V.call(10, -72.5), 2.6, 0.0],
+		# porte de l'ouest, vers le marais
+		["boite", V.call(-77, -21), V.call(6.5, 9), 6.5], ["couloir", V.call(-62, -21), V.call(-71.4, -21), 2.6, 0.0],
 		["riviere", [V.call(-82, -6), V.call(-52, -12), V.call(-26, -5), V.call(0, -9), V.call(26, -3), V.call(54, -11), V.call(82, -8)], 4.4, -2.8],
 		["chemin", [V.call(2, 45), V.call(2, 34), V.call(0, 18), V.call(-2, 2), V.call(-2, -2)], 1.5], ["place", V.call(0, 17), 8.0],
 		["chemin", [V.call(0, 18), V.call(-20, 24), V.call(-46, 32)], 1.2], ["chemin", [V.call(-20, 24), V.call(-30, 14), V.call(-46, 13)], 1.2],
 		["chemin", [V.call(0, 18), V.call(22, 24), V.call(48, 30)], 1.2], ["chemin", [V.call(22, 24), V.call(30, 12), V.call(48, 10)], 1.2],
-		["chemin", [V.call(-2, -14), V.call(6, -30), V.call(10, -50), V.call(10, -72)], 1.5], ["chemin", [V.call(6, -30), V.call(24, -30), V.call(38, -30)], 1.2], ["chemin", [V.call(6, -30), V.call(-14, -28), V.call(-32, -27)], 1.2],
+		["chemin", [V.call(-2, -14), V.call(6, -30), V.call(10, -50), V.call(10, -72)], 1.5], ["chemin", [V.call(6, -30), V.call(24, -30), V.call(38, -30)], 1.2], ["chemin", [V.call(6, -30), V.call(-14, -28), V.call(-32, -27)], 1.2], ["chemin", [V.call(-14, -28), V.call(-27, -19), V.call(-50, -18.6), V.call(-70, -21)], 1.2],
 		["place", V.call(26, -52), 5.5], ["place", V.call(38, -30), 7.0],
 	],
 	"decor": {"arbre_boule": 62, "arbre_dragon": 44, "fougere": 330, "rocher": 60, "champignon": 80, "fleur": 420, "herbe": 9000, "nenuphar": 55, "cotes": 0, "menhir": 9},
 	# rayon sans decor autour de chaque point
-	"libre": [[V.call(0, 62), 5.0], [V.call(0, 17), 9.5], [V.call(38, -30), 8.0], [V.call(26, -52), 6.5], [V.call(-13, -50), 5.0], [V.call(60, -56), 5.0], [V.call(-38, -38), 6.0], [V.call(38, 30), 7.0], [V.call(-38, 32), 5.0], [V.call(-38, 13), 5.0], [V.call(38, 10), 5.0], [V.call(-56, 32), 3.0], [V.call(46, -46), 6.0], [V.call(-30, -27), 4.5], [V.call(10, -60), 7.0], [V.call(2, 40), 5.0]],
+	"libre": [[V.call(0, 62), 5.0], [V.call(0, 17), 9.5], [V.call(38, -30), 8.0], [V.call(26, -52), 6.5], [V.call(-13, -50), 5.0], [V.call(60, -56), 5.0], [V.call(-38, -38), 6.0], [V.call(38, 30), 7.0], [V.call(-38, 32), 5.0], [V.call(-38, 13), 5.0], [V.call(38, 10), 5.0], [V.call(-56, 32), 3.0], [V.call(46, -46), 6.0], [V.call(-30, -27), 4.5], [V.call(10, -60), 7.0], [V.call(2, 40), 5.0], [V.call(-64, -21), 6.0], [V.call(-46, -18.6), 2.5]],
 	"objets": [
 		# 1. sortir du nid : memoriser le bloc et grimper
 		{"g": "source", "id": "bloc", "p": V.call(2.8, 60.2), "a": 0.3}, {"g": "ambre", "p": V.call(-3, 65)},
@@ -70,4 +73,32 @@ static func donnees() -> Dictionary:
 		{"g": "ambre", "p": V.call(0, 45)}, {"g": "ambre", "p": V.call(-62, 0)}, {"g": "ambre", "p": V.call(64, -28)}, {"g": "ambre", "p": V.call(-30, 48)}, {"g": "ambre", "p": V.call(30, 50)}, {"g": "ambre", "p": V.call(20, -60), "h": 0.5},
 		# la grotte
 		{"g": "passage", "id": "grotte", "p": V.call(10, -72.3), "vers": "grotte", "mains": 3},
+		# la porte du marais, apres l'Auroch
+		{"g": "passage", "id": "porte_marais", "p": V.call(-71, -21), "a": PI / 2, "vers": "marais", "mains": 0, "cond": ["auroch"], "entrer": "Aller au Marais aux Champilampes", "sans": ["Le Blanc a scellé cette porte. Je sens une grande tristesse, tout au nord…", "Il faut d'abord soigner le gardien de la vallée."]},
+		{"g": "panneau", "p": V.call(-63.5, -17.6), "a": 1.9, "txt": ["Derrière cette porte dort le Marais aux Champilampes.", "« Quand le gardien de la vallée retrouvera ses couleurs, la porte s'ouvrira. »"]},
 	]}
+
+static func objectif(m: Monde) -> String:
+	if not Etat.connus.has("bloc"): return "Touche le bloc de pierre avec ta main d'ocre"
+	if Etat.fait("auroch"): return "La vallée est sauvée. Une porte s'est ouverte à l'ouest !" if not Etat.fait("vu_marais") else "Il reste des œufs et de l'ambre à trouver !"
+	if m.heros.global_position.z > 44 and Etat.mains() == 0 and not Etat.fait("vu_meme"): return "Peins un bloc et sors du trou"
+	if not Etat.fait("vu_meme"): return "Va parler à Mémé Silex, au village"
+	return "Trouve les trois Mains de couleur (%d sur 3)" % Etat.mains() if Etat.mains() < 3 else "Entre dans la grotte, tout au nord"
+
+static func parler(_m: Monde, x: Mecanisme) -> Array:
+	var l: Array = []
+	match x.id:
+		"meme":
+			if Etat.fait("auroch"):
+				l = ["Tu l'as fait, petit poilu ! La vallée a retrouvé ses couleurs.", "Mais au-delà des collines, tout est encore blanc. D'autres terres attendent ta main.", "Suis la rivière vers l'ouest : la vieille porte du marais s'est rouverte."]
+				if Etat.fait("salamandre"): l = ["On voit briller le marais jusqu'ici, la nuit ! C'est toi qui as fait ça ?", "Le Blanc recule, petit poilu. Continue."]
+			elif Etat.ambres >= 8 and not Etat.fait("troc"): Etat.ambres -= 8; Etat.ocre_max += 1; Etat.faire("troc"); Sons.jouer("gagne", x.global_position); l = ["Oh, huit perles d'ambre ! Donne, donne !", "Tiens, un pot d'ocre bien rempli. Tu pourras peindre davantage."]
+			elif not Etat.fait("vu_meme"): Etat.faire("vu_meme"); l = ["Ougo ! Regarde au nord : le Blanc a tout effacé autour de la grotte.", "Ta main d'ocre se souvient de ce qu'elle touche. Touche, puis repeins. C'est ça, ton pouvoir.", "Trouve les trois Mains de couleur, cachées dans de gros œufs : à l'est, à l'ouest, et sur l'île du lac.", "Et si tu trouves huit perles d'ambre, je te ferai un beau troc."]
+			else: l = ["Il te manque %d Main(s) de couleur." % (3 - Etat.mains())] if Etat.mains() < 3 else ["Tu as les trois Mains ! File à la grotte, tout au nord."]; l.append(["À l'est, deux dalles veulent être pesées en même temps.", "À l'ouest, un mur fissuré attend une grosse tête.", "Le Ptéroplume vit au plus haut du plateau, au nord-ouest."][int(x.t) % 3])
+			if Etat.fait("auroch") and Etat.ambres >= 8 and not Etat.fait("troc"): Etat.ambres -= 8; Etat.ocre_max += 1; Etat.faire("troc"); Sons.jouer("gagne", x.global_position); l.append("Et tu as huit perles d'ambre ! Tiens, un pot d'ocre bien rempli.")
+		"pip":
+			if Etat.fait("boulette") and not Etat.fait("merci_pip"): Etat.faire("merci_pip"); Etat.ambres += 3; Etat.change.emit(); Sons.jouer("gagne", x.global_position); l = ["Tu as sauvé Boulette ! Mon mammouton à moi !", "Il va rester jouer là-bas, il adore cet endroit. Tiens, trois perles d'ambre !"]
+			elif Etat.fait("boulette"): l = ["Boulette adore foncer dans les murs. Surtout les murs fissurés !"]
+			else: l = ["Mon mammouton Boulette a disparu ! Il est parti au nord-est, de l'autre côté de la rivière.", "Il y a plein de Griffouilles là-bas. Moi, je ne peux pas y aller…"]
+		"boum": l = ["Moi, Grand Boum, je ne sais pas nager. Toi non plus.", "Mais un rondin, ça flotte ! Pose-en un, monte dessus, et pose le suivant."] if not Etat.connus.has("rondin") else ["Un rondin devant l'autre, et hop ! Quand tu n'as plus d'ocre, le plus vieux s'efface."]
+	return l

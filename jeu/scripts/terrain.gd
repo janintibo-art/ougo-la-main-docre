@@ -2,6 +2,9 @@ class_name Terrain
 # Relief d'une region, fabrique a partir d'une liste de formes simples (voir scripts/regions).
 static var bruit: FastNoiseLite
 
+static func touffe(p: Vector2) -> float: # ou poussent les roseaux
+	if bruit == null: bruit = FastNoiseLite.new(); bruit.frequency = 0.13; bruit.seed = 5
+	return bruit.get_noise_2d(p.x * 0.7 + 300, p.y * 0.7)
 static func _dans(d: float, bord: float) -> float: return 1.0 - smoothstep(-bord, bord, d)
 static func _seg(p: Vector2, a: Vector2, b: Vector2) -> Vector2: # distance, avancement
 	var ab := b - a; var t := clampf((p - a).dot(ab) / maxf(ab.length_squared(), 0.001), 0.0, 1.0); return Vector2(p.distance_to(a + ab * t), t)

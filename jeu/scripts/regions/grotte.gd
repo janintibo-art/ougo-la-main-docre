@@ -3,8 +3,8 @@ extends RefCounted
 static func donnees() -> Dictionary:
 	var V := func(a: float, b: float) -> Vector2: return Vector2(a, b)
 	return {
-	"nom": "Grotte des Premières Mains", "taille": 120.0, "pas": 0.5, "base": 6.5, "houle": 1.5, "eau": -0.45, "depart": Vector3(0, 0, 48), "musique": "grotte", "bord": 999.0, "sombre": true,
-	"noirs": [[Vector2(0, 24), 9.5]],
+	"nom": "Grotte des Premières Mains", "taille": 120.0, "pas": 0.5, "base": 6.5, "houle": 1.5, "eau": -0.45, "depart": Vector3(0, 0, 48), "musique": "grotte", "bord": 999.0, "sombre": true, "palette": "grotte", "musique_fin": "vallee",
+	"noirs": [[Vector2(0, 24), 9.5, "pg1"]],
 	"formes": [
 		["fosse", V.call(0, 46), 7.5, 0.0], ["couloir", V.call(0, 46), V.call(0, 24), 1.8, 0.0], ["fosse", V.call(0, 24), 9.0, 0.0],
 		["couloir", V.call(0, 24), V.call(0, -4), 1.8, 0.0], ["fosse", V.call(0, -4), 11.0, 0.0], ["riviere", [V.call(-13, -4), V.call(13, -4)], 4.2, -2.8],
@@ -15,7 +15,7 @@ static func donnees() -> Dictionary:
 	"decor": {"stalagmite": 70, "champignon": 24, "rocher": 14, "fougere": 16},
 	"libre": [[V.call(0, 47), 4.0], [V.call(0, 24), 6.5], [V.call(0, -11), 4.5], [V.call(0, 3), 4.0], [V.call(0, -40), 11.5], [V.call(13, 46), 2.0]],
 	"objets": [
-		{"g": "passage", "id": "sortie", "p": V.call(0, 53), "a": PI, "vers": "vallee", "mains": 0},
+		{"g": "passage", "id": "sortie", "p": V.call(0, 53), "a": PI, "vers": "vallee", "mains": 0, "entrer": "Sortir de la grotte", "arrive": Vector3(10, 0, -66), "cap": 0.0},
 		{"g": "source", "id": "champilampe", "p": V.call(-3.5, 44)}, {"g": "ambre", "p": V.call(13, 46)}, {"g": "ambre", "p": V.call(6.5, 24)}, {"g": "ambre", "p": V.call(-9, -4), "h": 0.35},
 		{"g": "fresque", "img": "fresque_mains", "p": V.call(-3.6, 39.6), "h": 2.0, "a": 0.55, "l": 3.4},
 		{"g": "panneau", "p": V.call(3.2, 42.5), "a": -0.5, "txt": ["Ici, les tout premiers humains ont posé leurs mains.", "Dans le noir, deux yeux de cristal dorment. La lumière les réveille."]},
@@ -27,3 +27,12 @@ static func donnees() -> Dictionary:
 		{"g": "fresque", "img": "fresque_mammouth", "p": V.call(0, -52.4), "h": 3.0, "a": 0.0, "l": 6.5}, {"g": "fresque", "img": "fresque_soleil", "p": V.call(10.6, -1.5), "h": 2.6, "a": -1.4, "l": 2.6},
 		{"g": "boss", "id": "auroch", "p": V.call(0, -45)},
 	]}
+
+static func objectif(m: Monde) -> String:
+	if Etat.fait("auroch"): return "Ressors de la grotte"
+	if not m.est_actif("pg1"): return "Réveille les deux yeux de cristal avec de la lumière"
+	return "Avance au fond de la grotte" if m.heros.global_position.z > -26 else "Rends ses couleurs à l'Auroch Blanc"
+
+static func gardien_soigne(m: Monde) -> void:
+	m.hud.gain("L'Auroch a retrouvé ses couleurs !", "Dehors, le Blanc recule. La vallée est sauvée.")
+	m.plus_tard(5.0, func() -> void: m.hud.parler("Ougo", ["Tu étais tout pâle, gros copain. C'est le Blanc qui t'avait mangé tes couleurs ?", "Il y a d'autres terres effacées, là-bas… Ma main n'a pas fini de peindre !"], func() -> void: m.jeu.aller("vallee", Vector3(10, 0, -66), 0.0)))

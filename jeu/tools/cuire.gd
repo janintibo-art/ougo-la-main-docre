@@ -1,19 +1,21 @@
-extends SceneTree
-# Fabrique les reliefs et la carte : godot --headless -s tools/cuire.gd
-func _init() -> void:
-	for n in ["vallee", "grotte"]:
+extends Node
+# Fabrique les reliefs et les cartes : godot --headless res://tools/cuire.tscn -- [noms]
+func _ready() -> void:
+	var choix := OS.get_cmdline_user_args(); var carte := {"vallee": ["#ffc46b", "#ff9a6a", "#fff0cf", "#ffe9b8", "#3fc9c9", "#2597b8", "#a5506a", "#efe8f2"], "marais": ["#5fcf9a", "#9a86e0", "#f0d9a8", "#9fd8b0", "#3fc4c4", "#1f6fa0", "#4a3a80", "#c9d4e6"]}   # pre, hauteur, chemin, sable, eau, fond, falaise, blanc
+	for n in ["vallee", "grotte", "marais", "ventre"] if choix.is_empty() else choix:
 		var t := Time.get_ticks_msec(); var d: Dictionary = load("res://scripts/regions/%s.gd" % n).donnees(); var c := Terrain.generer(d); ResourceSaver.save(c, "res://mondes/%s.res" % n, ResourceSaver.FLAG_COMPRESS)
-		if n == "vallee":
+		if carte.has(n):
+			var k: Array = carte[n]; var fond: float = -1.6 if n == "vallee" else -2.2
 			var im := Image.create(640, 640, false, Image.FORMAT_RGB8)
 			for j in 640:
 				for i in 640:
-					var x := (i / 640.0 - 0.5) * 160; var z := (j / 640.0 - 0.5) * 160; var h := c.hauteur(x, z); var m := c.teinte(x, z); var co := Color("#ffc46b").lerp(Color("#ff9a6a"), clampf(h / 6.0, 0, 1))
-					if m.r > 0.5: co = Color("#fff0cf")
-					if m.g > 0.5: co = Color("#ffe9b8")
-					if h < d.eau: co = Color("#3fc9c9") if h > -1.6 else Color("#2597b8")
-					if c.pente(x, z) > 1.1 and h > -0.3: co = Color("#a5506a")
-					if maxf(absf(x), absf(z)) > 73.5: co = Color("#efe8f2")
+					var x := (i / 640.0 - 0.5) * 160; var z := (j / 640.0 - 0.5) * 160; var h := c.hauteur(x, z); var m := c.teinte(x, z); var co := Color(k[0]).lerp(Color(k[1]), clampf(h / 6.0, 0, 1))
+					if m.r > 0.5: co = Color(k[2])
+					if m.g > 0.5: co = Color(k[3])
+					if h < d.eau: co = (Color(k[4]) if h > fond else Color(k[5])).lerp(Color(k[2]), 0.35 if m.r > 0.5 else 0.0)
+					if c.pente(x, z) > 1.1 and h > -0.3: co = Color(k[6])
+					if maxf(absf(x), absf(z)) > 73.5: co = Color(k[7])
 					im.set_pixel(i, j, co)
-			im.save_png("res://images/carte_vallee.png")
+			im.save_png("res://images/carte_%s.png" % n)
 		print("CUIT ", n, " ", Time.get_ticks_msec() - t, " ms")
-	quit()
+	get_tree().quit()

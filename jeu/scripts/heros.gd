@@ -1,10 +1,12 @@
 class_name Heros extends CharacterBody3D
 const G := 22.0
+const ELAN := 9.0; const SAUT_GRENOUILLE := 11.0   # la grenouille lance a neuf ou dix pas
+const SANS_POSE := ["ptero", "luciole"]             # peintes sur Ougo, sans choisir l'endroit
 var m                          # le monde
 var e := Entree.new()
 var corps: Node3D; var P := {}
 var bloque := false            # dialogue, menu, recompense
-var sur := Vector3.ZERO; var t_sur := 0.0
+var sur := Vector3.ZERO; var sur_haut := Vector3.ZERO; var t_sur := 0.0; var lance := Vector3.ZERO; var anneau: MeshInstance3D
 var invincible := 0.0; var t := 0.0; var marche := 0.0; var geste := 0.0
 var copies: Array = []         # empreintes peintes en ce moment
 var lie: Node3D = null; var ecart := Vector3.ZERO; var inverse := false
@@ -21,6 +23,7 @@ func _ready() -> void:
 	for n in corps.get_children(): P[n.name] = n; n.set_meta("p", n.position)
 	liane = MeshInstance3D.new(); liane.mesh = ImmediateMesh.new(); liane.top_level = true; liane.visible = false
 	var mt := StandardMaterial3D.new(); mt.albedo_color = Color("#4fd68a"); mt.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED; mt.cull_mode = BaseMaterial3D.CULL_DISABLED; liane.material_override = mt; add_child(liane)
+	anneau = MeshInstance3D.new(); anneau.top_level = true; var to := TorusMesh.new(); to.inner_radius = 0.62; to.outer_radius = 0.80; anneau.mesh = to; var ma := mt.duplicate(); ma.albedo_color = Color("#ffe45e"); anneau.material_override = ma; anneau.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; anneau.visible = false; add_child(anneau)
 
 func _physics_process(dt: float) -> void:
 	t += dt; invincible = maxf(0, invincible - dt); geste = maxf(0, geste - dt); t_air = 0.0 if au_sol else t_air + dt
@@ -35,20 +38,24 @@ func _physics_process(dt: float) -> void:
 		if global_position.distance_to(but) > 7.0: lacher()
 	else:
 		var acc := 50.0 if au_sol else 24.0
-		velocity.x = move_toward(velocity.x, d.x * vit, acc * dt); velocity.z = move_toward(velocity.z, d.y * vit, acc * dt)
+		if lance != Vector3.ZERO: velocity.x = lance.x + d.x * 0.8; velocity.z = lance.z + d.y * 0.8
+		else: velocity.x = move_toward(velocity.x, d.x * vit, acc * dt); velocity.z = move_toward(velocity.z, d.y * vit, acc * dt)
 		velocity.y -= G * dt
 		if plane and velocity.y < -1.25: velocity.y = -1.25
 		if velocity.y < -26.0: velocity.y = -26.0
 	if e.prendre("saut"):
 		if inverse: lacher(); velocity.y = 6.0
 		elif au_sol or t_air < 0.12: velocity.y = 7.6; t_air = 1.0; au_sol = false; Sons.jouer("saut", global_position)
-	if not e.tenir_saut and velocity.y > 3.0 and velocity.y < 7.6 and not inverse: velocity.y -= G * dt * 0.8
+	if not e.tenir_saut and velocity.y > 3.0 and velocity.y < 7.6 and not inverse and lance == Vector3.ZERO: velocity.y -= G * dt * 0.8
 	chute = velocity.y
 	var avant := au_sol; move_and_slide(); au_sol = is_on_floor()
+	if au_sol or is_on_wall() or (plane and velocity.y < 0.0): lance = Vector3.ZERO
 	if avant and is_on_wall() and d.length() > 0.1 and velocity.y <= 0.1: _marche_haute(Vector3(d.x, 0, d.y).normalized() * 0.12)
 	if au_sol:
 		for i in get_slide_collision_count():
 			var k := get_slide_collision(i).get_collider()
+			if k is Objet and k.id == "grenouille" and get_slide_collision(i).get_normal().y > 0.7:
+				global_position.x = k.global_position.x; global_position.z = k.global_position.z; elancer(k.avant() * ELAN, SAUT_GRENOUILLE); corps.rotation.y = k.rotation.y; k.rebond(); break
 			if k is Objet and k.id == "tambour" and get_slide_collision(i).get_normal().y > 0.7:
 				velocity.y = 14.6; au_sol = false; t_air = 1.0; k.rebond(); Sons.jouer("rebond", global_position); break
 		if au_sol and not avant and chute < -6.0: Sons.jouer("pas", global_position, 0.7); m.poussiere(global_position)
@@ -72,6 +79,17 @@ func _marche_haute(av: Vector3) -> void: # petit rebord : Ougo leve le pied tout
 	if test_move(global_transform, Vector3.UP * 0.45) or test_move(haut, av): return
 	if test_move(haut.translated(av), Vector3.DOWN * 0.45, c) and c.get_normal().y > 0.8: global_position = haut.origin + av + c.get_travel(); au_sol = true
 
+func elancer(v: Vector3, y: float) -> void: lance = v; velocity = Vector3(v.x, y, v.z); au_sol = false; t_air = 1.0
+func projeter(c: Vector3, duree := 0.9) -> void: # lance en cloche jusqu'a un point
+	var v := c - global_position; elancer(Vector3(v.x, 0, v.z) / duree, v.y / duree + 0.5 * G * duree)
+func arrivee(p: Vector3, a: Vector3) -> Vector3: # ou retombe ce que lance une grenouille posee en p
+	var q := p + Vector3.UP * 0.86; var v := a * ELAN + Vector3.UP * SAUT_GRENOUILLE; var ou := q
+	for i in 90:
+		var n := q + v * 0.03; v.y -= G * 0.03; ou = n; var r := get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(q, n, 1))
+		if r: return r.position
+		if n.y < m.eau: return Vector3(n.x, m.eau, n.z)
+		q = n
+	return ou
 func devant() -> Vector3: return Vector3(sin(corps.rotation.y), 0, cos(corps.rotation.y))
 
 # ------------------------------------------------------------ peindre une empreinte
@@ -80,11 +98,13 @@ func cout_total() -> int:
 	for c in copies: n += int(Empreintes.TOUT[c.id].cout)
 	return n
 func _cacher() -> void:
+	anneau.visible = false
 	if fantome: fantome.visible = false
 	cible_liane = null; proche = null
 func _viser() -> void:
 	var id := Etat.courant()
-	if id == "" or id == "ptero" or lie or plane:
+	anneau.visible = false
+	if id == "" or id in SANS_POSE or lie or plane:
 		pose_ok = false
 		if fantome: fantome.visible = false
 		return
@@ -97,21 +117,23 @@ func _viser() -> void:
 	var but := devant() * float(i.d)
 	if e.vise is Vector3: but = e.vise - global_position; but.y = 0; but = but.limit_length(4.2); if but.length() < i.d: but = but.normalized() * float(i.d)
 	for f: float in [1.0, 0.85, 0.7]:
-		var p := global_position + but * f; var y := surface(p, i.get("flotte", false))
+		var p := global_position + but * f; var y := surface(p, i.get("cale", 0.42) if i.get("flotte", false) else 0.0, i.get("eau", false))
 		if y > -50.0 and y - global_position.y < 2.7: pose_pos = Vector3(p.x, y, p.z); pose_ok = true; break
 	if not pose_ok: pose_pos = global_position + but; pose_pos.y = maxf(m.hauteur(pose_pos.x, pose_pos.z), global_position.y)
 	fantome.visible = proche == null or e.vise != null; fantome.global_position = pose_pos; fantome.rotation.y = atan2(but.x, but.z)
 	for q in Modele.maillages(fantome): q.material_override.set_shader_parameter("ok", 1.0 if pose_ok else 0.0)
-func surface(p: Vector3, flotte: bool) -> float:
+	if id == "grenouille" and pose_ok and fantome.visible: anneau.visible = true; anneau.global_position = arrivee(pose_pos, but.normalized()) + Vector3.UP * 0.08; anneau.scale = Vector3.ONE * (1.0 + sin(t * 6.0) * 0.08)
+func surface(p: Vector3, cale: float, que_eau := false) -> float: # cale = enfoncement de ce qui flotte, 0 sinon
 	var sol: float = m.hauteur(p.x, p.z); var y := sol
 	var q := PhysicsRayQueryParameters3D.create(Vector3(p.x, global_position.y + 3.4, p.z), Vector3(p.x, sol - 0.5, p.z), 1 | 4)
 	if sol < global_position.y + 3.0:
 		var r := get_world_3d().direct_space_state.intersect_ray(q)
 		if r: y = maxf(r.position.y, sol)
 	var eau: float = m.eau
+	if que_eau: return eau - cale if y < eau - 0.3 else -99.0
 	if y < eau: 
-		if not flotte: return -99.0 if y < eau - 0.5 else y
-		y = eau - 0.42
+		if cale == 0.0: return -99.0 if y < eau - 0.5 else y
+		y = eau - cale
 	return y
 func peindre() -> void:
 	var id := Etat.courant()
@@ -119,10 +141,12 @@ func peindre() -> void:
 	if lie: return
 	if plane: poser_ptero(); return
 	var i: Dictionary = Empreintes.TOUT[id]
-	if id != "ptero" and not pose_ok: Sons.jouer("non", global_position); return
+	if id == "luciole": for c in copies: if c.id == "luciole": m.hud.toast("Une luciole te suit déjà."); return
+	var sur_lui: bool = id in SANS_POSE
+	if not sur_lui and not pose_ok: Sons.jouer("non", global_position); return
 	while cout_total() + int(i.cout) > Etat.ocre_max and not copies.is_empty(): # la plus ancienne s'efface
 		copies.pop_front().effacer()
-	var o: Node3D = m.creer_copie(id, pose_pos if id != "ptero" else global_position + Vector3.UP * 1.6, corps.rotation.y if not fantome else (fantome.rotation.y if id != "ptero" else corps.rotation.y))
+	var o: Node3D = m.creer_copie(id, pose_pos if not sur_lui else global_position + Vector3.UP * 1.6 + (devant() * 0.8 if id == "luciole" else Vector3.ZERO), corps.rotation.y if not fantome or sur_lui else fantome.rotation.y)
 	copies.append(o); geste = 0.45; Sons.jouer("peindre", global_position); m.eclaboussure(o.global_position + Vector3.UP * 0.6)
 	if id == "ptero": plane = o; o.tenu = true
 func poser_ptero() -> void:
@@ -184,9 +208,11 @@ func _surete(dt: float) -> void:
 	var p := global_position; var h: float = m.hauteur(p.x, p.z)
 	if au_sol and h > m.eau + 0.12 and absf(p.y - h) < 0.4:
 		t_sur += dt
-		if t_sur > 0.25: sur = p; t_sur = 0.0
+		if t_sur > 0.25: sur = p; t_sur = 0.0; if h > float(m.d.eau) + 0.12: sur_haut = p
 	if (p.y < m.eau - 0.55 and h < m.eau - 0.4) or p.y < h - 4.0:
-		Sons.jouer("plouf", p); m.eclaboussure(Vector3(p.x, m.eau, p.z), Color("#9df5ee")); lacher(); poser_ptero(); velocity = Vector3.ZERO; global_position = sur + Vector3.UP * 0.1; blesser(1, Vector3.ZERO, true)
+		Sons.jouer("plouf", p); m.eclaboussure(Vector3(p.x, m.eau, p.z), Color("#9df5ee")); lacher(); poser_ptero(); velocity = Vector3.ZERO; lance = Vector3.ZERO
+		if m.hauteur(sur.x, sur.z) < m.eau: sur = sur_haut if sur_haut != Vector3.ZERO else Vector3(m.d.depart)
+		global_position = sur + Vector3.UP * 0.1; blesser(1, Vector3.ZERO, true)
 func blesser(n: int, de := Vector3.ZERO, force := false) -> void:
 	if (invincible > 0.0 and not force) or bloque: return
 	Etat.vie -= n; invincible = 1.6; Etat.change.emit(); Sons.jouer("aie", global_position); m.secousse(0.25)

@@ -14,10 +14,10 @@ func _ready() -> void:
 	match g:
 		"source":
 			add_to_group("interactif"); portee = 2.3
-			var bete: bool = id in ["raptounet", "mammouton", "ptero"]
-			corps = Modele.creer(id); add_child(corps); position.y += 0.35 if id == "ptero" else 0.0
+			var bete: bool = id in ["raptounet", "mammouton", "ptero", "luciole"]
+			corps = Modele.creer(id); add_child(corps); position.y += {"ptero": 0.35, "luciole": 1.1}.get(id, 0.0)
 			if not bete: _solide(boite(Empreintes.TOUT[id].boite), Empreintes.TOUT[id].h, 4)
-			if id in ["feu", "champilampe"]: add_to_group("lumiere"); _lum(Color("#ff9a4a") if id == "feu" else Color("#6ff5e0"), 1.1, 7.0)
+			if id in ["feu", "champilampe", "luciole"]: add_to_group("lumiere"); _lum(Color({"feu": "#ff9a4a", "champilampe": "#6ff5e0", "luciole": "#f4ff9a"}[id]), 1.1 if id != "luciole" else 0.1, 7.0)
 			if id == "feu": add_to_group("chaud")
 			_marque(2.1 if id != "mammouton" else 2.4)
 		"ambre": corps = Modele.creer("ambre"); add_child(corps); position.y += 0.35; if Etat.fait(id): queue_free()
@@ -29,7 +29,7 @@ func _ready() -> void:
 		"porte": corps = Modele.creer("porte"); add_child(corps); _solide(boite(Vector3(4.2, 5, 0.6)), 2.5); if Etat.fait(id): _ouvrir(true)
 		"ronces": corps = Modele.creer("ronces"); add_child(corps); _solide(boite(Vector3(4.4, 5, 0.9)), 2.5); if Etat.fait(id): queue_free()
 		"fissure": corps = Modele.creer("fissure"); add_child(corps); corps.scale = Vector3(1.15, 1.1, 1.1); _solide(boite(Vector3(4.4, 5, 1.2)), 2.5); add_to_group("fissures"); if Etat.fait(id): queue_free()
-		"brasero": corps = Modele.creer("brasero"); add_child(corps); _solide(cylindre(0.5, 1.1), 0.55); _lum(Color("#ff9a4a"), 1.7, 8.0); lumiere.visible = false; corps.get_node("flamme").scale = Vector3.ONE * 0.01; if Etat.fait("cercle"): actif = true
+		"brasero": corps = Modele.creer("brasero"); add_child(corps); _solide(cylindre(0.5, 1.1), 0.55); _lum(Color("#ff9a4a"), 1.7, 8.0); lumiere.visible = false; corps.get_node("flamme").scale = Vector3.ONE * 0.01; if Etat.fait(d.get("fait", "cercle")): actif = true
 		"oeil": corps = Modele.creer("oeilcristal"); add_child(corps); _solide(cylindre(0.4, 1.5), 0.75)
 		"oeuf":
 			corps = Modele.creer("oeuf"); add_child(corps); _solide(cylindre(0.55, 0.9), 0.45); add_to_group("interactif"); portee = 1.9; fini = Etat.fait(id)
@@ -42,17 +42,37 @@ func _ready() -> void:
 			var de := Decal.new(); de.texture_albedo = load("res://images/%s.svg" % d.img); var l: float = d.l; var r: float = float(de.texture_albedo.get_height()) / de.texture_albedo.get_width(); de.size = Vector3(l, 5.0, l * r); var n := Vector3(sin(rotation.y), 0, cos(rotation.y))
 			rotation = Vector3.ZERO; de.basis = Basis(n.cross(Vector3.DOWN), n, Vector3.DOWN); de.position.y = d.h; de.normal_fade = 0.25; de.upper_fade = 0.01; de.lower_fade = 0.01; de.albedo_mix = 0.92; add_child(de)
 		"decor":
-			corps = Modele.creer(d.m); add_child(corps); if d.has("lum"): _lum(Color(d.lum), 1.6, 8.0); corps.scale = Vector3.ONE * float(d.get("s", 1.0))
+			corps = Modele.creer(d.m); add_child(corps); if d.has("lum"): _lum(Color(d.lum), d.get("lum_y", 1.6), 8.0); corps.scale = Vector3.ONE * float(d.get("s", 1.0))
+			if d.has("c"): Modele.param(corps, "couleur", Color(d.c))
 			if d.r > 0.0: _solide(cylindre(d.r, 5.0), 2.4 if d.m != "hutte" else 0.6)
+			if d.has("b"): _solide(boite(d.b), -d.b.y / 2.0)
+		"ammonite": corps = Modele.creer("ammonite"); add_child(corps); _solide(cylindre(0.6, 1.7), 0.85); add_to_group("interactif"); portee = 2.1; _lum(Color("#ffb38a"), 1.5, 4.0)
+		"dormeur":
+			corps = Modele.creer("dormeur"); add_child(corps); var c := CylinderShape3D.new(); c.radius = 1.34; c.height = 0.24; _solide(c, -0.12); coll.collision_layer = 0; corps.get_node("chapeau").scale = Vector3(0.05, 0.3, 0.05); corps.get_node("chapeau").visible = false
+			var tige := CollisionShape3D.new(); tige.shape = cylindre(0.2, 4.0); tige.position.y = -2.7; var st := StaticBody3D.new(); st.collision_layer = 1; st.collision_mask = 0; st.add_child(tige); add_child(st)
+		"lampe":
+			corps = Modele.creer("grandlampe", 0.0, 0.03); add_child(corps); _solide(cylindre(1.0, 6.0), 3.0); add_to_group("interactif"); portee = 3.6; actif = Etat.fait(id)
+			for n in ["chapeau"]: Modele.param(corps.get_node(n), "couleur", Color(d.c))
+			_lum(Color(d.c).lerp(Color.WHITE, 0.25), 4.4, 24.0); lumiere.light_energy = 2.2; k = 1.0 if actif else 0.0; _briller()
+		"rainette": corps = Modele.creer("rainette"); add_child(corps); add_to_group("interactif"); portee = 1.7; if Etat.fait(id): queue_free()
+		"chorale":
+			fini = Etat.fait(id)
+			for i in 4:
+				var c := Mecanisme.new(); c.m = m; c.d = {"g": "chanteuse", "id": id + str(i), "n": i}; c.chef = self; var a := PI * (0.18 + 0.213 * i); c.position = Vector3(cos(a) * 3.4, 0, -sin(a) * 3.4); c.position.y = m.hauteur(global_position.x + c.position.x, global_position.z + c.position.z) - global_position.y; add_child(c); choeur.append(c)
+		"chanteuse": corps = Modele.creer("chanteuse"); add_child(corps); corps.rotation.y = atan2(-position.x, -position.z); _solide(cylindre(0.55, 1.4), 0.7); add_to_group("interactif"); portee = 1.8; Modele.param(corps.get_node("corps"), "couleur", CHOEUR[d.n]); Modele.param(corps.get_node("gorge"), "couleur", CHOEUR[d.n].lerp(Color.WHITE, 0.45))
 	if g == "decor" and d.m == "hutte": coll.get_child(0).shape.height = 2.4
 
+var choeur: Array = []; var chef: Mecanisme; var air: Array = []; var ecoute := false; var chante := 0.0
+const CHOEUR := [Color("#ff6f7d"), Color("#ffc93c"), Color("#4fe0a0"), Color("#6aa8ff")]
+const MELODIE := [0, 2, 1, 3, 2]
+func _briller() -> void: Modele.param(corps, "pale", 1.0 - k); Modele.param(corps.get_node("chapeau"), "allume", 0.75 * k); Modele.param(corps.get_node("points"), "allume", 0.9 * k); lumiere.visible = k > 0.02; lumiere.light_energy = 2.2 * k; corps.get_node("dort").visible = k < 0.5; corps.get_node("eveil").visible = k >= 0.5
 func _lum(c: Color, y: float, r: float) -> void: lumiere = OmniLight3D.new(); lumiere.position.y = y; lumiere.light_color = c; lumiere.light_energy = 1.5; lumiere.omni_range = r; add_child(lumiere)
 var marque: Node3D
 func _marque(y: float) -> void: # main blanche qui flotte : « on peut memoriser »
 	marque = Modele.creer("main", 0.0, 0.02); marque.scale = Vector3.ONE * 0.38; marque.position.y = y; Modele.param(marque, "couleur", Color("#ff6a3c")); add_child(marque)
 func _passage() -> void:
-	corps = Modele.creer("porte"); corps.scale = Vector3(1.35, 1.35, 1.35); add_child(corps); corps.get_node("panneau").visible = d.mains > 0; add_to_group("interactif"); portee = 3.0
-	var noir := MeshInstance3D.new(); var q := QuadMesh.new(); q.size = Vector2(4.6, 4.4); noir.mesh = q; noir.position = Vector3(0, 2.1, -0.6); var mt := StandardMaterial3D.new(); mt.albedo_color = Color("#170a22"); mt.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED; noir.material_override = mt; add_child(noir)
+	var e: float = d.get("s", 1.35); corps = Modele.creer("porte"); corps.scale = Vector3.ONE * e; add_child(corps); corps.get_node("panneau").visible = d.mains > 0 or not _conditions(); add_to_group("interactif"); portee = 3.0
+	var noir := MeshInstance3D.new(); var q := QuadMesh.new(); q.size = Vector2(4.6, 4.4) * e / 1.35; noir.mesh = q; noir.position = Vector3(0, 2.1 * e / 1.35, -0.6); var mt := StandardMaterial3D.new(); mt.albedo_color = Color("#170a22"); mt.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED; noir.material_override = mt; add_child(noir)
 	_solide(boite(Vector3(6, 6, 0.8)), 3.0)
 	if d.mains > 0:
 		var i := 0
@@ -66,7 +86,11 @@ func invite() -> String:
 		"pnj": return "Parler à " + d.nom
 		"panneau": return "Lire la pierre"
 		"oeuf": return "" if fini or not visible else "Ouvrir l'œuf"
-		"passage": return "Sortir de la grotte" if d.mains == 0 else ("Entrer dans la grotte" if Etat.mains() >= d.mains else "Regarder les trois mains")
+		"passage": return (d.entrer if _conditions() else "Regarder la porte") if d.mains == 0 else ("Entrer dans la grotte" if Etat.mains() >= d.mains else "Regarder les trois mains")
+		"ammonite": return "" if fini else "Souffler dans l'ammonite"
+		"lampe": return "" if actif else "Réveiller le Grand Champilampe"
+		"rainette": return "" if fini else "Prendre la rainette perdue"
+		"chanteuse": return "" if chef.fini or chef.air.size() > 0 else "Faire chanter"
 	return ""
 func agir(h: Heros) -> void:
 	match g:
@@ -78,8 +102,41 @@ func agir(h: Heros) -> void:
 		"panneau": m.hud.parler("Pierre gravée", d.txt)
 		"oeuf": _oeuf(h)
 		"passage":
-			if Etat.mains() >= d.mains: Etat.faire("grotte_ouverte"); m.jeu.aller(d.vers)
+			if d.mains == 0:
+				if _conditions(): m.jeu.aller(d.vers, d.get("arrive"), d.get("cap", PI))
+				else: m.hud.parler("Ougo", d.sans)
+			elif Etat.mains() >= d.mains: Etat.faire("grotte_ouverte"); m.jeu.aller(d.vers)
 			else: m.hud.parler("Ougo", ["Trois mains sans couleur… Il m'en faut encore %d." % (3 - Etat.mains()), "Mémé Silex disait qu'elles sont cachées dans de gros œufs."])
+		"ammonite":
+			if not _reveillee(): m.hud.parler("Ougo", d.get("sans", ["Fff… Rien. Elle dort."])); return
+			h.geste = 0.8; Sons.jouer("corne", global_position); reste = 1.2; m.eclaboussure(global_position + Vector3.UP * 1.6, Color("#ffd8c0"))
+			if d.has("arene"): m.boss.souffle(self)
+			else: m.maree(not m.basse); m.hud.toast("L'eau du marais descend…" if m.basse else "L'eau du marais remonte…")
+		"lampe":
+			actif = true; Etat.faire(id); h.geste = 1.0; Sons.jouer("lampe", global_position); m.secousse(0.4)
+			for i in 6: m.eclaboussure(global_position + Vector3(randf_range(-3, 3), randf_range(3, 7), randf_range(-3, 3)), Color(d.c))
+			create_tween().tween_method(func(x: float) -> void: k = x; _briller(), 0.0, 1.0, 1.6).set_trans(Tween.TRANS_BACK)
+			var n := 0; for b in m.d.buts: n += int(Etat.fait(b[0]))
+			m.hud.gain("Un Grand Champilampe se réveille !", "Il en reste %d à réveiller." % (m.d.buts.size() - n) if n < m.d.buts.size() else m.d.buts_finis); m.jeu.garder()
+		"rainette":
+			fini = true; Etat.faire(id); Sons.jouer("croa", global_position); m.eclaboussure(global_position, Color("#ff9ad8")); var n := 0; for f in Etat.faits: n += int(str(f).begins_with("rainette_"))
+			m.hud.toast("Une rainette de Floc ! (%d sur 5)" % n); queue_free()
+		"chanteuse": chef.note(d.n)
+# ------------------------------------------------------------ la chorale : ecouter puis refaire l'air
+func note(i: int) -> void:
+	if not ecoute: ecoute = true; k = 0.0; air = MELODIE.duplicate(); reste = 0.9; m.hud.toast("Écoute bien, puis refais le même air."); return
+	choeur[i].chanter()
+	if MELODIE[int(k)] != i: ecoute = false; get_tree().create_timer(0.5).timeout.connect(func() -> void: Sons.jouer("non", global_position)); m.hud.toast("Raté ! Touche une chanteuse pour réécouter."); return
+	k += 1.0
+	if int(k) >= MELODIE.size(): fini = true; Etat.faire(id); get_tree().create_timer(0.6).timeout.connect(func() -> void: Sons.jouer("gagne", global_position)); for c in choeur: c.chante = 1.6
+func chanter() -> void: chante = 0.55; Sons.jouer("note", global_position, 1.0, [1.0, 1.1892, 1.4983, 1.7818][d.n]); m.eclaboussure(global_position + Vector3.UP * 1.6, CHOEUR[d.n], 5)
+func _reveillee() -> bool:
+	if not _conditions(): return false
+	if d.has("arene") and m.boss.coups > 0 and not _eclairee(3.4): return false
+	return true
+func _eclairee(r: float) -> bool:
+	for l in get_tree().get_nodes_in_group("lumiere"): if l.global_position.distance_to(global_position) < r: return true
+	return false
 func _oeuf(h: Heros) -> void:
 	fini = true; Etat.faire(id); Sons.jouer("oeuf", global_position)
 	var w := create_tween(); w.tween_property(corps.get_node("haut"), "rotation:x", -1.9, 0.5).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT); m.eclaboussure(global_position + Vector3.UP * 0.8, Color("#ffe27a"))
@@ -113,6 +170,9 @@ func _physics_process(dt: float) -> void:
 			if id in ["raptounet", "mammouton"]:
 				corps.position.y = absf(sin(t * 2.2)) * 0.05; corps.get_node("tete").rotation.z = sin(t * 1.3) * 0.12
 				if su: var v := h.global_position - global_position; if v.length() < 7.0: rotation.y = lerp_angle(rotation.y, atan2(v.x, v.z), dt * 3.0)
+			if id == "luciole": corps.position = Vector3(sin(t * 0.9) * 0.4, sin(t * 2.1) * 0.15, cos(t * 0.7) * 0.4); corps.rotation.y = t * 0.6; corps.get_node("aileG").rotation.z = sin(t * 38.0) * 0.4; corps.get_node("aileD").rotation.z = -sin(t * 38.0) * 0.4
+			if id == "filant": global_position.y = maxf(m.eau, m.hauteur(global_position.x, global_position.z)) + 0.02 + sin(t * 1.6) * 0.02
+			if id == "grenouille": corps.get_node("corps").position.y = 0.3 + absf(sin(t * 2.6)) * 0.05; if fmod(t, 6.0) < dt: Sons.jouer("croa", global_position, 0.35)
 			if id == "ptero": corps.position.y = sin(t * 2) * 0.1; corps.get_node("aileG").rotation.z = sin(t * 3) * 0.35; corps.get_node("aileD").rotation.z = -sin(t * 3) * 0.35
 			if id == "feu": corps.get_node("flamme").scale.y = 1.0 + sin(t * 9) * 0.15; corps.get_node("flamme").rotation.y = t
 		"ambre":
@@ -142,20 +202,39 @@ func _physics_process(dt: float) -> void:
 		"brasero":
 			if not actif:
 				for f in get_tree().get_nodes_in_group("chaud"): if f.global_position.distance_to(global_position) < 1.9: actif = true; reste = 22.0; Sons.jouer("feu", global_position); break
-			elif not Etat.fait("cercle"):
+			elif not Etat.fait(d.get("fait", "cercle")):
 				reste -= dt; if reste <= 0.0: actif = false
-				if m.etats.get("v1") and m.etats.get("v2") and m.etats.get("v3") and m.etats.get("v4"): Etat.faire("cercle"); Sons.jouer("resolu", global_position)
-			m.etats[id] = actif; lumiere.visible = actif; var s := (0.45 + 0.55 * clampf(reste / 12.0, 0, 1) if not Etat.fait("cercle") else 1.0) if actif else 0.01; var f: Node3D = corps.get_node("flamme"); f.scale = f.scale.lerp(Vector3(s, s * (1.0 + sin(t * 9.0) * 0.15), s), dt * 8.0); f.rotation.y = t
+				if d.get("cercle", ["v1", "v2", "v3", "v4"]).all(func(v: String) -> bool: return m.etats.get(v, false)): Etat.faire(d.get("fait", "cercle")); Sons.jouer("resolu", global_position)
+			m.etats[id] = actif; lumiere.visible = actif; var s := (0.45 + 0.55 * clampf(reste / 12.0, 0, 1) if not Etat.fait(d.get("fait", "cercle")) else 1.0) if actif else 0.01; var f: Node3D = corps.get_node("flamme"); f.scale = f.scale.lerp(Vector3(s, s * (1.0 + sin(t * 9.0) * 0.15), s), dt * 8.0); f.rotation.y = t
 		"oeil":
-			var ok := false
-			for l in get_tree().get_nodes_in_group("lumiere"): if l.global_position.distance_to(global_position) < 3.4: ok = true; break
-			if Etat.fait("pg1"): ok = true
+			var ok := _eclairee(4.0) or Etat.fait(d.get("fait", "pg1"))
 			if ok != actif: actif = ok; m.etats[id] = ok; Sons.jouer("dalle" if ok else "non", global_position)
 			corps.get_node("paupiere").rotation.x = lerpf(corps.get_node("paupiere").rotation.x, -2.2 if actif else 0.0, dt * 6.0)
 		"oeuf":
 			if not visible and _conditions(): visible = true; coll.collision_layer = 1; Modele.pop(corps); Sons.jouer("resolu", global_position); m.eclaboussure(global_position + Vector3.UP, Color("#ffe27a"))
 			if not fini and visible: corps.rotation.z = sin(t * 14.0) * 0.05 * maxf(0.0, sin(t * 1.3))
+		"ammonite":
+			reste = maxf(0.0, reste - dt); var su := _reveillee() and not fini; k = lerpf(k, 1.0 if su else 0.0, dt * 4.0); lumiere.light_energy = 1.4 * k; Modele.param(corps.get_node("coquille"), "pale", 0.85 * (1.0 - k)); Modele.param(corps.get_node("coquille"), "allume", 0.12 * k + 0.5 * reste)
+			var e := 1.0 + sin(reste * 24.0) * 0.12 * reste + sin(t * 2.0) * 0.015; corps.get_node("coquille").scale = Vector3(e, 2.0 - e, e)
+		"dormeur":
+			var ok := _eclairee(d.get("lum", 4.4))
+			if ok: reste = 0.7
+			else: reste = maxf(0.0, reste - dt)
+			ok = reste > 0.0
+			if ok != actif: actif = ok; coll.collision_layer = 1 if ok else 0; Sons.jouer("dormeur", global_position, 0.7, 1.0 if ok else 0.8)
+			k = move_toward(k, 1.0 if actif else 0.0, dt * 5.0); var c: Node3D = corps.get_node("chapeau"); var f: Node3D = corps.get_node("ferme"); c.visible = k > 0.03; f.visible = k < 0.6
+			var e := maxf(0.05, k * (1.0 + sin(k * PI) * 0.25)); c.scale = Vector3(e, lerpf(0.3, 1.0, k), e); f.scale = Vector3.ONE * maxf(0.05, 1.0 - k); Modele.param(c, "allume", 0.4 * k); f.rotation.z = sin(t * 1.5) * 0.06
+		"lampe": corps.get_node("chapeau").position.y = 5.6 + sin(t * 1.2) * 0.06; corps.get_node("points").position.y = corps.get_node("chapeau").position.y; if not actif: corps.rotation.z = sin(t * 0.9) * 0.012
+		"rainette": corps.position.y = absf(sin(t * 3.0)) * 0.16 * maxf(0.0, sin(t * 0.8)); var v := h.global_position - global_position; if v.length() < 6.0: rotation.y = lerp_angle(rotation.y, atan2(v.x, v.z), dt * 4.0)
+		"chorale":
+			if not air.is_empty():
+				reste -= dt
+				if reste <= 0.0: choeur[air.pop_front()].chanter(); reste = 0.75
+		"chanteuse": chante = maxf(0.0, chante - dt); var e := 1.0 + 0.9 * sin(clampf(chante / 0.55, 0.0, 1.0) * PI) if chante <= 0.55 else 1.6 + sin(t * 20.0) * 0.3; corps.get_node("gorge").scale = Vector3.ONE * e; corps.get_node("corps").position.y = 0.5 + sin(t * 2.0 + d.n) * 0.02 + 0.06 * (e - 1.0)
+		"decor":
+			if d.get("flotte", false): global_position.y = m.eau + float(d.get("h", 0.0))
 		"passage":
+			if d.has("cond") and d.mains == 0 and corps.get_node("panneau").visible and _conditions(): var p: Node3D = corps.get_node("panneau"); p.position.y = lerpf(p.position.y, -3.4, dt * 0.9); p.visible = p.position.y > -3.3
 			if d.mains > 0:
 				for c in COULEURS: var o: Node3D = get_node("main_" + c); Modele.param(o, "couleur", COULEURS[c] if Etat.fait("main_" + c) else Color("#c9c2dc"))
 				if Etat.mains() >= 3: var p: Node3D = corps.get_node("panneau"); p.position.y = lerpf(p.position.y, -3.4, dt * 0.8)

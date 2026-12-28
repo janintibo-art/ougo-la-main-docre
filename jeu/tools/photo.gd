@@ -27,6 +27,27 @@ const VUES := {
 	"auroch": {"reg": "grotte", "p": Vector3(0, 0, -38.5), "l": 0.5, "t": -0.25, "r": 7.5, "c": ["bloc"], "att": 30, "vers": 3.14},
 	"griffouille": {"p": Vector3(35, 1, -26.0), "l": 0.3, "t": -0.25, "r": 5.0, "c": ["raptounet"], "f": [["raptounet", Vector3(36, 1.2, -27)]], "vers": 2.8, "att": 40},
 	"dessus": {"p": Vector3(0, 0, 8), "haut": 120.0},
+	"porte_marais": {"p": Vector3(-62, 0, -20), "l": 1.3, "t": -0.35, "r": 11.0, "c": ["bloc"], "faits": ["auroch"], "vers": -1.6, "att": 60},
+	"m_dessus": {"reg": "marais", "p": Vector3(22, 0, 12), "haut": 120.0},
+	"m_dessus_bas": {"reg": "marais", "p": Vector3(22, 0, 12), "haut": 120.0, "basse": true},
+	"m_entree": {"reg": "marais", "p": Vector3(52, 0, 7), "l": 1.25, "t": -0.32, "r": 10.0, "c": ["bloc", "filant"], "vers": -1.7, "f": [["filant", Vector3(43.5, -0.57, 7)]]},
+	"m_village": {"reg": "marais", "p": Vector3(22, 0, 12.5), "l": 0.35, "t": -0.35, "r": 14.0, "c": ["bloc", "filant", "luciole"], "faits": ["lampe_n"], "vers": 0.4},
+	"m_mangrove": {"reg": "marais", "p": Vector3(15.4, 0.4, -39.0), "l": 0.25, "t": -0.42, "r": 12.0, "c": ["bloc", "luciole"], "peint": "luciole", "att": 150, "vers": -2.5},
+	"m_lampe": {"reg": "marais", "p": Vector3(4.5, 2.4, -58), "l": 0.35, "t": -0.12, "r": 12.0, "c": ["bloc", "luciole"], "faits": ["lampe_n"], "att": 60, "vers": 0.4},
+	"m_grenouille": {"reg": "marais", "p": Vector3(-6.5, 0, 37.5), "l": 1.15, "t": -0.4, "r": 11.0, "c": ["bloc", "grenouille"], "vers": -1.3},
+	"m_bassin": {"reg": "marais", "p": Vector3(-39.5, 0, 0), "l": 0.75, "t": -0.45, "r": 14.0, "c": ["bloc", "filant"], "vers": -2.4},
+	"m_bassin_bas": {"reg": "marais", "p": Vector3(-42.5, -1.2, -11), "l": 0.75, "t": -0.5, "r": 13.0, "c": ["bloc", "filant"], "basse": true, "f": [["bloc", Vector3(-40.5, -1.2, -15)]], "vers": -2.4, "att": 60},
+	"m_gueule": {"reg": "marais", "p": Vector3(-7.5, -1.2, 11), "l": 0.2, "t": -0.18, "r": 9.0, "c": ["bloc", "filant"], "basse": true, "faits": ["lampe_n", "lampe_s", "lampe_o"], "vers": 3.1, "att": 60},
+	"m_chorale": {"reg": "marais", "p": Vector3(-44, 0, -52.4), "l": 0.25, "t": -0.35, "r": 9.0, "c": ["bloc", "filant"], "vers": 3.0},
+	"m_tour": {"reg": "marais", "p": Vector3(63, 0, -40.5), "l": 0.2, "t": -0.12, "r": 12.0, "c": ["bloc", "luciole"], "peint": "luciole", "vers": 3.0, "att": 90},
+	"m_yeux": {"reg": "marais", "p": Vector3(22, 0, 48), "l": 0.3, "t": -0.45, "r": 13.0, "c": ["bloc", "champilampe"], "f": [["champilampe", Vector3(17, 0.1, 48)]], "vers": 0.4, "att": 60},
+	"v_dessus": {"reg": "ventre", "p": Vector3(0, 0, 45), "haut": 95.0},
+	"v_bassin": {"reg": "ventre", "p": Vector3(1.5, 0, 28.5), "l": 0.2, "t": -0.5, "r": 11.0, "c": ["bloc", "filant"]},
+	"v_ecluse": {"reg": "ventre", "p": Vector3(-7.4, 0, -4), "l": 0.5, "t": -0.5, "r": 13.0, "c": ["bloc", "filant"], "vers": 2.6},
+	"v_noir": {"reg": "ventre", "p": Vector3(14.5, 0.55, -36), "l": 0.5, "t": -0.5, "r": 12.0, "c": ["bloc", "grenouille", "luciole"], "peint": "luciole", "vers": 2.0, "att": 90},
+	"v_boss": {"reg": "ventre", "p": Vector3(37, 0, 14.5), "l": 0.25, "t": -0.42, "r": 14.0, "c": ["bloc", "champilampe"], "vers": 3.0, "att": 110},
+	"m_carte": {"reg": "marais", "p": Vector3(22, 0, 12), "c": ["bloc"], "faits": ["vu_marais", "lampe_n"], "ecran": "carte"},
+	"m_roue": {"reg": "marais", "p": Vector3(22, 0, 12), "c": ["bloc", "rondin", "tambour", "feu", "champilampe", "raptounet", "mammouton", "ptero", "filant", "grenouille", "luciole"], "ecran": "roue"},
 }
 func _ready() -> void:
 	Engine.max_fps = 0; DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED); Etat.fichier = "user://essai.json"; AudioServer.set_bus_mute(0, true)
@@ -42,6 +63,8 @@ func _ready() -> void:
 		for c in v.get("c", []): Etat.apprendre(c)
 		j.charger(v.get("reg", "vallee"), v.p); j.hud.ecran = ""; j.joue = true; j.heros.bloque = false; j.hud.avis_t = 0; j.heros.corps.rotation.y = v.get("vers", PI); j.lacet = v.get("l", 0.3); j.tangage = v.get("t", -0.5); j.recul = v.get("r", 9.0); j.recul_vu = j.recul
 		for f in v.get("f", []): var o := j.monde.creer_copie(f[0], f[1], PI if f[0] != "rondin" else 0.05); j.heros.copies.append(o)
+		if v.get("basse"): j.monde.maree_vite(true)
+		if v.has("peint"): Etat.choisi = Etat.connus.find(v.peint); j.heros.peindre()
 		if v.get("ptero"): j.heros.peindre(); j.heros.set_physics_process(true)
 		if v.has("apprend"): j.hud.carte_empreinte(v.apprend)
 		await images(v.get("att", 26) if not v.get("ptero") else 14)

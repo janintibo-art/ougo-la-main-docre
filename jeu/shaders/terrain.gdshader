@@ -9,6 +9,8 @@ uniform vec3 sable : source_color = vec3(1.0, 0.91, 0.72);
 uniform vec3 roche_a : source_color = vec3(0.80, 0.42, 0.42);
 uniform vec3 roche_b : source_color = vec3(0.96, 0.62, 0.42);
 uniform vec3 roche_c : source_color = vec3(0.55, 0.30, 0.50);
+uniform vec3 vase : source_color = vec3(0.3, 0.35, 0.55);
+uniform float vase_h = -100.0;   // au-dessous, c'est de la vase
 varying vec3 pm; varying vec3 nm; varying float grain;
 void vertex() { pm = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; nm = NORMAL; }
 void fragment() {
@@ -18,6 +20,7 @@ void fragment() {
 	vec3 pre = mix(pre_a, pre_b, smoothstep(0.50, 0.56, tg.g + (tf.r - 0.5) * 0.25));
 	pre = mix(pre, pre_c, smoothstep(0.52, 0.58, tg.b + (tf.r - 0.5) * 0.3 + COLOR.b * 0.6 - 0.12));
 	pre *= mix(0.90, 1.10, smoothstep(0.42, 0.58, tf.g)) * mix(0.93, 1.07, tr.r);
+	pre = mix(pre, mix(vase, vase * 1.45, smoothstep(0.50, 0.55, tf.b + (tg.g - 0.5) * 0.4)) * mix(0.92, 1.08, tr.r), 1.0 - smoothstep(vase_h - 0.12, vase_h + 0.12, pm.y + (tf.r - 0.5) * 0.3));
 	// chemins et rives
 	pre = mix(pre, terre * mix(0.92, 1.06, tr.b), smoothstep(0.42, 0.58, COLOR.r + (tf.r - 0.5) * 0.5));
 	pre = mix(pre, sable * mix(0.95, 1.05, tr.b), smoothstep(0.45, 0.55, COLOR.g + (tf.g - 0.5) * 0.3));

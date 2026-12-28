@@ -18,7 +18,7 @@ static func donnees() -> Dictionary:
 		["boite", V.call(54, -6.5), V.call(22, 28.5), 16.0], ["couloir", V.call(29, -24), V.call(38, -24), 2.0, 0.0], ["fosse", V.call(43, -24), 6.0, 0.0], ["couloir", V.call(51, -24), V.call(53, -18), 2.4, 5.6], ["fosse", V.call(59, -5), 12.5, 0.0], ["fosse", V.call(61.5, -9), 6.5, -2.8], ["rampe", V.call(53, -18), 5.6, V.call(49.5, -6), 0.0, 2.2], ["couloir", V.call(51.2, -12.0), V.call(53.0, -11.5), 1.1, 2.8],
 		["fosse", V.call(59, 13.2), 5.2, 10.5], ["couloir", V.call(59, 9), V.call(59, 12), 1.8, 10.5],
 		# les Douves et la troisieme Patte
-		["boite", V.call(54, 49), V.call(17, 13), 12.0], ["couloir", V.call(37, 43), V.call(37, 55), 2.75, -2.8], ["couloir", V.call(41.3, 46.4), V.call(41.3, 51.6), 1.75, 0.0], ["couloir", V.call(42.4, 49), V.call(51, 49), 1.9, 0.0], ["fosse", V.call(56, 49), 5.0, 0.0],
+		["boite", V.call(54, 49), V.call(17, 13), 12.0], ["couloir", V.call(37, 43), V.call(37, 55), 2.75, -2.8], ["couloir", V.call(41.05, 46.4), V.call(41.05, 51.6), 2.0, 0.0], ["couloir", V.call(42.4, 49), V.call(51, 49), 1.9, 0.0], ["fosse", V.call(56, 49), 5.0, 0.0],
 		# l'etang des Marmites, le couloir de la Bombe, la tete du chat
 		["fosse", V.call(-14, 38), 10.0, -2.8], ["fosse", V.call(-14, 32.5), 1.1, 0.0], ["fosse", V.call(-9.2, 40.8), 1.1, 0.0], ["fosse", V.call(-18.8, 40.8), 1.1, 0.0],
 		["boite", V.call(-57, 54), V.call(18, 9), 8.0], ["couloir", V.call(-37, 54), V.call(-60, 54), 1.6, 0.0], ["fosse", V.call(-64, 54), 3.6, 0.0],

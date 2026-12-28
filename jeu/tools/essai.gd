@@ -588,7 +588,7 @@ func e54() -> void: # le Mammouth Endormi
 			if h != j.heros or not is_instance_valid(h): break
 		verif("coup %d : un glacon le fait tomber (vie %d puis %d)" % [c + 1, blesse, Etat.vie], ok); if not ok: return
 		await aller(b.global_position.x, b.global_position.z, 2.6, 7.0); await tourner(b.global_position.x, b.global_position.z); await coup("agir", 30); verif("main posee", b.coups == c + 1)
-	await tic(520); await lire(); await tic(200); h = j.heros; verif("retour dehors, au nord", j.monde.nom == "toundra" and Etat.fait("mammouth")); verif("objectif de fin", "vrai lit" in j.objectif())
+	await tic(520); await lire(); await tic(200); h = j.heros; verif("retour dehors, au nord", j.monde.nom == "toundra" and Etat.fait("mammouth")); verif("objectif de fin : la porte suivante", "sud-est" in j.objectif())
 func e55() -> void: # ce que permettent les empreintes de la toundra, et leurs limites
 	await partie("toundra", Vector3(-42, 0, 14), ["bloc", "glacon", "feu", "traineau", "chouette", "tambour"], ["vu_givre"]); await pousser(1, 0); var g: ObjetToundra = h.copies[0]; await attendre(func() -> bool: return g.vit == 0.0, 6.0); verif("sorti du lac, il s'arrete bientot (%.1f m)" % (g.global_position.x + 23), g.global_position.x > -24.5 and g.global_position.x < -19.0)
 	h.tout_effacer(); await stop(); choisir("glacon"); await tourner(-42, 20); await coup("peindre", 25); g = h.copies[0]; var f: Node3D = j.monde.creer_copie("feu", g.global_position + Vector3(1.2, 0, 0), 0.0); h.copies.append(f); verif("pres d'un feu, le glacon fond", await attendre(func() -> bool: return not is_instance_valid(g) or g.mort, 6.0)); h.tout_effacer()
@@ -1020,3 +1020,7 @@ func e86() -> void: # l'est et le sud ne se contournent pas : massifs, vapeur, f
 	await partie("volcan", Vector3(58, 0, 0), ["bloc"], ["bouchon_2"]); var c := meca("couvercle_e"); await attendre(func() -> bool: return c.leve > 1.9, 12.0); h.global_position = Vector3(59, 0.1, 5.9); h.velocity = Vector3.ZERO; var bas := 0.0
 	for i in 700: await tic(1); bas = minf(bas, h.global_position.y)
 	verif("sous le couvercle : il attend au-dessus de la tete (%.2f, vie %d, %.1f)" % [bas, Etat.vie, c.leve], bas > -0.6 and Etat.vie == Etat.vie_max); await aller(55, 3.6, 0.4, 4.0); await tic(120); verif("puis il se repose", c.leve < 3.0)
+func e87() -> void: # viser sa carapace au casque y pose le feu, et les textes disent le bon geste
+	await partie("volcan", Vector3(0, 0, -54), ["bloc", "tortue", "feu", "piment"], ["vu_bassine"]); await aller(0, -52.6, 0.15, 3.0); await tourner(0, -40); choisir("tortue"); await tic(3); await coup("peindre", 20); var t: Node3D = h.copies[-1]; await bondir(t.global_position.x, t.global_position.z); await tic(10)
+	for q in [Vector2(0.5, 0.0), Vector2(0.0, 0.6)]: var f := await peint("feu", h.global_position.x + q.x, h.global_position.z + q.y, 20); verif("feu vise au casque a %s : sur la carapace" % q, f != null and is_instance_valid(f) and Vector2(f.global_position.x - t.global_position.x, f.global_position.z - t.global_position.z).length() < 1.3 and f.global_position.y > -0.3)
+	await partie("toundra", Vector3(1.5, 0, 25), [], ["cristal_v", "cristal_r", "cristal_b", "mammouth"]); verif("la toundra annonce le volcan (%s)" % j.objectif(), "sud-est" in j.objectif())

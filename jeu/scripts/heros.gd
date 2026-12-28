@@ -165,7 +165,7 @@ func _viser() -> void:
 		var sm := ShaderMaterial.new(); sm.shader = preload("res://shaders/pose.gdshader")
 		for q in Modele.maillages(fantome): q.material_override = sm; q.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	var i: Dictionary = Empreintes.TOUT[id]; pose_ok = false; poils = false; var dos := id == "piment" and tortue != null
-	var but := devant() * float(i.d); if id == "feu" and tortue != null and (canne or (not e.vise is Vector3 and m.brulant(global_position + but))): dos = true   # une lanterne sur la carapace
+	var but := devant() * float(i.d); if id == "feu" and tortue != null and (canne or (not e.vise is Vector3 and m.brulant(global_position + but)) or (e.vise is Vector3 and Vector2(e.vise.x - tortue.global_position.x, e.vise.z - tortue.global_position.z).length() < 1.3)): dos = true   # une lanterne sur la carapace
 	if e.vise is Vector3: but = e.vise - global_position; but.y = 0; but = but.limit_length(4.2); if but.length() < i.d: but = but.normalized() * float(i.d)
 	if dos: var bord: Vector3 = (global_position + (but.normalized() * (0.75 if id == "piment" else 0.95)) - tortue.global_position) * Vector3(1, 0, 1); but = (tortue.global_position + bord.limit_length(0.8) - global_position) * Vector3(1, 0, 1)   # sur la carapace, pas dans la lave
 	if i.get("radeau", false) and not e.vise is Vector3: # debout sur un radeau : le suivant se pose juste apres

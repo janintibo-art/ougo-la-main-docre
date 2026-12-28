@@ -80,7 +80,7 @@ static func donnees() -> Dictionary:
 
 static func cristaux() -> int: return int(Etat.fait("cristal_v")) + int(Etat.fait("cristal_r")) + int(Etat.fait("cristal_b"))
 static func objectif(m: Monde) -> String:
-	if Etat.fait("mammouth"): return "Le Mammouth dort dans un vrai lit de neige. Il reste des trésors à trouver !"
+	if Etat.fait("mammouth"): return "Le Mammouth dort dans un vrai lit de neige. Il reste des trésors à trouver !" if Etat.fait("ronron") else ("Le Mammouth dort enfin ! Le volcan t'attend, au sud-est de la Vallée" if Etat.fait("vu_volcan") else "Le Mammouth dort enfin ! Une porte s'est ouverte au sud-est de la Vallée")
 	if m.heros.global_position.z > 46 and not Etat.fait("vu_givre"): return "Touche le glaçon, puis passe la rivière" if not Etat.connus.has("glacon") else "Passe la rivière sur des glaçons"
 	if not Etat.fait("vu_givre") and cristaux() < 3: return "Parle à Mama Givre, à Moufleville"
 	return "Réveille les trois Cristaux d'aurore (%d sur 3)" % cristaux() if cristaux() < 3 else "Entre dans le glacier, tout au nord"

@@ -20,9 +20,10 @@ func construire(n: String) -> void:
 			"boulet": 
 				if Etat.fait(o.id): p += Vector3(5.5, 0, 3.0); p.y = cuit.hauteur(p.x, p.z)
 				var b := Objet.new(); b.m = self; b.id = "boulet"; b.copie = false; b.position = p + Vector3.UP * 1.15; add_child(b); continue
-			"boss": boss = Salamandre.new() if o.id == "salamandre" else Boss.new(); boss.m = self; boss.d = o; boss.position = p; add_child(boss); continue
+			"pont": var po := Pont.new(); po.m = self; po.copie = false; po.a = o.de; po.b = o.vers; add_child(po); continue
+			"boss": boss = {"salamandre": Salamandre, "cerf": Cerf}.get(o.id, Boss).new(); boss.m = self; boss.d = o; boss.position = p; add_child(boss); continue
 		if o.g == "ambre": o.id = "ambre_%s_%d" % [n, i]; i += 1
-		var x := Mecanisme.new(); x.m = self; x.d = o; x.position = p; add_child(x)
+		var x: Mecanisme = MecaForet.new() if o.g in MecaForet.GENRES else Mecanisme.new(); x.m = self; x.d = o; x.position = p; add_child(x)
 	blanc_r = []
 	for k in 3:
 		var b: Array = d.get("blancs", []); var z := Vector4.ZERO
@@ -42,13 +43,12 @@ func _ciel() -> void:
 
 func _sol() -> void:
 	var mt := ShaderMaterial.new(); mt.shader = preload("res://shaders/terrain.gdshader"); mt.set_shader_parameter("traits", preload("res://images/traits.png"))
-	if d.get("sombre", false):
-		for k in {"pre_a": "#8a6fd8", "pre_b": "#6a58c0", "pre_c": "#3fa3a8", "terre": "#c79ae0", "sable": "#d8b4ee", "roche_a": "#5a3f8c", "roche_b": "#7b58b0", "roche_c": "#35215e"}: mt.set_shader_parameter(k, Color({"pre_a": "#8a6fd8", "pre_b": "#6a58c0", "pre_c": "#3fa3a8", "terre": "#c79ae0", "sable": "#d8b4ee", "roche_a": "#5a3f8c", "roche_b": "#7b58b0", "roche_c": "#35215e"}[k]))
+	Palettes.regler(mt, pal.sol)
 	var corps := StaticBody3D.new(); corps.collision_layer = 1; corps.collision_mask = 0; add_child(corps)
 	for a in cuit.morceaux:
 		var mi := MeshInstance3D.new(); mi.mesh = a; mi.material_override = mt; add_child(mi); var c := CollisionShape3D.new(); c.shape = a.create_trimesh_shape(); corps.add_child(c)
 	if d.get("sombre", false): # le plafond des grottes, pour Ougo seulement
-		var pl := StaticBody3D.new(); pl.collision_layer = 16; pl.collision_mask = 0; add_child(pl); var cp := CollisionShape3D.new(); var sp := BoxShape3D.new(); sp.size = Vector3(cuit.taille, 4, cuit.taille); cp.shape = sp; cp.position.y = 7.7; pl.add_child(cp)
+		var pl := StaticBody3D.new(); pl.collision_layer = 16; pl.collision_mask = 0; add_child(pl); var cp := CollisionShape3D.new(); var sp := BoxShape3D.new(); sp.size = Vector3(cuit.taille, 4, cuit.taille); cp.shape = sp; cp.position.y = float(d.get("plafond", 5.7)) + 2.0; pl.add_child(cp)
 	var b: float = minf(d.bord + 1.5, cuit.taille / 2 - 1.0) # murs invisibles au bord du monde
 	for v in [Vector3(b, 0, 0), Vector3(-b, 0, 0), Vector3(0, 0, b), Vector3(0, 0, -b)]:
 		var c := CollisionShape3D.new(); var s := BoxShape3D.new(); s.size = Vector3(1 if v.x != 0 else 2 * b, 60, 1 if v.z != 0 else 2 * b); c.shape = s; c.position = v; corps.add_child(c)
@@ -60,12 +60,15 @@ func _sol() -> void:
 
 func _libre(p: Vector2, r: float) -> bool:
 	for l in d.libre: if p.distance_to(l[0]) < l[1] + r: return false
+	for g in geants: if p.distance_to(g) < 4.4 + r: return false
 	return true
+var geants: Array[Vector2] = []
 func _decor() -> void:
+	for o in d.objets: if o.g == "geant": geants.append(o.p)
 	var r := RandomNumberGenerator.new(); r.seed = 7; var T: float = cuit.taille; var lim: float = minf(d.bord + 4.0, T / 2 - 1)
 	var solides := StaticBody3D.new(); solides.collision_layer = 1; solides.collision_mask = 0; add_child(solides); var occ: Array[Vector3] = []
 	for n in d.decor:
-		var grand: bool = n in ["arbre_boule", "arbre_dragon", "saule", "menhir", "rocher", "stalagmite", "souche", "paletuvier"]; var rayon: float = {"arbre_boule": 1.5, "arbre_dragon": 1.5, "saule": 1.6, "paletuvier": 2.6, "menhir": 0.9, "rocher": 1.1, "stalagmite": 0.6, "souche": 1.3}.get(n, 0.2); var nage: bool = n in ["nenuphar", "lotus"]; var pieds: bool = n in ["roseau", "paletuvier"]
+		var grand: bool = n in ["arbre_boule", "arbre_dragon", "saule", "menhir", "rocher", "stalagmite", "souche", "paletuvier", "arbre_fougere"]; var rayon: float = {"arbre_boule": 1.5, "arbre_dragon": 1.5, "saule": 1.6, "paletuvier": 2.6, "menhir": 0.9, "rocher": 1.1, "stalagmite": 0.6, "souche": 1.3, "arbre_fougere": 1.4, "crosse": 0.5}.get(n, 0.2); var nage: bool = n in ["nenuphar", "lotus"]; var pieds: bool = n in ["roseau", "paletuvier"]
 		var lots := {}; var pose := 0; var essai := 0
 		while pose < d.decor[n] and essai < d.decor[n] * 12:
 			essai += 1; var p := Vector2(r.randf_range(-lim, lim), r.randf_range(-lim, lim)); var h := cuit.hauteur(p.x, p.y)
@@ -104,24 +107,28 @@ func _decor() -> void:
 				if n == "rocher": var f := SphereShape3D.new(); f.radius = 1.0 * s; c.shape = f; c.position = tr.origin + Vector3.UP * 0.2
 				else: c.shape = Mecanisme.cylindre({"menhir": 0.55, "stalagmite": 0.4, "souche": 0.95, "paletuvier": 0.5}.get(n, 0.35) * s, 3.0 if n != "souche" else 2.0); c.position = tr.origin + Vector3.UP * (1.5 if n != "souche" else -0.15)
 				solides.add_child(c)
-		var ma: Mesh = Modele.maillage(n); var vent: float = {"herbe": 0.05, "fougere": 0.025, "fleur": 0.05, "arbre_boule": 0.012, "arbre_dragon": 0.008, "saule": 0.012, "roseau": 0.03, "paletuvier": 0.008}.get(n, 0.0); var petit: bool = n in ["herbe", "fleur", "nenuphar", "lueurs"]; var brille: float = 0.75 if n == "lueurs" else 0.0
+		var ma: Mesh = Modele.maillage(n); var vent: float = {"herbe": 0.05, "fougere": 0.025, "fleur": 0.05, "arbre_boule": 0.012, "arbre_dragon": 0.008, "saule": 0.012, "arbre_fougere": 0.014, "crosse": 0.02, "clochette": 0.035, "roseau": 0.03, "paletuvier": 0.008}.get(n, 0.0); var petit: bool = n in ["herbe", "fleur", "nenuphar", "lueurs"]; var brille: float = 0.75 if n == "lueurs" else 0.0
 		for cle in lots:
 			var mm := MultiMesh.new(); mm.transform_format = MultiMesh.TRANSFORM_3D; mm.mesh = ma; mm.instance_count = lots[cle].size()
 			for i in lots[cle].size(): mm.set_instance_transform(i, lots[cle][i])
-			var mi := MultiMeshInstance3D.new(); mi.multimesh = mm; mi.material_override = Modele.mat(vent, brille, 0.0 if petit else 0.022, 0.0, n in ["arbre_boule", "arbre_dragon", "saule", "paletuvier"]); (flottants if nage else self).add_child(mi)
+			var mi := MultiMeshInstance3D.new(); mi.multimesh = mm; mi.material_override = Modele.mat(vent, brille, 0.0 if petit else 0.022, 0.0, n in ["arbre_boule", "arbre_dragon", "saule", "paletuvier", "arbre_fougere"]); (flottants if nage else self).add_child(mi)
 			if petit: mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; mi.visibility_range_end = 62.0; mi.visibility_range_end_margin = 6.0
 
 func _camp(o: Dictionary, p: Vector3) -> void:
 	if Etat.fait(o.id): return
 	camps[o.id] = o.n
 	for i in o.n:
-		var b := Bete.new(); b.m = self; b.id = o.get("m", "griffouille"); b.ami = false; b.copie = false; b.camp = o.id; b.garde = o.get("r", 12.0); var a: float = i * TAU / float(o.n) + 0.5; b.position = p + Vector3(cos(a), 0, sin(a)) * ((2.6 if not o.has("r") else 1.0) if o.n > 1 else 0.0); b.position.y = maxf(cuit.hauteur(b.position.x, b.position.z), eau) + (0.2 if b.id == "griffouille" else 1.4); add_child(b)
+		var b := Bete.new(); b.m = self; b.id = o.get("m", "griffouille"); b.ami = false; b.copie = false; b.camp = o.id; b.garde = o.get("r", 12.0); var a: float = i * TAU / float(o.n) + 0.5; b.position = p + Vector3(cos(a), 0, sin(a)) * ((2.6 if not o.has("r") else 1.0) if o.n > 1 else 0.0); b.position.y = maxf(cuit.hauteur(b.position.x, b.position.z), eau) + (1.4 if b.id == "grimouche" else 0.2); add_child(b)
 func vaincue(b: Bete) -> void:
+	if not camps.has(b.camp): return   # les Grignotes du Cerf ne gardent rien
 	camps[b.camp] -= 1
 	if camps[b.camp] <= 0: Etat.faire(b.camp); Sons.jouer("resolu", b.global_position)
 	if randf() < 0.5 and Etat.vie < Etat.vie_max: Etat.vie += 1; Etat.change.emit()
 func est_actif(i: String) -> bool: return etats.get(i, false) or Etat.fait(i)
 func hauteur(x: float, z: float) -> float: return cuit.hauteur(x, z)
+func sommet(p: Vector3, y0: float, y1: float) -> float: # dessus du premier sol entre y0 (haut) et y1 (bas), ou -99
+	var r := get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(Vector3(p.x, y0, p.z), Vector3(p.x, y1, p.z), 1 | 4)); return r.position.y if r and r.normal.y > 0.35 else -99.0
+func creer_pont(a: Vector3, b: Vector3) -> Pont: var o := Pont.new(); o.m = self; o.a = a; o.b = b; add_child(o); return o
 func secousse(f: float) -> void: jeu.secousse = maxf(jeu.secousse, f)
 func creer_copie(id: String, p: Vector3, a: float) -> Node3D:
 	var o: Node3D

@@ -66,6 +66,11 @@ static func _ligne(r: Dictionary, j: int, n: int, pas: float, T: float, lh: Arra
 					for k in f[1].size() - 1: d = minf(d, _seg(p, f[1][k], f[1][k + 1]).x)
 					d += -f[2] + o * 0.6
 					if d < 4.0: h = lerpf(h, f[3], 1.0 - smoothstep(-1.5, 0.7, d)); sable = maxf(sable, 1.0 - smoothstep(0.6, 3.0, d))
+				"ravin":   # points, demi-largeur, fond : comme une riviere, mais aux bords abrupts et sans sable
+					var d: float = 1e9
+					for k in f[1].size() - 1: d = minf(d, _seg(p, f[1][k], f[1][k + 1]).x)
+					d += -f[2] + o * 0.3
+					if d < 2.0: h = lerpf(h, f[3], _dans(d, 0.5))
 				"lac":
 					var d: float = p.distance_to(f[1]) - f[2] + o
 					if d < 4.0: h = lerpf(h, f[3], 1.0 - smoothstep(-1.8, 0.7, d)); sable = maxf(sable, 1.0 - smoothstep(0.6, 3.0, d))

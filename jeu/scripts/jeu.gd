@@ -4,7 +4,7 @@ var monde: Monde; var heros: Heros; var hud: Hud; var vr: Vr = null; var couche:
 var joue := false; var secousse := 0.0; var occupe := false; var manette := false; var auto := false
 var premiere_personne := false:
 	set(v): premiere_personne = v; RenderingServer.global_shader_parameter_set("arbres_pres", 0.0 if v else 4.5)   # dans la peau d'Ougo, les feuillages restent pleins
-var lacet := 0.0; var tangage := -0.62; var recul := 9.0; var pivot := Vector3.ZERO; var recul_vu := 9.0; var t := 0.0; var stick_nav := 0.0
+var lacet := 0.0; var tangage := -0.62; var recul := 9.0; var pivot := Vector3.ZERO; var recul_vu := 9.0; var hausse := 0.0; var t := 0.0; var stick_nav := 0.0
 
 func _ready() -> void:
 	process_mode = PROCESS_MODE_ALWAYS; auto = OS.get_cmdline_user_args().size() > 0 or get_parent() != get_tree().root
@@ -23,10 +23,10 @@ func _controle() -> void: # verifie un .exe tout juste fabrique : -- controle do
 	await im.call(60); await _photo(ou + "/exe_titre.jpg")
 	nouvelle(); var texte := not hud.lignes.is_empty(); hud.lignes = []; heros.bloque = false; for id in Empreintes.TOUT: Etat.apprendre(id)
 	Etat.choisi = 0; await im.call(30); heros.e.coup("peindre"); await im.call(60); var bon := heros.copies.size() == 1; var pose: bool = heros.au_sol
-	charger("grotte"); await im.call(60); var grotte: bool = monde.cuit != null and monde.boss != null; charger("ventre"); await im.call(30); grotte = grotte and monde.cuit != null and monde.boss != null; charger("marais", Vector3(22, 0, 12.5)); await im.call(60); var marais: bool = monde.cuit != null and heros.au_sol and Sons.flux("m_marais") != null; lacet = 0.35; tangage = -0.35; await im.call(60); await _photo(ou + "/exe_marais.jpg"); charger("vallee", Vector3(1.5, 0, 21)); heros.bloque = false; lacet = 0.3; tangage = -0.45; await im.call(90); await _photo(ou + "/exe_village.jpg")
+	charger("grotte"); await im.call(60); var grotte: bool = monde.cuit != null and monde.boss != null; charger("ventre"); await im.call(30); grotte = grotte and monde.cuit != null and monde.boss != null; charger("marais", Vector3(22, 0, 12.5)); await im.call(60); var marais: bool = monde.cuit != null and heros.au_sol and Sons.flux("m_marais") != null; lacet = 0.35; tangage = -0.35; await im.call(60); await _photo(ou + "/exe_marais.jpg"); charger("arbre"); await im.call(30); var foret: bool = monde.cuit != null and monde.boss != null; charger("foret", Vector3(-13, 0, 14.5)); await im.call(60); foret = foret and monde.cuit != null and heros.au_sol and Sons.flux("m_foret") != null; lacet = 0.5; tangage = -0.25; await im.call(60); await _photo(ou + "/exe_foret.jpg"); charger("vallee", Vector3(1.5, 0, 21)); heros.bloque = false; lacet = 0.3; tangage = -0.45; await im.call(90); await _photo(ou + "/exe_village.jpg")
 	pose = pose and heros.au_sol and monde.cuit != null; var son := Sons.flux("m_vallee") != null
-	var vrai_vr := OS.has_feature("vr"); var openxr := bool(ProjectSettings.get_setting_with_override("xr/openxr/enabled")); var v := str(ProjectSettings.get_setting("application/config/version")); var tout := bon and pose and son and texte and grotte and marais and openxr == vrai_vr
-	print("CONTROLE %s version=%s vr=%s openxr=%s peindre=%s sol=%s son=%s texte=%s grotte=%s marais=%s images/s=%d vr_actif=%s" % ["TOUT BON" if tout else "ECHEC", v, vrai_vr, openxr, bon, pose, son, texte, grotte, marais, Engine.get_frames_per_second(), get_viewport().use_xr]); get_tree().quit(0 if tout else 1)
+	var vrai_vr := OS.has_feature("vr"); var openxr := bool(ProjectSettings.get_setting_with_override("xr/openxr/enabled")); var v := str(ProjectSettings.get_setting("application/config/version")); var tout := bon and pose and son and texte and grotte and marais and foret and openxr == vrai_vr
+	print("CONTROLE %s version=%s vr=%s openxr=%s peindre=%s sol=%s son=%s texte=%s grotte=%s marais=%s foret=%s images/s=%d vr_actif=%s" % ["TOUT BON" if tout else "ECHEC", v, vrai_vr, openxr, bon, pose, son, texte, grotte, marais, foret, Engine.get_frames_per_second(), get_viewport().use_xr]); get_tree().quit(0 if tout else 1)
 func _photo(f: String) -> void:
 	if DisplayServer.get_name() != "headless": await RenderingServer.frame_post_draw; get_viewport().get_texture().get_image().save_jpg(f, 0.9)
 func oreille() -> Vector3: return get_viewport().get_camera_3d().global_position if get_viewport().get_camera_3d() else Vector3.ZERO
@@ -34,9 +34,10 @@ func oreille() -> Vector3: return get_viewport().get_camera_3d().global_position
 # ------------------------------------------------------------ parties et regions
 func charger(n: String, ou: Variant = null) -> void:
 	if monde: remove_child(monde); monde.free()
-	monde = Monde.new(); monde.process_mode = PROCESS_MODE_PAUSABLE; monde.jeu = self; monde.hud = hud; add_child(monde)
+	hud.chrono = 0.0; hud.lignes = []; hud.apres = Callable(); monde = Monde.new(); monde.process_mode = PROCESS_MODE_PAUSABLE; monde.jeu = self; monde.hud = hud; add_child(monde)
 	heros = Heros.new(); heros.m = monde; monde.heros = heros; monde.construire(n)
 	var p: Vector3 = ou if ou != null else monde.d.depart
+	for o in monde.d.objets: if o.g == "passage" and not o.has("s") and Vector2(p.x, p.z).distance_to(o.p) < 3.0: p = Vector3(o.p.x + sin(o.get("a", 0.0)) * 3.0, p.y, o.p.y + cos(o.get("a", 0.0)) * 3.0)   # une vieille partie sauvee la ou se dresse maintenant une porte
 	if monde.d.has("eau_basse") and monde.hauteur(p.x, p.z) < monde.d.eau - 0.3 and p.y < monde.d.eau: monde.maree_vite(true)   # on arrive au fond : l'eau est basse
 	p.y = maxf(p.y, monde.hauteur(p.x, p.z) + 0.05); heros.position = p; heros.sur = p; heros.sur_haut = p if not monde.basse and monde.hauteur(p.x, p.z) > monde.eau else Vector3.ZERO; monde.add_child(heros); heros.corps.rotation.y = PI
 	pivot = p + Vector3.UP; lacet = 0.0; Etat.region = n; Sons.musique(monde.d.musique)
@@ -54,7 +55,7 @@ func _abri(d: Dictionary) -> void: # chez un gardien deja soigne, on reprendra d
 	var a: Array = d.get("abri", [])
 	if not a.is_empty() and Etat.fait(a[0]) and Vector2(Etat.pos.x, Etat.pos.z).distance_to(a[1]) < a[2]: Etat.region = a[3]; Etat.pos = a[4]
 func titre() -> void:
-	hud.lignes = []; hud.apres = Callable(); joue = false; get_tree().paused = false; charger("vallee", Vector3(-0.6, 0, 20.5)); heros.corps.rotation.y = 0.1; heros.bloque = true; heros.visible = true; var l := [["Nouvelle partie", nouvelle]]
+	hud.lignes = []; hud.apres = Callable(); hud.chrono = 0.0; joue = false; get_tree().paused = false; charger("vallee", Vector3(-0.6, 0, 20.5)); heros.corps.rotation.y = 0.1; heros.bloque = true; heros.visible = true; var l := [["Nouvelle partie", nouvelle]]
 	if Etat.existe(): l.push_front(["Continuer", continuer])
 	l.append(["Commandes", commandes]); if vr == null: l.append(["Plein écran", plein])
 	l.append(["Quitter", quitter]); hud.ouvrir_menu("", l, "titre"); Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
@@ -65,13 +66,14 @@ func continuer() -> void:
 	if Etat.charger(): _abri(Monde.donnees(Etat.region)); charger(Etat.region, Etat.pos); fermer(); joue = true
 	else: nouvelle()
 func fermer() -> void:
-	hud.ecran = ""; get_tree().paused = false; heros.bloque = false; heros.e.coups.clear(); if vr == null and not auto: Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+	hud.ecran = ""; get_tree().paused = false; heros.bloque = not hud.lignes.is_empty(); heros.e.coups.clear(); if vr == null and not auto: Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 func pause() -> void:
 	get_tree().paused = true; Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	var pc := func(n: String) -> Callable: return func() -> String: return {"son": "Bruitages", "musique": "Musique"}[n] + " : %d %%" % roundi(Etat.reglages[n] * 100)
 	var l := [["Reprendre", fermer], ["Carte", func() -> void: hud.ecran = "carte"], [pc.call("musique"), _regle.bind("musique")], [pc.call("son"), _regle.bind("son")]]
 	if vr: l.append([func() -> String: return "Vue : " + ("dans la peau d'Ougo" if premiere_personne else "maquette"), vr.changer_vue]); l.append([func() -> String: return "Caméra : " + ("douce" if Etat.reglages.vr_doux else "par sauts (confort)"), func() -> void: Etat.reglages.vr_doux = not Etat.reglages.vr_doux; Etat.garder_reglages()]); l.append(["Recentrer", vr.recentrer])
 	else: l.append(["Plein écran", plein])
+	if not pierres().is_empty() and not monde.d.get("sombre", false): l.insert(2, ["Voyager", voyager])
 	l.append(["Commandes", commandes]); l.append(["Sauver et revenir au titre", func() -> void: garder(); titre()]); hud.ouvrir_menu("Pause", l)
 func _regle(n: String) -> void: Etat.reglages[n] = fposmod(Etat.reglages[n] + 0.2, 1.2) if Etat.reglages[n] < 0.99 else 0.0; Etat.reglages[n] = snappedf(Etat.reglages[n], 0.2); Sons.regler(); Etat.garder_reglages()
 func plein() -> void: DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_WINDOWED if DisplayServer.window_get_mode() == DisplayServer.WINDOW_MODE_FULLSCREEN else DisplayServer.WINDOW_MODE_FULLSCREEN)
@@ -89,6 +91,15 @@ func commandes() -> void:
 func _retour() -> void:
 	if joue: pause()
 	else: titre()
+# ------------------------------------------------------------ pierres de voyage
+const PIERRES := {"vallee_village": ["Village de la Vallée", "vallee", Vector3(-8.2, 0, 18.6), 1.2], "vallee_nord": ["Grotte des Premières Mains", "vallee", Vector3(14.4, 0, -57.8), 0.0],
+	"marais_village": ["Roseaubourg", "marais", Vector3(20.0, 0, 14.6), 0.6], "marais_ouest": ["Bassins de l'ammonite", "marais", Vector3(-33.2, 0, 6.2), 0.0],
+	"foret_village": ["Perchebourg", "foret", Vector3(-7.4, 0, 17.4), 0.4], "foret_mere": ["L'Arbre-Mère", "foret", Vector3(27.2, 0, -32.0), 0.6]}
+func pierres() -> Array: return PIERRES.keys().filter(func(k: String) -> bool: return Etat.fait("voyage_" + k))
+func voyager() -> void:
+	get_tree().paused = true; Input.mouse_mode = Input.MOUSE_MODE_VISIBLE; var l: Array = []
+	for k in pierres(): l.append([PIERRES[k][0], func() -> void: fermer(); aller(PIERRES[k][1], PIERRES[k][2], PIERRES[k][3])])
+	l.append(["Rester ici", fermer]); hud.ouvrir_menu("Où veux-tu aller ?", l)
 func evanoui() -> void:
 	if occupe: return
 	occupe = true; heros.bloque = true; var w := create_tween(); w.tween_property(hud, "voile", 1.0, 0.8); await w.finished
@@ -148,6 +159,7 @@ func commun(suiv: bool, prec: bool, roue: bool, carte: bool, pau: bool) -> void:
 func _process(dt: float) -> void:
 	t += dt; secousse = maxf(0.0, secousse - dt)
 	if joue and not get_tree().paused: Etat.joue += dt
+	if heros: var o := heros.global_position; RenderingServer.global_shader_parameter_set("ougo", Vector4(o.x, o.y + 0.9, o.z, 1.5 if joue and not premiere_personne else 0.0))   # un trou s'ouvre dans l'arbre qui cache Ougo
 	if vr == null: _camera(dt)
 	if vr or auto or not joue: return
 	var d := Input.get_vector("gauche", "droite", "haut", "bas"); d = d.rotated(-lacet); heros.e.dir = d; heros.e.tenir_saut = Input.is_action_pressed("saut")
@@ -158,12 +170,13 @@ func _camera(dt: float) -> void:
 	var titre_ := hud.ecran == "titre" or (not joue and not auto)
 	if titre_: lacet = 0.14 + sin(t * 0.25) * 0.07; tangage = -0.16; recul = 6.4
 	elif not auto: recul = 9.0
+	hausse = move_toward(hausse, 1.0 if monde.boss is Cerf and monde.boss.etat == "perche" else 0.0, dt * 1.6)   # le Cerf perche doit rester dans la vue
 	var but := heros.global_position + Vector3.UP * 1.1; pivot = Vector3(lerpf(pivot.x, but.x, 1 - exp(-14 * dt)), lerpf(pivot.y, but.y, 1 - exp(-6 * dt)), lerpf(pivot.z, but.z, 1 - exp(-14 * dt)))
-	var dir := Vector3(sin(lacet) * cos(tangage), -sin(tangage), cos(lacet) * cos(tangage)); var l := recul
+	var dir := Vector3(sin(lacet) * cos(tangage), -sin(tangage), cos(lacet) * cos(tangage)); var loin := recul + 4.0 * hausse; var l := loin
 	# ni dans la falaise, ni derriere elle : on se rapproche
 	for i in range(3, 19):
-		var q := pivot + dir * (recul * i / 18.0)
-		if monde.hauteur(q.x, q.z) > q.y - 0.35: l = maxf(recul * (i - 1) / 18.0, 1.6); break
+		var q := pivot + dir * (loin * i / 18.0)
+		if monde.hauteur(q.x, q.z) > q.y - 0.35: l = maxf(loin * (i - 1) / 18.0, 1.6); break
 	recul_vu = lerpf(recul_vu, l, 1 - exp(-(18.0 if l < recul_vu else 3.0) * dt)); cam.global_position = pivot + dir * recul_vu + Vector3(sin(t * 61), cos(t * 53), 0) * secousse * 0.25
-	cam.look_at(pivot + Vector3.UP * 0.3)
+	cam.look_at(pivot + Vector3.UP * (0.3 + 1.8 * hausse))
 	cam.h_offset = lerpf(cam.h_offset, -2.1 if titre_ else 0.0, 1.0 if titre_ else dt * 4.0)

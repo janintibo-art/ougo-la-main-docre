@@ -6,7 +6,7 @@ var dirc := Vector3.FORWARD; var attaque := 0.0; var eveil := 0.0
 func _ready() -> void:
 	collision_layer = 8; collision_mask = 1 | 4; floor_max_angle = deg_to_rad(52); floor_snap_length = 0.4; t = randf() * 5.0; maison = global_position; but = maison
 	var c := CollisionShape3D.new(); var s := CapsuleShape3D.new(); s.radius = 0.55 if id == "mammouton" else 0.32; s.height = 1.4 if id == "mammouton" else 1.0; c.shape = s; c.position.y = s.height / 2; add_child(c)
-	corps = Modele.creer(id); add_child(corps); pv = {"griffouille": 2, "grimouche": 1}.get(id, 4)
+	corps = Modele.creer(id); add_child(corps); pv = {"griffouille": 2, "grimouche": 1, "grignote": 2}.get(id, 4)
 	for n in corps.get_children(): n.set_meta("p", n.position)
 	if ami: add_to_group("amis"); add_to_group("liable")
 	else: add_to_group("ennemis")
@@ -28,6 +28,7 @@ func _physics_process(dt: float) -> void:
 	for n in corps.get_children():
 		if n.name.begins_with("jambe"): n.rotation.x = sin(pas + (0.0 if n.name in ["jambeG", "jambeAG", "jambeRD"] else PI)) * 0.8 * k
 		else: n.position = n.get_meta("p") + Vector3(0, absf(sin(pas)) * 0.08 * k + sin(t * 3) * 0.015, 0)
+	if id == "grignote": for i in 4: var n: Node3D = corps.get_node("seg%d" % i); n.position = n.get_meta("p") + Vector3(sin(pas * 0.8 - i * 0.9) * 0.10 * k, absf(sin(pas * 0.8 - i * 0.9)) * 0.10 * k + sin(t * 3.0 - i) * 0.02, 0); n.rotation.x = -0.35 * sin(attaque * 9.0) if i == 0 and attaque > 0.0 else 0.0
 	if id == "griffouille": corps.get_node("corps").rotation.z = sin(t * 7) * 0.08
 	if global_position.y < m.eau - 1.0 and m.hauteur(global_position.x, global_position.z) < m.eau - 0.5:
 		m.eclaboussure(global_position, Color("#9df5ee")); if ami: effacer() 
@@ -73,7 +74,21 @@ func _amie(dt: float) -> Vector3:
 		return _vers(cible.global_position, 5.2 if attaque <= 0.35 else 1.0)
 	return _suivre(h, 2.6, 4.8)
 func _suivre(h: Heros, r: float, v: float) -> Vector3: return _vers(h.global_position, v) if global_position.distance_to(h.global_position) > r else Vector3.ZERO
+var mord := 0.0
+func _gourmande(dt: float) -> Variant: # la Grignote va d'abord manger la peinture la plus proche
+	var c: Node3D = null; var ou := Vector3.ZERO; var r := 9.0
+	for o in m.heros.copies:
+		if not is_instance_valid(o) or o.mort or (o is Objet and o.id in ["luciole", "ptero"]) or o is Bete: continue
+		var p: Vector3 = o.plus_pres(global_position) if o is Pont else o.global_position; var d := global_position.distance_to(p); if d < r and absf(p.y - global_position.y) < 2.2: r = d; c = o; ou = p
+	if c == null: mord = 0.0; return null
+	if eveil <= 0.0: eveil = 1.0; Sons.jouer("griffouille", global_position, 0.8, 0.7)
+	var e := ou - global_position; e.y = 0
+	if e.length() > 1.15: mord = 0.0; return _vers(ou, 2.9)
+	mord += dt; attaque = 0.3; if fmod(mord, 0.3) < dt: Sons.jouer("croc", global_position, 0.8, 0.8); m.eclaboussure(ou + Vector3.UP * 0.4, Color("#ff7a30"), 4)
+	if mord > 0.9: mord = 0.0; m.heros.copies.erase(c); c.effacer(); m.hud.toast("Une Grignote a mangé ta peinture !")
+	return Vector3.ZERO
 func _ennemie(_dt: float) -> Vector3:
+	if id == "grignote": var g: Variant = _gourmande(_dt); if g != null: return g
 	var h: Heros = m.heros; var d := global_position.distance_to(h.global_position); var a := _plus_pres("amis", 4.0)
 	if a and attaque <= 0.0 and global_position.distance_to(a.global_position) < 1.1: attaque = 1.4; a.toucher(1, global_position)
 	for f in get_tree().get_nodes_in_group("chaud"): if f.global_position.distance_to(global_position) < 1.2: toucher(1, f.global_position)

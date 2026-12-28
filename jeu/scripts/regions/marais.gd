@@ -73,6 +73,7 @@ static func donnees() -> Dictionary:
 		{"g": "camp", "id": "camp_m", "p": V.call(57, 51), "n": 4, "r": 11.0}, {"g": "oeuf", "id": "oeuf_camp", "don": "ambres", "p": V.call(57, 51), "cond": ["camp_m"]}, {"g": "rainette", "id": "rainette_5", "p": V.call(63.5, 56)}, {"g": "decor", "m": "cotes", "p": V.call(60, 44), "a": 0.7, "r": 0.0},
 		{"g": "oeil", "id": "oy1", "fait": "yeux_m", "p": V.call(15.5, 49), "a": 0.8}, {"g": "oeil", "id": "oy2", "fait": "yeux_m", "p": V.call(28.5, 49), "a": -0.8}, {"g": "oeil", "id": "oy3", "fait": "yeux_m", "p": V.call(22, 59), "a": PI},
 		{"g": "oeuf", "id": "oeuf_yeux", "don": "ocre", "p": V.call(22, 52), "cond": ["oy1", "oy2", "oy3"]}, {"g": "panneau", "p": V.call(24.5, 45.6), "a": 0.1, "txt": ["Trois yeux dorment. Il faut les éclairer tous les trois en même temps.", "Champilampe, feu, luciole : toute lumière est bonne."]},
+		{"g": "voyage", "id": "marais_village", "p": V.call(18.6, 15.8), "a": 0.7}, {"g": "voyage", "id": "marais_ouest", "p": V.call(-33.4, 8.8), "a": 3.1},
 		{"g": "ambre", "p": V.call(-14, 13)}, {"g": "ambre", "p": V.call(8, 27)}, {"g": "ambre", "p": V.call(41, 44)}, {"g": "ambre", "p": V.call(62, -34)}, {"g": "ambre", "p": V.call(-24, 12)},
 		# la gueule de pierre
 		{"g": "decor", "m": "gueule", "p": V.call(-8, -1.6), "a": 0.0, "h": -1.25, "r": 0.0}, {"g": "passage", "id": "gueule", "p": V.call(-8, -0.6), "a": 0.0, "s": 1.0, "vers": "ventre", "mains": 0, "cond": ["lampe_n", "lampe_s", "lampe_o"], "entrer": "Entrer dans le Ventre du Marais", "noye": ["Le bas de la porte est sous l'eau.", "Il faut faire descendre le marais. L'ammonite de Roseaubourg est réveillée !"], "sans": ["La grande gueule reste fermée. Elle attend que le marais se rallume.", "Il faut réveiller les trois Grands Champilampes : au nord, au sud et à l'ouest."]},
@@ -83,7 +84,7 @@ static func donnees() -> Dictionary:
 
 static func lampes() -> int: return int(Etat.fait("lampe_n")) + int(Etat.fait("lampe_s")) + int(Etat.fait("lampe_o"))
 static func objectif(m: Monde) -> String:
-	if Etat.fait("salamandre"): return "Le marais brille de nouveau. Il reste des trésors à trouver !"
+	if Etat.fait("salamandre"): return "Le marais brille de nouveau. Il reste des trésors à trouver !" if Etat.fait("vu_foret") else "Le marais brille ! Une porte s'est ouverte à l'est de la Vallée"
 	if not Etat.connus.has("filant") and m.heros.global_position.x > 44: return "Touche le grand nénuphar, au bord de l'eau"
 	if not Etat.fait("vu_goutte"): return "Va parler à Tata Goutte, à Roseaubourg"
 	if lampes() < 3: return "Réveille les trois Grands Champilampes (%d sur 3)" % lampes()

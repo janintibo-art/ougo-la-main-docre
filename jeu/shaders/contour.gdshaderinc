@@ -22,6 +22,6 @@ void vertex() {
 }
 void fragment() {
 #ifdef ARBRE
-	if (trop_pres(pc, FRAGCOORD.xy, CAMERA_POSITION_WORLD)) discard;
+	if (!IN_SHADOW_PASS && trop_pres(pc, FRAGCOORD.xy, CAMERA_POSITION_WORLD)) discard;
 #endif
 	ALBEDO = mix(vec3(0.075, 0.022, 0.06), vec3(1.0, 0.24, 0.03), empreinte); }

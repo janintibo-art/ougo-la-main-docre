@@ -10,6 +10,8 @@ Jeu d'aventure et d'énigmes pour PC Windows et PC VR. Ougo est un petit homme p
 | ![Les Griffouilles](captures/camp.jpg) | ![La grotte](captures/g_entree.jpg) |
 | ![Roseaubourg, le village du marais](captures/m_village.jpg) | ![Un Grand Champilampe](captures/m_lampe.jpg) |
 | ![La gueule de pierre, à marée basse](captures/m_gueule.jpg) | ![La salle noire](captures/v_noir.jpg) |
+| ![L'Arbre-Mère endormie](captures/f_mere.jpg) | ![Perchebourg, le village dans les arbres](captures/f_village.jpg) |
+| ![Le scarabée grimpe à l'écorce](captures/f_grimpe.jpg) | ![Le Cerf aux Mille Bois](captures/a_perche.jpg) |
 
 ## Télécharger
 
@@ -24,7 +26,10 @@ Chaque fichier pèse 116 Mo et se lance sans installation. Le jeu n'a pas de sig
 - La Grotte des Premières Mains, avec son gardien, l'Auroch Blanc.
 - Le Marais aux Champilampes : une marée que l'on commande, trois Grands Champilampes à réveiller, un village sur pilotis et des trésors cachés sous l'eau.
 - Le Ventre du Marais, avec sa gardienne, la Grande Salamandre.
-- Onze empreintes : bloc, rondin, tambour bondissant, feu de camp, champilampe, Raptounet, Mammouton, Ptéroplume, nénuphar filant, grenouille ressort, luciole.
+- La Forêt des Arbres-Dragons : trois Grandes Fleurs à réveiller, un village dans les arbres, des ravins, une course et des secrets.
+- Le Cœur de l'Arbre-Mère, avec son gardien, le Cerf aux Mille Bois.
+- Quatorze empreintes : bloc, rondin, tambour bondissant, feu de camp, champilampe, Raptounet, Mammouton, Ptéroplume, nénuphar filant, grenouille ressort, luciole, liane-pont, graine géante, scarabée porteur.
+- Des pierres de voyage pour passer d'une terre à l'autre.
 - Une liane pour tirer les choses, ou pour se laisser emmener.
 - Deux vues en VR : le monde comme une maquette, ou dans la peau d'Ougo.
 

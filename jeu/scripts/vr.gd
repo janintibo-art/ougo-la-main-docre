@@ -3,7 +3,7 @@ class_name Vr extends XROrigin3D
 const MAQUETTE := 5.0
 var jeu; var hud: Hud; var reel := false; var cam: XRCamera3D; var G: XRController3D; var D: XRController3D
 var vue: SubViewport; var ecran: MeshInstance3D; var rayon: MeshInstance3D; var cible: MeshInstance3D; var outils: Array[Node3D] = []
-var cap := 0.0; var ancre := Vector3.ZERO; var tete0 := Vector3(0, 1.6, 0); var cap0 := 0.0; var avant := {}; var cran := false; var cran_y := false; var nav := 0.0; var voile: MeshInstance3D; var noir := 0.0; var tunnel := 0.0; var haut := 0.0; var recentre := 3; var t := 0.0
+var cap := 0.0; var ancre := Vector3.ZERO; var tete0 := Vector3(0, 1.6, 0); var cap0 := 0.0; var avant := {}; var cran := false; var cran_y := false; var nav := 0.0; var voile: MeshInstance3D; var noir := 0.0; var tunnel := 0.0; var haut := 0.0; var recentre := 3; var t := 0.0; var accroche := false
 func _ready() -> void:
 	process_mode = PROCESS_MODE_ALWAYS; process_priority = 10; cam = XRCamera3D.new(); cam.near = 0.05; cam.far = 500; add_child(cam)
 	G = XRController3D.new(); G.tracker = "left_hand"; G.pose = "aim"; D = XRController3D.new(); D.tracker = "right_hand"; D.pose = "aim"; add_child(G); add_child(D)
@@ -26,7 +26,8 @@ func _front(c: XRController3D, b: String, analog := false) -> bool:
 	var v: bool = c.get_float(b) > 0.55 if analog else c.is_button_pressed(b); var k := str(c.tracker) + b; var f: bool = v and not avant.get(k, false); avant[k] = v if not analog else (v or (avant.get(k, false) and c.get_float(b) > 0.35)); return f
 func _voulu() -> Vector3:
 	var h: Vector3 = jeu.heros.global_position
-	if jeu.premiere_personne: return h + Vector3.UP * 1.15
+	var mo: Objet = jeu.heros.monture if is_instance_valid(jeu.heros.monture) else null
+	if jeu.premiere_personne: return h + Vector3.UP * 1.15 + (mo.ecorce.global_basis.z * 0.9 if mo and mo.ecorce else Vector3.ZERO)   # accroche au scarabee, on recule pour ne pas avoir le nez dessus
 	return h + Vector3(sin(cap), 0, cos(cap)) * 5.6 + Vector3.UP * (4.4 + haut)
 func _placer(p: Vector3) -> void: # la tete recentree doit se trouver en p, tournee vers cap
 	basis = Basis(Vector3.UP, cap - cap0); global_position = p - basis * (tete0 * world_scale)
@@ -46,6 +47,8 @@ func _process(dt: float) -> void:
 	elif jeu.premiere_personne: ancre = Vector3(v.x, lerpf(ancre.y, v.y, 1 - exp(-12 * dt)), v.z) if absf(ancre.y - v.y) < 3.0 else v
 	elif Etat.reglages.vr_doux: ancre = ancre.lerp(v, 1 - exp(-3.2 * dt)) if ancre.distance_to(v) < 14.0 else v
 	elif ancre.distance_to(v) > 3.4: ancre = v; noir = 1.0
+	var ac: bool = jeu.premiere_personne and is_instance_valid(h.monture) and h.monture.ecorce != null
+	if ac != accroche: accroche = ac; ancre = v; noir = 1.0   # le scarabee s'agrippe ou lache : la vue bouge d'un coup, les yeux fermes
 	_placer(ancre); noir = maxf(0.0, noir - dt * 4.0); var cache := maxf(noir, hud.voile); voile.material_override.set_shader_parameter("noir", cache); voile.material_override.set_shader_parameter("tunnel", tunnel); voile.visible = maxf(cache, tunnel) > 0.01; voile.scale = Vector3.ONE * world_scale
 	for o in outils: o.scale = Vector3.ONE * o.get_meta("e") * world_scale
 	# panneau : pres du regard, sans y etre colle ; il avance avec le corps, sinon il reste en arriere
@@ -86,6 +89,8 @@ func _commandes(dt: float, h: Heros, menu: bool) -> void:
 	# laser vers le sol
 	var o := D.global_position; var di := -D.global_basis.z.normalized(); h.e.vise = null
 	var r := get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(o, o + di * 45.0, 1 | 4)); var f := o + di * 6.0
+	if r and not jeu.premiere_personne and r.collider.collision_layer & 64 and o.distance_to(r.position) < o.distance_to(h.global_position): # le tronc qui cache Ougo est troue : le laser passe aussi
+		var q := PhysicsRayQueryParameters3D.create(o, o + di * 45.0, 1 | 4); q.exclude = [r.rid]; r = get_world_3d().direct_space_state.intersect_ray(q)
 	if r: f = r.position; h.e.vise = f
 	if di.y < -0.02: var te: float = (jeu.monde.eau - o.y) / di.y; if te > 0 and (not r or te < o.distance_to(r.position)): f = o + di * te; h.e.vise = f
 	_tendre(rayon, o, f); cible.visible = h.e.vise != null; cible.global_position = f + Vector3.UP * 0.05

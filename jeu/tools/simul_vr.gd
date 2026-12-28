@@ -34,7 +34,23 @@ func _ready() -> void:
 	j.charger("marais", Vector3(-6.6, 0, 38.4)); h = j.heros; h.bloque = false; v.recentrer(); await images(20); Etat.apprendre("grenouille"); Etat.choisi = Etat.connus.find("grenouille"); viser(Vector3(-8.0, 0.02, 38.9)); await images(12); verif("rond d'arrivee de la grenouille", h.anneau.visible and h.anneau.global_position.distance_to(h.pose_pos) > 5.0)
 	var o := j.monde.creer_copie("grenouille", h.global_position, atan2(-10.9, 3.6)); h.global_position += Vector3.UP * 1.3; await images(40); var ecart := (v.cam.global_position - h.global_position - Vector3.UP * 1.15).length(); verif("grenouille : la vue suit le bond (%.2f m d'ecart)" % ecart, h.global_position.x < -8.5 and ecart < 1.2 and o != null); await photo("vr_grenouille")
 	await images(120); await bouton("left_hand", "by_button"); j.charger("marais", Vector3(22, 0, 13.5)); h = j.heros; h.bloque = false; v.cap = 0.3; v.recentrer(); await images(60); verif("maquette du marais", not j.premiere_personne and h.corps.visible); await photo("vr_marais")
+	# la foret : le pont au laser, la graine qui monte, le scarabee vu de l'interieur
+	Etat.neuf(); Etat.apprendre("lianepont"); Etat.apprendre("graine"); Etat.apprendre("scarabee"); Etat.choisi = 0; j.charger("foret", Vector3(-48.4, 0, 14)); h = j.heros; h.bloque = false; h.corps.rotation.y = 0.0; v.cap = PI / 2 + 0.3; v.recentrer(); await images(60)
+	viser(Vector3(-39, 0, 14)); await images(12); verif("pont propose sous le laser", h.pose_ok and h.travee.size() == 2 and h.fantome.visible); entree("right_hand", "trigger", 1.0); await images(4); entree("right_hand", "trigger", 0.0); await images(30); verif("pont peint vers la rive visee", h.copies.size() == 1 and h.copies[0] is Pont and absf(h.copies[0].b.z - 14.0) < 0.8 and h.copies[0].b.x > -41.0); await photo("vr_pont")
+	j.charger("foret", Vector3(-12, 0, 15)); h = j.heros; h.bloque = false; v.cap = 0.5; v.recentrer(); await images(60); await photo("vr_foret")
+	await bouton("left_hand", "by_button"); j.charger("foret", Vector3(-10, 0, -22)); h = j.heros; h.bloque = false; v.cap = 0.6; v.recentrer(); await images(30); var gr: Objet = j.monde.creer_copie("graine", h.global_position, 0.0); h.copies.append(gr); h.global_position += Vector3.UP * 0.6; await images(260); ecart = (v.cam.global_position - h.global_position - Vector3.UP * 1.15).length(); verif("graine : la vue monte avec Ougo (%.1f m, %.2f m d'ecart)" % [h.global_position.y, ecart], h.global_position.y > 2.6 and ecart < 0.3)
+	j.charger("foret", Vector3(6, 0, 44)); h = j.heros; h.bloque = false; v.cap = PI + 0.5; v.recentrer(); await images(30); h.copies.append(j.monde.creer_pont(Vector3(6, 0, 44.8), Vector3(6, 0, 51.2))); await images(10); var sc: Objet = j.monde.creer_copie("scarabee", Vector3(6, 0.2, 48.2), 0.0); h.copies.append(sc); await images(20); h.global_position = sc.global_position + Vector3.UP; await images(30); suivre()
+	for i in 500: if h.monture == null or h.global_position.y < 2.4: await images(1)
+	ecart = (v.cam.global_position - v._voulu()).length(); verif("scarabee : la vue suit l'escalade (%.1f m, %.2f m d'ecart, tunnel %.1f)" % [h.global_position.y, ecart, v.tunnel], h.global_position.y > 2.0 and ecart < 0.45 and v.tunnel > 0.9); await photo("vr_scarabee")
+	entree("right_hand", "ax_button", true); await images(60); entree("right_hand", "ax_button", false); verif("lacher la corne : la vue ne saute que les yeux fermes (%.2f m au plus, yeux ouverts)" % bond, h.monture == null and bond < 0.35); suivi = false
+	# le tronc troue laisse passer le laser
+	await bouton("left_hand", "by_button"); Etat.apprendre("bloc"); Etat.choisi = Etat.connus.find("bloc")
+	for a in [0.0, 2.0, 4.0]:
+		var dir := Vector2(sin(a), cos(a)); j.charger("foret", Vector3(-4 - dir.x * 4.0, 0, 6 - dir.y * 4.0)); h = j.heros; h.bloque = false; v.cap = a; v.recentrer(); await images(30); var vers := h.global_position + Vector3(-dir.x, 0, -dir.y) * 1.7; vers.y = j.monde.hauteur(vers.x, vers.z); viser(vers); await images(8); verif("derriere un geant, le laser atteint le sol (%.2f m)" % (h.e.vise.distance_to(vers) if h.e.vise else 99.0), h.e.vise != null and h.e.vise.distance_to(vers) < 0.6)
+	j.charger("foret", Vector3(-4, 0, 10.4)); h = j.heros; h.bloque = false; v.cap = 0.0; v.recentrer(); await images(30); viser(Vector3(-4, 1.2, 7.0)); await images(8); verif("un tronc derriere Ougo reste visable (z %.1f)" % (h.e.vise.z if h.e.vise else 99.0), h.e.vise != null and h.e.vise.z > 6.5)
 	print("== VR %s" % ("TOUT BON" if rates == 0 else "%d ECHECS" % rates)); get_tree().quit(0 if rates == 0 else 1)
+var suivi := false; var bond := 0.0; var cam0 := Vector3.ZERO   # plus grand pas de la vue d'une image a l'autre, les yeux ouverts
+func suivre() -> void: suivi = true; bond = 0.0; cam0 = v.cam.global_position
 func verif(q: String, ok: bool) -> void:
 	if not ok: rates += 1
 	print("   ", "ok    " if ok else "ECHEC ", q)
@@ -42,7 +58,9 @@ func images(n: int) -> void: for i in n: await get_tree().process_frame; await g
 func photo(n: String) -> void:
 	if photos: await RenderingServer.frame_post_draw; get_viewport().get_texture().get_image().save_jpg("res://../captures/%s.jpg" % n, 0.9)
 var poses := {}   # comme un vrai casque : les positions sont redonnees a chaque image
-func _process(_dt: float) -> void: for n in poses: tr[n].set_pose(poses[n][0], poses[n][1], Vector3.ZERO, Vector3.ZERO, XRPose.XR_TRACKING_CONFIDENCE_HIGH)
+func _process(_dt: float) -> void:
+	if suivi: var c := v.cam.global_position; var pas := Vector2(c.x - cam0.x, c.z - cam0.z).length(); cam0 = c; if v.noir < 0.5 and pas > bond: bond = pas; if pas > 0.2: print("      vue ", snappedf(pas, 0.01), " noir ", snappedf(v.noir, 0.01), " ougo ", j.heros.global_position, " lance ", j.heros.lance, " monture ", j.heros.monture)
+	for n in poses: tr[n].set_pose(poses[n][0], poses[n][1], Vector3.ZERO, Vector3.ZERO, XRPose.XR_TRACKING_CONFIDENCE_HIGH)
 func _poser(n: String, p: String, t: Transform3D) -> void: poses[n] = [p, t]; tr[n].set_pose(p, t, Vector3.ZERO, Vector3.ZERO, XRPose.XR_TRACKING_CONFIDENCE_HIGH)
 func _tete() -> void: _poser("head", "default", Transform3D(Basis(Vector3.UP, regard) * Basis(Vector3.RIGHT, incl), tete))
 func _mains(dir: Vector3) -> void:

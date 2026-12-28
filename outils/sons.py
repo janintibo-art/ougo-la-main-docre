@@ -90,4 +90,48 @@ def ventre(L, Q, b):
         for q, n, k in ((0, 1, 12), (1, 3, 12), (1.75, 2, 24), (2.5, 3, 24), (3.25, 1, 24)): poser(Q if k > 12 else L, kalimba(F(a[n] + k), 2.6, .34), (o + q) * b)
         for q in (.6, 2.1, 3.4): poser(L if q > 2 else Q, ton(900 + 160 * (m % 3), 1500, .09, 20) * .16, (o + q) * b)   # gouttes
 morceau('m_ventre', 66, 8, ventre)
+# terre 3 : la foret (bois frappe, flutes creuses) et le coeur de l'Arbre-Mere (un battement lent)
+def marimba(f, v=1.0, d=.9): t = T(d); return v * np.minimum(1, t * 700) * (np.sin(2 * np.pi * f * t) * np.exp(-6.5 * t) + .34 * np.sin(2 * np.pi * f * 3.93 * t) * np.exp(-19 * t) + .10 * np.sin(2 * np.pi * f * 9.1 * t) * np.exp(-45 * t))
+def voix(f, d, v=1.0): # un choeur tres doux
+    t = T(d); e = np.minimum(1, t / (d * .3)) * np.minimum(1, (d - t) / (d * .3)); s = 0
+    for k, dec in enumerate((-.004, .0, .005)):
+        p = 2 * np.pi * np.cumsum(f * (1 + dec + .004 * np.sin(2 * np.pi * (4.1 + k * .5) * t + k * 2))) / SR; s = s + np.sin(p) + .42 * np.sin(2 * p) + .20 * np.sin(3 * p) + .07 * np.sin(4 * p)
+    return v * e * s / 3
+t = T(1.5); f = 170 + 230 * np.sin(np.pi * np.minimum(1, t / 1.15)) ** 1.4 + 6 * np.sin(2 * np.pi * 23 * t); p = 2 * np.pi * np.cumsum(f) / SR
+ecrire('cerf', filtre(np.tanh(1.8 * (np.sin(p) + .6 * np.sin(2 * p) + .4 * np.sin(3 * p) + .25 * np.sin(5 * p))) + .25 * R.normal(size=len(t)), 1900) * np.sin(np.pi * t / 1.5) ** .5, gain=.7)
+ecrire('depart', suite([(0, bois(700)), (0, tamb(110, .25, .6)), (.22, bois(700)), (.22, tamb(110, .25, .6)), (.44, bois(1250)), (.44, tamb(150, .4)), (.46, flute(F(79), .35, .5))], 1.0), gain=.7)
+ecrire('fleur', suite([(i * .17, kalimba(F(n), 2.4, .8)) for i, n in enumerate((52, 59, 64, 66, 71, 76, 78, 83, 88))] + [(0, voix(F(52), 3.4, .7)), (.5, voix(F(64), 3.0, .5)), (.9, flute(F(76), 1.0, .3)), (1.7, flute(F(83), 1.7, .3)), (0, souffle(1.6, 2200, 2) * .10)], 4.2), gain=.85)
+t = T(1.2); ecrire('onde', suite([(0, tamb(48, .9, 1.3)), (0, filtre(R.normal(size=len(t)), 900) * np.sin(np.pi * t / 1.2) ** 2 * 1.2), (.05, ton(300, 90, .7, 5) * .4)], 1.25), gain=.8)
+ecrire('pont', suite([(0, ton(130, 340, .3, 6) * .5)] + [(.04 + i * .055, bois(520 + 45 * (i % 3), .8 - i * .05)) for i in range(9)] + [(.56, tamb(120, .3, .6))], .9), gain=.65)
+t = T(1.1); f = 95 * (4.2 ** (t / 1.1)) * (1 + .07 * np.sin(2 * np.pi * 9 * t)); ecrire('pousse', suite([(0, np.sin(2 * np.pi * np.cumsum(f) / SR) * np.sin(np.pi * np.minimum(1, t / 1.1)) ** .5), (0, souffle(1.1, 3800, 2) * .22), (1.0, kalimba(F(76), .8, .7))], 1.7), gain=.65)
+ecrire('rire', suite([(i * .095, ton(620 + 70 * (i % 2) - 25 * i, 760 - 30 * i, .075, 10)) for i in range(6)], .7), gain=.42)
+ecrire('scarabee', suite([(i * .05, bois(1900 + 260 * (i % 3), .7 - .1 * i)) for i in range(4)], .3), gain=.3)
+ecrire('voyage', suite([(0, voix(F(45), 2.6, .8)), (.2, voix(F(57), 2.2, .5)), (0, tamb(55, .9, .8))] + [(.15 + i * .08, kalimba(F(n), 1.8, .5)) for i, n in enumerate((69, 76, 81, 72, 79, 84, 88))], 2.8), gain=.8)
+def foret(L, Q, b): # mi dorien : marimba qui tourne, gros tronc, flute
+    acc = [(40, 52, 59, 64, 67), (45, 57, 61, 64, 69), (43, 55, 59, 62, 67), (38, 54, 57, 62, 66)]
+    mel = [[(0, 71, 1.5), (1.5, 73, .5), (2, 74, 1), (3, 71, 1)], [(0, 76, 2), (2, 73, 1), (3, 69, 1)], [(0, 74, 1), (1, 71, .5), (1.5, 74, .5), (2, 78, 1.5), (3.5, 76, .5)], [(0, 74, 1.5), (1.5, 73, .5), (2, 69, 2)],
+           [(0, 71, 1.5), (1.5, 74, .5), (2, 78, 1), (3, 76, 1)], [(0, 81, 1.5), (1.5, 78, .5), (2, 76, 2)], [(0, 79, 1), (1, 78, 1), (2, 74, 1), (3, 71, 1)], [(0, 73, 1), (1, 69, 1), (2, 66, 2)]]
+    for m in range(24):
+        a = acc[m % 4]; o = m * 4
+        for q, n in enumerate((1, 3, 4, 2, 3, 1, 4, 3)): poser(L if q % 2 else Q, marimba(F(a[n] + 12), .34 if q in (0, 3, 6) else .22), (o + q * .5) * b)
+        for q, v in ((0, 1.0), (1.5, .6), (2.5, .8), (3.5, .45)): poser(L, tamb(66, .55, v * .48), (o + q) * b); poser(L, marimba(F(a[0]), v * .5, 1.2), (o + q) * b)
+        for q in range(8): poser(Q, souffle(.06, 6500, 60) * (.20 if q % 2 else .10), (o + q * .5 + (.05 if q % 2 else 0)) * b)   # feuilles secouees
+        for q in ((1, 3) if m % 2 else (1, 2.75, 3)): poser(Q, bois(560, .30), (o + q) * b)
+        poser(L, voix(F(a[1]), 4 * b, .11), o * b); poser(Q, voix(F(a[2]), 4 * b, .09), o * b)
+        if m >= 8:
+            for t, n, d in mel[m % 8]:
+                poser(Q, flute(F(n), d * b * .94, .25), (o + t) * b)
+                if m >= 16: poser(L, flute(F(n - 12 if n > 76 else n - 5 if n in (74, 76) else n - 12), d * b * .94, .11), (o + t) * b); poser(L, kalimba(F(n + 12), 1.2, .11), (o + t) * b)
+        if m % 8 == 7: [poser(L, ton(1500 + 300 * i, 2100 + 200 * i, .08, 14) * .09, (o + 2.5 + i * .33) * b) for i in range(4)]   # un oiseau
+morceau('m_foret', 112, 24, foret)
+def arbremere(L, Q, b): # le coeur bat, la seve monte
+    acc = [(40, 55, 59, 64), (36, 55, 60, 64), (45, 57, 60, 67), (43, 54, 59, 62)]
+    for m in range(12):
+        a = acc[m % 4]; o = m * 4
+        for q in (0, 2): poser(L, tamb(50, .8, .9), (o + q) * b); poser(L, tamb(56, .6, .55), (o + q + .38) * b)
+        for i, n in enumerate(a): poser(L if i % 2 else Q, voix(F(n), 4.3 * b, .20 if i else .32), o * b)
+        for q, n, k in ((.5, 1, 12), (1.25, 3, 12), (2.0, 2, 24), (2.75, 3, 12), (3.5, 2, 12)): poser(Q if k > 12 else L, marimba(F(a[n] + k), .30, 1.4), (o + q) * b); poser(L, kalimba(F(a[n] + k + 12), 2.0, .07), (o + q + .06) * b)
+        if m >= 4 and m % 2 == 0: poser(Q, flute(F(a[3] + 12), 1.8 * b, .15), o * b); poser(Q, flute(F(a[2] + 12), 1.8 * b, .13), (o + 2) * b)
+        if m >= 4 and m % 2: poser(Q, flute(F(a[1] + 12), 3.4 * b, .14), (o + .5) * b)
+morceau('m_arbremere', 69, 12, arbremere)
 print('sons ok')

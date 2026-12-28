@@ -1,13 +1,13 @@
 class_name Hud extends Control
 # Tout l'affichage dessine : vie, ocre, empreinte choisie, dialogues, menus, roue, carte. Sert aussi de panneau en VR.
 const ENCRE := Color("#2b1220"); const PEAU := Color("#ffe6bf"); const OCRE := Color("#e8501f"); const JAUNE := Color("#ffc23a")
-const TERRES := ["vallee", "marais"]   # celles qu'on peut visiter, dans l'ordre du plan
+const TERRES := ["vallee", "marais", "foret"]   # celles qu'on peut visiter, dans l'ordre du plan
 const PLAN := [["Vallée des Fougères", 0.50, 0.66, "#ff9a5c"], ["Marais aux Champilampes", 0.20, 0.72, "#3ce0c8"], ["Forêt des Arbres-Dragons", 0.80, 0.72, "#2cc79b"], ["Toundra des Mammoutons", 0.50, 0.42, "#a5b8ff"], ["Volcan Ronron", 0.80, 0.30, "#ff5b3a"], ["Désert des Os qui chantent", 0.84, 0.51, "#ffd166"], ["Falaises des Ptéroplumes", 0.17, 0.50, "#ff8ab0"], ["Archipel des Coquilles", 0.50, 0.90, "#2fb4ff"], ["Plateau des Géants", 0.22, 0.27, "#b98cff"], ["Le Cœur du Blanc", 0.51, 0.14, "#ffffff"]]
 var jeu; var police: FontVariation; var icones := {}; var t := 0.0
 var lignes: Array = []; var qui := ""; var lettre := 0.0; var apres := Callable()
 var avis := ""; var avis_t := 0.0; var g1 := ""; var g2 := ""; var g_t := 0.0; var g_id := ""
 var menu := {}; var sel := 0; var zones: Array = []; var ecran := ""   # "", menu, roue, carte
-var voile := 0.0; var cartes := {}; var vr := false
+var chrono := 0.0; var voile := 0.0; var cartes := {}; var vr := false
 
 func _ready() -> void:
 	set_anchors_preset(PRESET_FULL_RECT); process_mode = PROCESS_MODE_ALWAYS; mouse_filter = MOUSE_FILTER_IGNORE
@@ -55,6 +55,10 @@ func main_dessin(p: Vector2, s: float, c: Color) -> void:
 	draw_circle(p + Vector2(0, s * 0.05), s * 0.42, c, true, -1.0, true)
 func but_dessin(f: String, p: Vector2, c: Color, e: float) -> void:
 	if f == "main": main_dessin(p, 25 * e, ENCRE); main_dessin(p, 19 * e, c); return
+	if f == "fleur": # Grande Fleur
+		for z in [[1.0, ENCRE], [0.76, c]]:
+			for i in 7: var a := i * TAU / 7 - PI / 2; draw_circle(p + Vector2(cos(a), sin(a)) * 14 * e, 11.5 * e * z[0], z[1], true, -1, true)
+		draw_circle(p, 9 * e, ENCRE, true, -1, true); draw_circle(p, 6.5 * e, JAUNE, true, -1, true); return
 	draw_line(p + Vector2(0, 2) * e, p + Vector2(0, 17) * e, ENCRE, 15 * e, true); draw_line(p + Vector2(0, 2) * e, p + Vector2(0, 15) * e, Color("#fff0dc"), 8 * e, true) # champilampe
 	for k in [[25.0, ENCRE], [20.0, c]]:
 		var pts := PackedVector2Array(); for i in 17: var a := PI + i * PI / 16; pts.append(p + Vector2(cos(a) * k[0], sin(a) * k[0] * 0.92 + (5.0 if k[0] > 22 else 2.0)) * e)
@@ -82,7 +86,8 @@ func _draw() -> void:
 func _jeu(S: Vector2) -> void:
 	var h: Heros = jeu.heros
 	# vie et ocre
-	for i in Etat.vie_max: flamme(Vector2(56 + i * 44, 62), 21, i < Etat.vie)
+	var serre := minf(44.0, 360.0 / Etat.vie_max)
+	for i in Etat.vie_max: flamme(Vector2(56 + i * serre, 62), 21, i < Etat.vie)
 	var pris := h.cout_total()
 	for i in Etat.ocre_max: pot(Vector2(54 + i * 36, 112), i < Etat.ocre_max - pris)
 	# mains et ambre
@@ -105,11 +110,13 @@ func _jeu(S: Vector2) -> void:
 	if lignes.is_empty():
 		var ty := S.y - 192; var inv := ""
 		if h.proche and is_instance_valid(h.proche): inv = jeu.touche("agir") + "  " + h.proche.invite()
+		elif h.monture: inv = jeu.touche("saut") + "  Sauter du scarabée"
 		elif h.lie: inv = jeu.touche("inverse") + ("  Redevenir le guide      " if h.inverse else "  Se laisser emmener      ") + jeu.touche("liane") + "  Lâcher"
 		elif h.plane: inv = "Saute de haut en tenant " + jeu.touche("saut") + " pour planer      " + jeu.touche("peindre") + "  Lâcher"
 		elif h.cible_liane and (h.cible_liane.is_in_group("vole") or h.cible_liane.get("id") == "boulet"): inv = jeu.touche("liane") + "  Lancer la liane"
 		if inv != "": var w := police.get_string_size(inv, 0, -1, 25).x; peau(Rect2(S.x / 2 - w / 2 - 28, ty - 34, w + 56, 52), Color("#fff3dc")); txt(Vector2(S.x / 2, ty + 1), inv, 25, ENCRE, HORIZONTAL_ALIGNMENT_CENTER)
 	else: _dialogue(S)
+	if chrono > 0.0: var r := Rect2(S.x / 2 - 70, 170, 140, 74); peau(r, JAUNE if chrono > 8.0 else Color("#ff8a6a"), 1.4); txt(Vector2(S.x / 2, 222), str(ceili(chrono)), 44, ENCRE, HORIZONTAL_ALIGNMENT_CENTER)
 	if g_t > 0.0:
 		var a := minf(1.0, minf(g_t, (5.0 - g_t) * 5.0 + 0.2)); var w := maxf(police.get_string_size(g1, 0, -1, 36).x, police.get_string_size(g2, 0, -1, 23).x) + (150 if g_id != "" else 0); var r := Rect2(S.x / 2 - w / 2 - 44, 108 - (1 - a) * 40, w + 88, 124); peau(r, PEAU, 1.6)
 		var dx := 0.0
@@ -144,18 +151,18 @@ func _menu(S: Vector2) -> void:
 		peau(r, JAUNE if i == sel else PEAU, 1.0); txt(Vector2(S.x / 2, y + i * 66 + 37), s, 29, ENCRE, HORIZONTAL_ALIGNMENT_CENTER)
 		if i == sel: main_dessin(Vector2(r.position.x - 34 + sin(t * 5) * 4, r.get_center().y + 4), 23, ENCRE); main_dessin(Vector2(r.position.x - 34 + sin(t * 5) * 4, r.get_center().y + 4), 17, OCRE)
 func _roue(S: Vector2) -> void:
-	draw_rect(Rect2(Vector2.ZERO, S), Color(0.16, 0.05, 0.14, 0.4)); var n := Etat.connus.size(); var col := 4; var li := int(ceil(n / 4.0)); var w := 190.0; var o := Vector2(S.x / 2 - minf(n, col) * w / 2, S.y / 2 - li * w / 2 - 50)
+	draw_rect(Rect2(Vector2.ZERO, S), Color(0.16, 0.05, 0.14, 0.4)); var n := Etat.connus.size(); var col := 4; var li := int(ceil(n / 4.0)); var w := minf(190.0, 640.0 / maxi(li, 1)); var o := Vector2(S.x / 2 - minf(n, col) * w / 2, S.y / 2 - li * w / 2 - 50)
 	txt(Vector2(S.x / 2, o.y - 34), "Les empreintes d'Ougo", 42, Color("#fff3dc"), HORIZONTAL_ALIGNMENT_CENTER, -1, 14, ENCRE)
 	for i in n:
 		var r := Rect2(o + Vector2(i % col, i / col) * w + Vector2(10, 10), Vector2(w - 20, w - 20)); zones.append(r); peau(r, JAUNE if i == sel else PEAU, 1.4); draw_texture_rect(icones[Etat.connus[i]], r.grow(-8), false); for k in Empreintes.TOUT[Etat.connus[i]].cout: pot(r.position + Vector2(24 + k * 27, r.size.y - 20), true)
-	if n > 0: var q: Dictionary = Empreintes.TOUT[Etat.connus[clampi(sel, 0, n - 1)]]; var y := o.y + li * w + 24; peau(Rect2(S.x / 2 - 400, y, 800, 96), PEAU); txt(Vector2(S.x / 2, y + 41), q.nom, 31, OCRE, HORIZONTAL_ALIGNMENT_CENTER); txt(Vector2(S.x / 2, y + 76), q.aide, 23, ENCRE, HORIZONTAL_ALIGNMENT_CENTER)
+	if n > 0: var q: Dictionary = Empreintes.TOUT[Etat.connus[clampi(sel, 0, n - 1)]]; var y := o.y + li * w + 24; var lp := maxf(800.0, police.get_string_size(q.aide, 0, -1, 23).x + 70.0); peau(Rect2(S.x / 2 - lp / 2, y, lp, 96), PEAU); txt(Vector2(S.x / 2, y + 41), q.nom, 31, OCRE, HORIZONTAL_ALIGNMENT_CENTER); txt(Vector2(S.x / 2, y + 76), q.aide, 23, ENCRE, HORIZONTAL_ALIGNMENT_CENTER)
 func _carte(S: Vector2) -> void:
 	var r := Rect2(S / 2 - Vector2(700, 380), Vector2(1400, 760)); peau(r, Color("#f7dcb0"), 3.0); var q := Rect2(r.position + Vector2(50, 90), Vector2(610, 610)); txt(q.position + Vector2(40, -26), jeu.monde.d.nom, 32, OCRE)
 	var dc: Dictionary = jeu.monde.d.get("carte", {})
 	if cartes.has(jeu.monde.nom):
 		draw_texture_rect(cartes[jeu.monde.nom], q, false); draw_rect(q, ENCRE, false, 4.0); var f := func(p: Vector2) -> Vector2: return q.position + (p / 160.0 + Vector2(0.5, 0.5)) * q.size
 		for l in dc.mots: txt(f.call(l[0]) + Vector2(0, 26), l[1], 17, ENCRE, HORIZONTAL_ALIGNMENT_CENTER, -1, 6)
-		for l in dc.buts: but_dessin("main" if l[0].begins_with("main_") else "lampe", f.call(l[1]), Color(l[2]) if Etat.fait(l[0]) else Color("#d8ccd8"), 0.76)
+		for l in dc.buts: but_dessin("main" if l[0].begins_with("main_") else ("fleur" if l[0].begins_with("fleur_") else "lampe"), f.call(l[1]), Color(l[2]) if Etat.fait(l[0]) else Color("#d8ccd8"), 0.76)
 		var p: Vector2 = f.call(Vector2(jeu.heros.global_position.x, jeu.heros.global_position.z)); draw_circle(p, 12 + sin(t * 6) * 2, ENCRE, true, -1, true); draw_circle(p, 8, OCRE, true, -1, true)
 	else: txt(q.get_center(), "Sous la terre, pas de carte.", 24, ENCRE, HORIZONTAL_ALIGNMENT_CENTER)
 	var m := Rect2(r.position + Vector2(710, 90), Vector2(640, 610)); txt(m.position + Vector2(0, -26), "Le monde d'Ougo", 32, OCRE)

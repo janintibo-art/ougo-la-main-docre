@@ -1,11 +1,11 @@
 extends Node
 # Fabrique les reliefs et les cartes : godot --headless res://tools/cuire.tscn -- [noms]
 func _ready() -> void:
-	var choix := OS.get_cmdline_user_args(); var carte := {"vallee": ["#ffc46b", "#ff9a6a", "#fff0cf", "#ffe9b8", "#3fc9c9", "#2597b8", "#a5506a", "#efe8f2"], "marais": ["#5fcf9a", "#9a86e0", "#f0d9a8", "#9fd8b0", "#3fc4c4", "#1f6fa0", "#4a3a80", "#c9d4e6"]}   # pre, hauteur, chemin, sable, eau, fond, falaise, blanc
-	for n in ["vallee", "grotte", "marais", "ventre"] if choix.is_empty() else choix:
+	var choix := OS.get_cmdline_user_args(); var carte := {"vallee": ["#ffc46b", "#ff9a6a", "#fff0cf", "#ffe9b8", "#3fc9c9", "#2597b8", "#a5506a", "#efe8f2"], "foret": ["#a5e06a", "#ffd766", "#f6d2a0", "#e8d49a", "#4fd6b8", "#2a9aa8", "#8a3f48", "#eef0dc"], "marais": ["#5fcf9a", "#9a86e0", "#f0d9a8", "#9fd8b0", "#3fc4c4", "#1f6fa0", "#4a3a80", "#c9d4e6"]}   # pre, hauteur, chemin, sable, eau, fond, falaise, blanc
+	for n in ["vallee", "grotte", "marais", "ventre", "foret", "arbre"] if choix.is_empty() else choix:
 		var t := Time.get_ticks_msec(); var d: Dictionary = load("res://scripts/regions/%s.gd" % n).donnees(); var c := Terrain.generer(d); ResourceSaver.save(c, "res://mondes/%s.res" % n, ResourceSaver.FLAG_COMPRESS)
 		if carte.has(n):
-			var k: Array = carte[n]; var fond: float = -1.6 if n == "vallee" else -2.2
+			var k: Array = carte[n]; var fond: float = {"vallee": -1.6, "foret": -4.6}.get(n, -2.2)
 			var im := Image.create(640, 640, false, Image.FORMAT_RGB8)
 			for j in 640:
 				for i in 640:

@@ -46,7 +46,41 @@ const VUES := {
 	"v_ecluse": {"reg": "ventre", "p": Vector3(-7.4, 0, -4), "l": 0.5, "t": -0.5, "r": 13.0, "c": ["bloc", "filant"], "vers": 2.6},
 	"v_noir": {"reg": "ventre", "p": Vector3(14.5, 0.55, -36), "l": 0.5, "t": -0.5, "r": 12.0, "c": ["bloc", "grenouille", "luciole"], "peint": "luciole", "vers": 2.0, "att": 90},
 	"v_boss": {"reg": "ventre", "p": Vector3(37, 0, 14.5), "l": 0.25, "t": -0.42, "r": 14.0, "c": ["bloc", "champilampe"], "vers": 3.0, "att": 110},
+	"f_dessus": {"reg": "foret", "p": Vector3(0, 0, 13), "haut": 120.0},
+	"f_entree": {"reg": "foret", "p": Vector3(-48.4, 0, 14), "l": -1.0, "t": -0.42, "r": 10.0, "c": ["bloc", "lianepont"], "vers": 1.57, "peint": "lianepont", "att": 40},
+	"f_village": {"reg": "foret", "p": Vector3(-13, 0, 14.5), "l": 0.5, "t": -0.12, "r": 12.0, "c": ["bloc", "lianepont"], "vers": 0.4},
+	"f_terrasse": {"reg": "foret", "p": Vector3(-18.7, 7.6, 11.2), "l": -0.9, "t": -0.4, "r": 9.0, "c": ["bloc", "lianepont"], "vers": 0.5},
+	"f_escalier": {"reg": "foret", "p": Vector3(-21, 0.4, 12.4), "l": -0.4, "t": -0.3, "r": 13.0, "c": ["bloc", "lianepont"], "vers": 1.5},
+	"f_cache": {"reg": "foret", "p": Vector3(-21.6, 0.1, 4.6), "l": 0.05, "t": -0.45, "r": 9.0, "c": ["bloc", "lianepont"], "vers": 2.6},
+	"f_dessous": {"reg": "foret", "p": Vector3(-19.4, 3.0, 9.6), "l": 0.9, "t": -0.75, "r": 9.0, "c": ["bloc", "lianepont"], "vers": 2.0},
+	"f_tronc": {"reg": "foret", "p": Vector3(4, 0.2, -6), "l": 0.5, "t": -0.4, "r": 12.0, "c": ["bloc", "lianepont"], "vers": 3.1},
+	"f_jardin": {"reg": "foret", "p": Vector3(-24.5, 0, -21.5), "l": 0.25, "t": 0.0, "r": 10.0, "c": ["bloc", "graine"], "vers": 3.6, "f": [["graine", Vector3(-26, 0.05, -25)]]},
+	"f_souche": {"reg": "foret", "p": Vector3(6, 0, 44.6), "l": 3.6, "t": -0.22, "r": 13.0, "c": ["bloc", "lianepont", "scarabee"], "vers": 0.0, "peint": "lianepont", "att": 40},
+	"f_mere": {"reg": "foret", "p": Vector3(33, 0, -24), "l": 0.12, "t": 0.02, "r": 9.0, "c": ["bloc", "lianepont"], "vers": 3.1},
+	"f_mere_eveil": {"reg": "foret", "p": Vector3(34, 0, -26), "l": 0.0, "t": 0.02, "r": 9.0, "c": ["bloc", "lianepont"], "vers": 3.1, "faits": ["fleur_n", "fleur_s", "fleur_e", "cerf"]},
+	"f_fleur": {"reg": "foret", "p": Vector3(4.5, 9, 55.8), "l": 3.5, "t": -0.12, "r": 8.0, "c": ["bloc", "scarabee"], "vers": 0.4, "faits": ["fleur_s"]},
+	"f_oeil": {"reg": "foret", "p": Vector3(40, 0, 12.5), "l": 0.25, "t": 0.03, "r": 9.0, "c": ["bloc", "graine"], "vers": 3.6},
+	"f_totems": {"reg": "foret", "p": Vector3(30, 0, 33.6), "l": 0.3, "t": -0.4, "r": 9.0, "c": ["bloc", "graine"], "vers": 3.1},
+	"f_grignotes": {"reg": "foret", "p": Vector3(33, 0, 45), "l": -2.5, "t": -0.35, "r": 9.0, "c": ["bloc", "raptounet"], "vers": 0.7, "f": [["bloc", Vector3(35.5, 0.1, 47.5)]], "att": 60},
+	"f_porte": {"p": Vector3(61, 0, -24), "l": -1.3, "t": -0.35, "r": 11.0, "c": ["bloc"], "faits": ["salamandre"], "vers": 1.6, "att": 60},
+	"f_est": {"reg": "foret", "p": Vector3(46, 0, 9.5), "l": -1.3, "t": -0.2, "r": 13.0, "c": ["bloc", "lianepont", "graine"], "vers": 1.57},
+	"f_crique": {"reg": "foret", "p": Vector3(-46.4, -3.0, -47), "l": 0.9, "t": -0.4, "r": 12.0, "c": ["bloc", "filant"], "vers": -2.4, "f": [["filant", Vector3(-46.4, -3.2, -47)]]},
+	"f_racine": {"reg": "foret", "p": Vector3(38.6, 2.6, -34.6), "l": 0.9, "t": -0.4, "r": 8.0, "c": ["bloc"], "vers": -1.6},
+	"f_colle": {"reg": "foret", "p": Vector3(-4, 0.2, 2.6), "l": 0.0, "t": -0.55, "r": 9.0, "c": ["bloc", "lianepont"], "vers": 1.0},
+	"f_bas": {"reg": "foret", "p": Vector3(-18.7, 7.6, 11.2), "l": -0.9, "t": 0.0, "r": 8.0, "c": ["bloc", "lianepont"], "vers": 0.5},
+	"f_roue": {"reg": "foret", "p": Vector3(-12, 0, 14), "c": ["bloc", "rondin", "tambour", "feu", "champilampe", "raptounet", "mammouton", "ptero", "filant", "grenouille", "luciole", "lianepont", "scarabee", "graine"], "vie": 12, "ecran": "roue", "sel": 13},
+	"f_vie": {"reg": "foret", "p": Vector3(-12, 0, 14), "c": ["bloc", "graine"], "vie": 12, "faits": ["fleur_n", "fleur_s", "fleur_e", "cerf"]},
+	"f_nid": {"reg": "foret", "p": Vector3(13, 10.2, -58), "l": 0.9, "t": -0.35, "r": 9.0, "c": ["bloc"], "vers": 3.0},
+	"f_carte": {"reg": "foret", "p": Vector3(-12, 0, 14), "c": ["bloc"], "faits": ["vu_marais", "vu_foret", "fleur_n"], "ecran": "carte"},
+	"a_dessus": {"reg": "arbre", "p": Vector3(0, 0, 45), "haut": 95.0},
+	"a_puits": {"reg": "arbre", "p": Vector3(1.5, 0, 26.5), "l": 0.2, "t": -0.35, "r": 11.0, "c": ["bloc", "graine"], "vers": 3.0},
+	"a_lac": {"reg": "arbre", "p": Vector3(0, 7.65, 1.8), "l": 0.3, "t": -0.45, "r": 11.0, "c": ["bloc", "lianepont"], "vers": 3.14, "peint": "lianepont", "att": 40},
+	"a_salle": {"reg": "arbre", "p": Vector3(30, 0, -31), "l": 0.3, "t": -0.45, "r": 13.0, "c": ["bloc", "raptounet"], "vers": 3.0, "att": 40},
+	"a_boss": {"reg": "arbre", "p": Vector3(33, 0, 17), "l": 0.15, "t": -0.38, "r": 13.0, "c": ["bloc", "graine"], "vers": 3.14, "att": 70},
 	"m_carte": {"reg": "marais", "p": Vector3(22, 0, 12), "c": ["bloc"], "faits": ["vu_marais", "lampe_n"], "ecran": "carte"},
+	"a_perche": {"reg": "arbre", "p": Vector3(31.2, 0, -5.2), "l": 0.35, "t": -0.12, "r": 9.5, "c": ["bloc", "graine"], "vers": 2.4, "faits": ["porte_a"], "att": 80, "perche": Vector3(33.6, 0, -8.4)},
+	"f_grimpe": {"reg": "foret", "p": Vector3(6, 0, 44), "l": 3.75, "t": -0.22, "r": 9.0, "c": ["bloc", "lianepont", "scarabee"], "vers": 0.0, "peint": "lianepont", "att": 34, "grimpe": true},
+	"f_graine": {"reg": "foret", "p": Vector3(-26, 0.6, -24.6), "l": 0.5, "t": -0.25, "r": 11.0, "c": ["bloc", "lianepont", "graine"], "vers": 3.14, "att": 110, "f": [["graine", Vector3(-26, 0, -24.6)]]},
 	"m_roue": {"reg": "marais", "p": Vector3(22, 0, 12), "c": ["bloc", "rondin", "tambour", "feu", "champilampe", "raptounet", "mammouton", "ptero", "filant", "grenouille", "luciole"], "ecran": "roue"},
 }
 func _ready() -> void:
@@ -61,14 +95,17 @@ func _ready() -> void:
 		Etat.neuf()
 		for f in v.get("faits", []): Etat.faire(f)
 		for c in v.get("c", []): Etat.apprendre(c)
+		if v.has("vie"): Etat.vie_max = v.vie; Etat.vie = v.vie - 1; Etat.ocre_max = 7
 		j.charger(v.get("reg", "vallee"), v.p); j.hud.ecran = ""; j.joue = true; j.heros.bloque = false; j.hud.avis_t = 0; j.heros.corps.rotation.y = v.get("vers", PI); j.lacet = v.get("l", 0.3); j.tangage = v.get("t", -0.5); j.recul = v.get("r", 9.0); j.recul_vu = j.recul
 		for f in v.get("f", []): var o := j.monde.creer_copie(f[0], f[1], PI if f[0] != "rondin" else 0.05); j.heros.copies.append(o)
 		if v.get("basse"): j.monde.maree_vite(true)
-		if v.has("peint"): Etat.choisi = Etat.connus.find(v.peint); j.heros.peindre()
+		if v.has("peint"): Etat.choisi = Etat.connus.find(v.peint); await images(8); j.heros.peindre()
 		if v.get("ptero"): j.heros.peindre(); j.heros.set_physics_process(true)
+		if v.has("perche"): await images(12); var gr: Objet = j.monde.creer_copie("graine", v.perche, 0.0); j.heros.copies.append(gr); j.monde.boss.global_position = v.perche; await images(2); j.monde.boss._soulever(gr); j.monde.boss.corps.rotation.y = -0.6
+		if v.has("grimpe"): await images(10); var sc: Objet = j.monde.creer_copie("scarabee", Vector3(6, 0.2, 50.6), 0.0); j.heros.copies.append(sc); await images(2); sc._agripper(get_tree().get_nodes_in_group("ecorce")[0], 0.0)
 		if v.has("apprend"): j.hud.carte_empreinte(v.apprend)
 		await images(v.get("att", 26) if not v.get("ptero") else 14)
-		if v.has("ecran"): j.hud.ecran = v.ecran; j.hud.sel = 3; await images(3)
+		if v.has("ecran"): j.hud.ecran = v.ecran; j.hud.sel = v.get("sel", 3); await images(3)
 		if v.has("haut"): j.cam.far = 500; j.set_process(false); j.cam.global_position = Vector3(0, v.haut, 95); j.cam.look_at(Vector3(0, 0, 6)); j.hud.visible = false; await images(3)
 		await photo(n); j.set_process(true); j.hud.visible = true
 	print("FPS ", Engine.get_frames_per_second()); get_tree().quit()

@@ -18,7 +18,10 @@ static func creer(nom: String, vent := 0.0, contour := 0.016) -> Node3D:
 		elif nom == "champilampe" and m.name == "chapeau": l = 0.55
 		elif nom in ["ambre", "main"]: l = 0.35
 		m.material_override = mat(vent, l, 0.0 if l > 0.8 else contour)
+	if nom == "graine": n.get_node("tige").scale.y = 0.25; for i in 3: n.get_node("pousse%d" % i).visible = false
 	return n
+static func effacable(n: Node3D, contour: float) -> void: # s'ouvre en pointilles devant Ougo
+	for m in maillages(n): m.material_override = mat(0.0015 if m.name == "arbre" else 0.0, 0.0, contour, 0.0, true)
 static func maillages(n: Node) -> Array[MeshInstance3D]:
 	var r: Array[MeshInstance3D] = []
 	if n is MeshInstance3D: r.append(n)

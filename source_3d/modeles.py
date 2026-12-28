@@ -660,5 +660,271 @@ def grimouche(): # moustique gribouille ; il a peur de la lumiere
     for n, x in (('G', 1), ('D', -1)): a = P('aile' + n, x * .1, 0, .1); a.tube([(x * .08, .04, .12), (x * .34, .02, .4), (x * .58, .16, .42)], [(.05, .012), (.13, .012), (.06, .01)], '#b9a5f0', n=7, sub=2); L.append(a)
     return L
 
+# ---------------------------------------------------------------- terre 3 : la Foret des Arbres-Dragons
+BOIS, BOISB, SEVE = '#e8955c', '#8f3f4a', '#ff4438'
+def prisme(s, pts, z0, z1, col, **k): # polygone plat epais
+    A = [s.bm.verts.new((x, y, z0)) for x, y in pts]; B = [s.bm.verts.new((x, y, z1)) for x, y in pts]; n = len(pts)
+    s.bm.faces.new(B); s.bm.faces.new(A[::-1])
+    for i in range(n): s.bm.faces.new((A[i], A[(i + 1) % n], B[(i + 1) % n], B[i]))
+    return s.fin(A + B, col, **k)
+def lisse(prof, k=3): # profil adouci : des anneaux entre les anneaux
+    R = []
+    for i in range(len(prof) - 1):
+        for j in range(k): t = j / k; t2 = t * t * (3 - 2 * t); R.append((prof[i][0] + (prof[i + 1][0] - prof[i][0]) * t2, prof[i][1] + (prof[i + 1][1] - prof[i][1]) * t))
+    return R + [prof[-1]]
+def tronc(b, r, h, n=30, graine=2, tourne=0.0):
+    q = random.Random(graine); b.tour((0, 0, -1.6), lisse([(r * 1.75, 0), (r * 1.4, 1.4), (r * 1.12, 3.0), (r, 5.2), (r * .96, h * .55), (r * .98, h * .8), (r * 1.1, h + 1.6)], 4), BOIS, bas=BOISB, n=n, bruit=r * .10, freq=.9 / r * 1.7)
+    for i in range(8): # racines
+        a = i * .7854 + q.uniform(-.16, .16) + tourne; l = r * q.uniform(1.9, 2.5); b.tube([(C(a) * r * .8, S(a) * r * .8, r * .95), (C(a) * r * 1.35, S(a) * r * 1.35, r * .32), (C(a + .15) * l, S(a + .15) * l, -.35)], [r * .30, r * .24, r * .10], BOIS, bas=BOISB, n=9)
+    for i in range(int(h / 1.15)): # cicatrices des vieilles feuilles
+        z = 2.6 + i * 1.15; a0 = q.uniform(0, 6.28); w = q.uniform(1.6, 3.6); b.tube([(C(a0 + w * t / 7) * r * 1.03, S(a0 + w * t / 7) * r * 1.03, z + .12 * S(t * 1.1)) for t in range(8)], [r * .02] + [r * .045] * 6 + [r * .02], '#ffc58a', n=5, sub=2)
+    for i in range(5): # seve rouge
+        a = i * 1.257 + q.uniform(-.3, .3); z = h * q.uniform(.45, .8); l = h * q.uniform(.12, .25); b.tube([(C(a) * r * 1.02, S(a) * r * 1.02, z), (C(a + .05) * r * 1.05, S(a + .05) * r * 1.05, z - l * .5), (C(a) * r * 1.05, S(a) * r * 1.05, z - l)], [r * .03, r * .05, r * .09], SEVE, n=7, sub=3)
+def houppe(b, x, y, z, r, q, c='#3fc46a', bas='#0f7466', pointes='#b6ee56'): # touffe de feuilles en epee
+    b.boule((x, y, z), (r, r, r * .46), c, bas=bas, sub=3, bruit=r * .09, freq=2.6 / r); m = 13
+    for i in range(m): a = i * 6.283 / m + q.uniform(-.1, .1); k = q.uniform(1.12, 1.32); b.tube([(x + C(a) * r * .72, y + S(a) * r * .72, z + r * .12), (x + C(a) * r * 1.02, y + S(a) * r * 1.02, z + r * .22), (x + C(a) * r * k, y + S(a) * r * k, z + r * .12)], [(r * .13, r * .05), (r * .10, r * .035), (r * .01, r * .01)], pointes, n=5, sub=1)
+    for i in range(7): a = i * .9 + q.uniform(0, .4); d = r * q.uniform(.2, .55); b.tube([(x + C(a) * d * .6, y + S(a) * d * .6, z + r * .38), (x + C(a) * d * 1.4, y + S(a) * d * 1.4, z + r * .68)], [(r * .11, r * .04), (r * .01, r * .01)], pointes, n=5, sub=1)
+def ramure(b, h, R, q, r0, n=9, t=2.0):
+    for i in range(n):
+        a = i * 6.283 / n + q.uniform(-.12, .12); d = R * q.uniform(.86, 1.0); z = h + R * q.uniform(.42, .55); x, y = C(a), S(a)
+        b.tube([(x * r0 * .5, y * r0 * .5, h - r0 * .6), (x * d * .42, y * d * .42, h + (z - h) * .5), (x * d * .9, y * d * .9, z)], [r0 * .42, r0 * .26, r0 * .15], BOIS, bas=BOISB, n=8, sub=3); houppe(b, x * d, y * d, z + t * .22, t * q.uniform(.92, 1.1), q)
+        if i % 2 == 0: b.boule((x * d * .82, y * d * .82, z - t * .3), t * .17, '#ff6a3a', sub=2); b.boule((x * d * .82 + t * .22, y * d * .82, z - t * .36), t * .13, '#ffb52e', sub=2)
+    for i in range(5): a = i * 1.257 + .4; d = R * .46; houppe(b, C(a) * d, S(a) * d, h + R * .62 + q.uniform(-.2, .3), t * 1.05, q, c='#57d66a')
+    houppe(b, 0, 0, h + R * .74, t * 1.1, q, c='#7ee05a', pointes='#ffe45e')
+@modele
+def geant(): # arbre-dragon geant : tronc de 2 m de rayon, 15 m avant les branches
+    t = P('tronc'); tronc(t, 2.0, 15.0); b = P('arbre'); q = random.Random(4); ramure(b, 15.0, 7.0, q, 2.2, 9, 2.7); return [t, b]
+@modele
+def arbremere(): # la plus vieille de la foret ; la porte est a ses pieds, son visage au-dessus
+    t = P('tronc'); tronc(t, 6.0, 24.0, n=44, graine=5, tourne=.3927); b = P('arbre'); q = random.Random(9); ramure(b, 24.0, 15.0, q, 6.4, 11, 5.4)
+    f = P('visage'); Y = -6.2
+    f.boule((0, Y - .1, 8.3), (.85, .75, 1.05), '#ffb27a', bas='#d9775a', sub=4)
+    for x in (-1, 1): f.tube([(x * 3.4, Y + 1.15, 11.1), (x * 2.2, Y + .1, 11.7), (x * .9, Y - .05, 11.1)], [.12, .36, .16], '#5fd06a', bas='#1c8a6a', n=9); f.boule((x * 3.1, Y + .65, 8.0), (.75, .35, .5), '#ff8f7a', sub=3)
+    z, e = P('dort'), P('eveil')
+    for x in (-1, 1):
+        z.tube([(x * 2.1 - .85, Y + .10, 9.95), (x * 2.1, Y - .22, 9.45), (x * 2.1 + .85, Y + .10, 9.95)], [.13, .16, .13], '#4a1a34', n=8)
+        e.boule((x * 2.1, Y + .25, 9.8), (.95, .5, 1.05), '#fff6dc', sub=4); e.boule((x * 2.0, Y - .18, 9.75), (.5, .2, .66), '#2fae7a', sub=3); e.boule((x * 2.0, Y - .32, 9.75), (.28, .12, .42), '#2a1622', sub=3); e.boule((x * 2.0 + .16, Y - .44, 10.0), .11, '#ffffff', sub=2)
+    z.tube([(-.6, Y - .2, 6.75), (0, Y - .35, 6.6), (.6, Y - .2, 6.75)], [.09] * 3, '#4a1a34', n=7); e.tube([(-1.3, Y + .0, 7.1), (0, Y - .35, 6.5), (1.3, Y + .0, 7.1)], [.10, .15, .10], '#4a1a34', n=8)
+    return [t, b, f, z, e]
+@modele
+def polypore(): # marche : champignon plat accroche au tronc ; le dessus est a z = 0
+    b = P('marche'); b.tour((0, 0, 0), [(.2, -.62), (.75, -.4), (1.12, -.16), (1.16, -.04), (1.08, 0), (.02, .01)], '#ffe2b0', bas='#e0603a', n=26, bruit=.03)
+    for r, c in ((.92, '#ff8a4a'), (.58, '#ffc46a')): b.tube([(C(q * .5236) * r, S(q * .5236) * r, .0) for q in range(13)], [(.09, .02)] * 13, c, n=5, sub=2)
+    return [b]
+@modele
+def terrasse(): # plancher en demi-lune autour d'un geant ; centre = l'axe du tronc, ouvert vers -Y, dessus a z = 0
+    b = P('sol'); q = random.Random(6); n = 27; A = 3.6; R0, R1 = 1.7, 5.6
+    for i in range(n):
+        a0 = -A / 2 + A * i / n - 1.5708 + .008; a1 = -A / 2 + A * (i + 1) / n - 1.5708 - .008; r = R1 + q.uniform(-.14, .14)
+        prisme(b, [(C(a0) * R0, S(a0) * R0), (C(a0) * r, S(a0) * r), (C(a1) * r, S(a1) * r), (C(a1) * R0, S(a1) * R0)], -.22, q.uniform(-.015, .015), ['#e8a862', '#d18c4e', '#f0b974'][i % 3], bas='#8a4a3c')
+    d = P('deco')
+    for r in (3.0, 5.0): d.tube([(C(a) * r, S(a) * r, -.34) for a in [-A / 2 - 1.5708 + A * k / 14 for k in range(15)]], [.15] * 15, '#a5583a', n=7, sub=2)
+    for i in range(7): a = -A / 2 - 1.5708 + A * (i + .5) / 7; d.tube([(C(a) * 1.7, S(a) * 1.7, -2.9), (C(a) * 3.4, S(a) * 3.4, -1.5), (C(a) * 5.0, S(a) * 5.0, -.4)], [.22, .17, .13], '#a5583a', bas='#6e2f3e', n=8, sub=2)
+    for i in range(10): a = -A / 2 - 1.5708 + A * (i + .5) / 10; d.boule((C(a) * 5.68, S(a) * 5.68, -.12), (.17, .17, .17), ['#ff6a3a', '#ffd23f', '#3fc46a'][i % 3], sub=2); d.tube([(C(a) * 5.68, S(a) * 5.68, -.2), (C(a + .03) * 5.75, S(a + .03) * 5.75, -.9 - .5 * (i % 3))], [.06, .015], '#3fc46a', n=5, sub=1)
+    return [b, d]
+@modele
+def maille(): # 50 cm de pont : une planche, deux lianes, deux cordelettes ; dessus a z = 0
+    b = P('maille'); b.bloc((0, 0, -.07), (1.5, .43, .13), '#f0b56c', biseau=.05, bas='#a5603c')
+    for x in (-1, 1): b.tube([(x * .74, -.26, -.05), (x * .74, .26, -.05)], [.075, .075], '#3fae5a', n=7, sub=1); b.tube([(x * .84, -.26, .62), (x * .84, .26, .62)], [.055, .055], '#4fd06a', n=7, sub=1); b.tube([(x * .74, 0, -.05), (x * .86, 0, .3), (x * .84, 0, .62)], [.028, .024, .028], '#8ae06a', n=5, sub=1)
+    b.tube([(-.86, 0, .6), (-1.02, .05, .46)], [(.09, .02), (.01, .01)], '#c9f06a', n=5, sub=1); return [b]
+@modele
+def lianepont(): # modele a toucher et icone : un petit pont enroule
+    b = P('pont')
+    for i in range(6):
+        y = -1.25 + i * .5; z = .30 - .16 * (1 - (y / 1.25) ** 2); b.bloc((0, y, z), (1.3, .40, .12), ['#f0b56c', '#d99350'][i % 2], biseau=.05, bas='#a5603c')
+    for x in (-1, 1):
+        for y in (-1.5, 1.5): b.tube([(x * .72, y, -.25), (x * .76, y, 1.0)], [.11, .09], '#b5653f', bas='#7a3a3c', n=8, sub=1); b.boule((x * .76, y, 1.05), .13, '#ff6a3a', sub=2)
+        b.tube([(x * .76, -1.5, .92), (x * .74, 0, .62), (x * .76, 1.5, .92)], [.055] * 3, '#4fd06a', n=7); b.tube([(x * .68, -1.5, .32), (x * .66, 0, .12), (x * .68, 1.5, .32)], [.07] * 3, '#3fae5a', n=7)
+        for y in (-.9, -.3, .3, .9): b.tube([(x * .67, y, .2), (x * .74, y, .68)], [.025, .025], '#8ae06a', n=5, sub=1)
+    for i in range(5): b.tube([(.74, -1.0 + i * .5, .66), (.95, -.95 + i * .5, .5)], [(.10, .02), (.01, .01)], '#c9f06a', n=5, sub=1)
+    return [b]
+@modele
+def scarabee(): # il porte Ougo et grimpe aux ecorces ; dos a z = 0.86
+    A, B, O = '#6a55e8', '#2f2a8f', '#ffc93c'
+    c = P('corps', 0, 0, .45); c.boule((0, .16, .5), (.66, .82, .40), A, bas=B, sub=5); c.boule((0, -.58, .5), (.48, .34, .32), '#8a78ff', bas=B, sub=4)
+    c.tube([(0, -.35, .83), (0, .2, .915), (0, .9, .62)], [.022] * 3, '#231a5c', n=6)
+    for x in (-1, 1):
+        for y, r in ((-.12, .13), (.24, .15), (.58, .11)): c.boule((x * .34, y, .80 - abs(y - .15) * .16), (r, r, .07), O, sub=2)
+    c.tour((0, .14, .80), [(.02, -.02), (.46, .0), (.50, .05), (.44, .07), (.02, .07)], '#5fd06a', n=20)   # la selle
+    t = P('tete', 0, -.8, .5); t.boule((0, -.98, .48), (.32, .27, .26), '#8a78ff', bas=B, sub=4); t.yeux(-1.17, .56, .16, .085, blanc=True); t.boule((0, -1.23, .42), (.07, .05, .05), '#ff8fa0', sub=2)
+    t.tube([(0, -1.05, .66), (0, -1.32, .98), (0, -1.30, 1.38), (0, -1.06, 1.62)], [.13, .10, .075, .03], O, bas='#e8813a', n=10)
+    for x in (-1, 1): t.tube([(0, -1.28, 1.3), (x * .2, -1.22, 1.52), (x * .3, -1.12, 1.58)], [.06, .045, .015], O, n=7); t.tube([(x * .2, -1.05, .66), (x * .42, -1.25, .86), (x * .55, -1.22, .98)], [.022, .018, .02], B, n=5); t.boule((x * .55, -1.22, 1.0), .05, '#ff6a8a', sub=2)
+    L = [c, t]
+    for i, y in enumerate((-.42, .14, .66)):
+        for n, x in (('G', 1), ('D', -1)): j = P('jambe%s%d' % (n, i), x * .5, y, .42); j.tube([(x * .48, y, .42), (x * .86, y - .04 + .06 * (i - 1), .52), (x * 1.02, y - .06 + .12 * (i - 1), .04)], [.10, .085, .06], '#3a3298', n=8); j.boule((x * 1.03, y - .1 + .12 * (i - 1), .04), (.09, .12, .05), O, sub=2); L.append(j)
+    return L
+@modele
+def graine(): # bouton qui pousse d'un coup quand on monte dessus. feuille : le plateau, son dessus a z = 0.36
+    b = P('bulbe'); b.boule((0, 0, .16), (.52, .52, .30), '#ff9a4a', bas='#c94a4a', sub=4, bruit=.03)
+    for x in (-1, 1): b.tube([(x * .17 - .07, -.475, .19), (x * .17, -.50, .165), (x * .17 + .07, -.475, .19)], [.016] * 3, '#4a1a34', n=5); b.boule((x * .32, -.42, .11), (.07, .03, .04), '#ff7a6a', sub=1)
+    b.tube([(-.05, -.505, .10), (0, -.515, .085), (.05, -.505, .10)], [.013] * 3, '#4a1a34', n=5)
+    for i in range(5): a = i * 1.257 + .5; b.tube([(C(a) * .35, S(a) * .35, .04), (C(a) * .8, S(a) * .8, -.12)], [.09, .02], '#c94a4a', n=6, sub=1)
+    t = P('tige'); t.tour((0, 0, 0), [(.30, 0), (.20, .12), (.17, .5), (.20, .9), (.28, 1.0)], '#7ee05a', bas='#2fa86a', n=14)
+    f = P('feuille', 0, 0, .36); f.tour((0, 0, 0), [(.15, .12), (.8, .22), (1.08, .30), (1.12, .345), (1.02, .36), (.02, .36)], '#a5ee5a', bas='#2fa86a', n=34)
+    for i in range(9): a = i * .698; f.tube([(C(a) * .95, S(a) * .95, .30), (C(a) * 1.28, S(a) * 1.28, .36), (C(a) * 1.44, S(a) * 1.44, .50)], [(.26, .035), (.2, .03), (.02, .01)], ['#ffd23f', '#a5ee5a', '#ff8a5a'][i % 3], n=7, sub=2); f.tube([(C(a) * .12, S(a) * .12, .365), (C(a) * .92, S(a) * .92, .365)], [(.03, .01), (.012, .008)], '#e4ffb0', n=4, sub=1)
+    L = [b, t, f]
+    for i, a in enumerate((.6, 2.8, 4.6)): p = P('pousse%d' % i); p.tube([(C(a) * .12, S(a) * .12, 0), (C(a) * .55, S(a) * .55, .22), (C(a) * 1.0, S(a) * 1.0, .12)], [(.06, .04), (.24, .035), (.015, .01)], '#6fe05a', n=7, sub=3); L.append(p)
+    return L
+@modele
+def terreau(): # terre noire et riche : la graine y devient geante
+    b = P('terre'); b.tour((0, 0, -.12), [(1.75, 0), (1.55, .16), (1.2, .22), (.02, .2)], '#6a3a58', bas='#3a1c3c', n=34, bruit=.05, freq=2.5); q = random.Random(2)
+    for i in range(12): a = i * .5236; b.boule((C(a) * 1.55, S(a) * 1.55, .05), (.2, .17, .13), ['#8a4a68', '#5a2c50'][i % 2], sub=2, bruit=.05)
+    for i in range(3): r = .35 + i * .36; b.tube([(C(k * .5236) * r, S(k * .5236) * r, .10) for k in range(13)], [(.05, .025)] * 13, '#4a2446', n=5, sub=1)
+    for i in range(8): a = i * .785 + .2; b.tube([(C(a) * 1.5, S(a) * 1.5, .1), (C(a) * 1.52, S(a) * 1.52, .36)], [.025, .02], '#8ae06a', n=5, sub=1); [b.tube([(C(a) * 1.52, S(a) * 1.52, .34), (C(a) * 1.52 + x * .16, S(a) * 1.52, .46)], [(.05, .02), (.01, .01)], '#c9f06a', n=5, sub=1) for x in (-1, 1)]
+    f = P('flamme')
+    for i in range(9): a = i * 2.4; r = .25 + .13 * i; f.boule((C(a) * r, S(a) * r, .115), .045, '#ffe45e', sub=1)
+    return [b, f]
+@modele
+def grandefleur(): # Grande Fleur de seve, fermee tant qu'elle dort ; petales autour de z = 1.5
+    b = P('pied'); b.tube([(.15, 0, -.6), (-.1, .05, .5), (0, 0, 1.45)], [.55, .34, .5], '#4fc46a', bas='#1c7f5a', n=16, haut=(0, 1, 0))
+    for i in range(5): a = i * 1.257 + .3; b.tube([(C(a) * .3, S(a) * .3, .15), (C(a) * 1.3, S(a) * 1.3, .75), (C(a) * 2.3, S(a) * 2.3, .25)], [(.12, .06), (.5, .05), (.02, .02)], '#6fe05a', bas='#2fa86a', n=9, sub=4)
+    for i in range(6): a = i * 1.047; b.tube([(C(a) * .3, S(a) * .3, 1.35), (C(a) * .85, S(a) * .85, 1.6)], [(.2, .05), (.02, .02)], '#2fa86a', n=6, sub=2)
+    c = P('coeur', 0, 0, 1.5); c.boule((0, 0, 1.9), (.52, .52, .5), '#ffd23f', bas='#ff8a2c', sub=4, bruit=.05, freq=6)
+    for i in range(12): a = i * .5236; c.tube([(C(a) * .3, S(a) * .3, 2.2), (C(a) * .62, S(a) * .62, 2.75)], [.03, .025], '#fff0a0', n=5, sub=1); c.boule((C(a) * .63, S(a) * .63, 2.8), .08, '#ff6a3a', sub=2)
+    L = [b, c]
+    for i in range(7): # petale leve ; le jeu l'ouvre
+        a = i * .8976 - 1.5708; x, y = C(a), S(a); p = P('petale%d' % i, 0, 0, 1.5); p.tube([(x * .35, y * .35, 1.45), (x * .85, y * .85, 2.4), (x * .72, y * .72, 3.5), (x * .25, y * .25, 4.2)], [(.22, .06), (.62, .07), (.5, .06), (.03, .03)], '#ffffff', bas='#ffc9b0', n=11, haut=(x, y, 0), sub=5); L.append(p)
+    return L
+@modele
+def grignote(): # chenille gribouillee : elle mange les peintures
+    r = random.Random(7); L = []
+    for k in range(4):
+        y = -.55 + k * .46; s = P('seg%d' % k, 0, y, .34); R = [.40, .34, .30, .22][k]; s.boule((0, y, .36), R, ['#2b1f47', '#3a2a63'][k % 2], sub=3, bruit=.08, freq=6)
+        for i in range(5): a, b, d = r.uniform(0, 6.28), r.uniform(-1, 1), R * r.uniform(1.02, 1.16); m = Euler((b, a, r.uniform(0, 3))).to_matrix(); s.tube([V((0, y, .36)) + m @ V((C(q) * d, S(q) * d, r.uniform(-.03, .03))) for q in [z * .75 for z in range(8)]], [.022] * 8, r.choice(['#5a3f9c', '#1c1230', '#7a4fc0']), n=5, sub=2)
+        for x in (-1, 1): s.tube([(x * .2, y, .18), (x * .36, y, .02)], [.05, .035], '#1c1230', n=5, sub=1)
+        if k == 0:
+            for x in (-1, 1): s.boule((x * .17, y - .30, .52), (.13, .08, .15), '#fdfbff', sub=2); s.boule((x * .15, y - .37, .50), (.05, .025, .07), '#ff2f6d', sub=2); s.tube([(x * .12, y - .1, .7), (x * .2, y - .22, .95), (x * .32, y - .2, .98)], [.022, .016, .02], '#1c1230', n=5)
+            s.boule((0, y - .33, .26), (.2, .09, .12), '#ff2f6d', sub=3)
+            for x in (-.12, -.04, .04, .12): s.tube([(x, y - .40, .34), (x, y - .43, .24)], [.035, .005], '#fdfbff', n=5, sub=1)
+        L.append(s)
+    return L
+def bois_de_cerf(t, x, q): # une ramure, comme un petit arbre
+    B0, B1 = '#d98a5a', '#7a3a4a'; N = [(x * .22, -1.55, 3.35), (x * .75, -1.35, 4.1), (x * 1.35, -1.15, 4.75), (x * 1.75, -1.2, 5.6), (x * 1.6, -1.35, 6.4)]
+    t.tube(N, [.17, .15, .13, .10, .05], B0, bas=B1, n=9, sub=4)
+    for p, d, l in (((x * .75, -1.35, 4.1), (x * .1, -.9, .7), .95), ((x * 1.05, -1.25, 4.45), (x * -.35, .3, 1.1), 1.2), ((x * 1.35, -1.15, 4.75), (x * 1.0, -.2, .5), 1.1), ((x * 1.6, -1.18, 5.25), (x * -.6, -.4, .8), .95), ((x * 1.75, -1.2, 5.6), (x * .8, .35, .6), .95)):
+        d = V(d).normalized(); p = V(p); m = p + d * l * .6 + V((0, 0, .06)); e = p + d * l + V((0, 0, .25)); t.tube([p, m, e], [.09, .07, .035], B0, bas=B1, n=7, sub=3)
+        houppe(t, e.x, e.y, e.z + .06, q.uniform(.38, .5), q, c='#4fc46a', pointes='#c9f06a'); t.boule((e.x, e.y - .3, e.z + .16), .09, q.choice(['#ff6a3a', '#ffd23f', '#ff8ac0']), sub=2)
+    houppe(t, N[-1][0], N[-1][1], N[-1][2] + .1, .5, q, c='#7ee05a', pointes='#ffe45e')
+@modele
+def cerf(): # le Cerf aux Mille Bois
+    A, B, K = '#f0a65a', '#ffe8c0', '#7a3a3c'; q = random.Random(3)
+    c = P('corps', 0, 0, 1.6); c.boule((0, .55, 2.05), (.82, 1.45, .84), A, bas=B, sub=5, taches='#fff3d6', tf=2.6, seuil=.17); c.boule((0, -.55, 2.25), (.72, .7, .82), A, bas=B, sub=4); c.boule((0, 2.0, 2.35), (.2, .2, .28), '#fff3d6', sub=3)
+    c.tube([(0, -.75, 2.6), (0, -1.05, 3.05)], [(.42, .46), (.32, .34)], A, bas=B, n=14, sub=3)
+    for i in range(12): a = i * .5236; c.tube([(C(a) * .42, -.82 + S(a) * .36, 2.75), (C(a) * .66, -.95 + S(a) * .52, 2.42), (C(a) * .6, -1.0 + S(a) * .5, 2.05)], [(.2, .05), (.17, .045), (.02, .02)], ['#4fc46a', '#8ae06a', '#2fa86a'][i % 3], n=6, sub=2)   # collier de feuilles
+    t = P('tete', 0, -.95, 2.95); t.boule((0, -1.3, 3.2), (.42, .5, .42), A, sub=4); t.tube([(0, -1.5, 3.1), (0, -1.95, 2.92), (0, -2.12, 2.88)], [(.32, .3), (.24, .22), (.2, .18)], B, n=12, sub=3); t.boule((0, -2.28, 2.95), (.14, .1, .1), '#5a1830', sub=3); t.tube([(-.14, -2.22, 2.78), (0, -2.28, 2.74), (.14, -2.22, 2.78)], [.018] * 3, '#5a1830', n=5)
+    t.yeux(-1.66, 3.32, .27, .11, blanc=True)
+    for x in (-1, 1): t.tube([(x * .36, -1.2, 3.42), (x * .8, -1.12, 3.52), (x * 1.08, -1.1, 3.38)], [(.1, .06), (.2, .06), (.02, .02)], A, n=8, sub=3); t.boule((x * .3, -1.72, 3.08), (.11, .05, .07), '#ff8f7a', sub=2); bois_de_cerf(t, x, q)
+    t.tube([(C(k * .6) * (.02 + k * .012), -1.72 - .004 * k, 3.56 + S(k * .6) * (.02 + k * .012)) for k in range(12)], [.02] * 12, SEVE, n=5, sub=2)
+    L = [c, t]
+    for n, x, y in (('AG', .42, -.55), ('AD', -.42, -.55), ('RG', .42, 1.35), ('RD', -.42, 1.35)): j = P('jambe' + n, x, y, 1.6); j.tube([(x, y, 1.85), (x, y + .06, 1.0), (x, y, .3)], [.27, .14, .12], A, bas=B, n=11); j.cyl((x, y, 0), .19, .14, .3, K, biseau=.04); L.append(j)
+    return L
+@modele
+def seve(): # la doyenne, une couronne de feuilles sur la tete
+    L = humain('#b5714a', '#5fc46a', '#ff5d4a', '#a02a3c', barbe=False, chignon=True, os=False, main='#b5714a', nez='#9c5638'); t = L[1]
+    for i in range(9): a = i * .698; t.tube([(C(a) * .3, .06 + S(a) * .26, 1.32), (C(a) * .46, .08 + S(a) * .4, 1.52), (C(a) * .5, .08 + S(a) * .44, 1.68)], [(.09, .03), (.11, .025), (.01, .01)], ['#a5ee5a', '#ffd23f'][i % 2], n=6, sub=2)
+    return L
+@modele
+def bourdon(): # l'ami des scarabees, casque a corne
+    L = humain('#e0a074', '#3a2468', '#5a8fe8', '#24408f', barbe=True, os=False, main='#e0a074', nez='#d07f58'); t = L[1]
+    t.boule((0, .1, 1.24), (.50, .46, .30), '#6a55e8', bas='#2f2a8f', sub=4); t.tube([(0, -.22, 1.42), (0, -.42, 1.72), (0, -.30, 2.0)], [.08, .06, .02], '#ffc93c', n=8)
+    for x in (-1, 1): t.boule((x * .3, -.02, 1.45), (.1, .1, .06), '#ffc93c', sub=2)
+    return L
+@modele
+def pepin(): # l'enfant a la feuille
+    L = humain('#8f5638', '#241a38', '#ffd23f', '#c9831e', barbe=False, os=False, main='#8f5638', nez='#7a452b'); t = L[1]
+    t.tour((0, .1, 1.34), [(.02, .16), (.30, .10), (.60, -.04), (.64, -.09), (.58, -.07), (.02, .02)], '#6fe05a', rot=(-.12, 0, 0), n=22); t.tube([(0, .1, 1.48), (.05, .12, 1.7), (.16, .1, 1.8)], [.035, .028, .02], '#2fa86a', n=6, haut=(0, 1, 0)); return L
+@modele
+def moussu(): # petit esprit de mousse qui joue a cache-cache
+    c = P('corps'); c.boule((0, 0, .26), (.30, .28, .27), '#8ae06a', bas='#2fa86a', sub=4, bruit=.05, freq=8); c.yeux(-.25, .32, .105, .05, blanc=True); c.boule((0, -.275, .22), (.04, .02, .025), '#7c2230', sub=1)
+    for x in (-1, 1): c.boule((x * .17, -.24, .22), (.05, .02, .03), '#ff8f7a', sub=1); c.tube([(x * .1, 0, .5), (x * .17, .0, .66), (x * .27, -.02, .72)], [.022, .018, .014], '#a5603c', n=5); c.boule((x * .28, -.02, .74), .05, ['#ff6a3a', '#ffd23f'][x > 0], sub=1); c.boule((x * .13, -.1, .02), (.09, .12, .05), '#a5603c', sub=2)
+    return [c]
+@modele
+def ecorce(): # panneau d'ecorce de 1 m de haut, face vers -Y : le scarabee y grimpe
+    b = P('ecorce'); q = random.Random(8)
+    for i in range(7): x = -1.05 + i * .35; b.tube([(x + q.uniform(-.04, .04), .02, -.08), (x, -.06, .5), (x + q.uniform(-.04, .04), .02, 1.08)], [(.19, .13), (.21, .17), (.19, .13)], ['#d9824e', '#c06a45', '#e8955c'][i % 3], bas='#9a4a42', n=8, sub=2)
+    f = P('flamme')
+    for x in (-.62, .62): f.tube([(x, -.19, 0), (x + .05, -.2, .33), (x - .05, -.2, .66), (x, -.19, 1.0)], [.05] * 4, '#ff6a4a', n=6, sub=2)
+    for z in (.2, .7): f.boule((0, -.21, z), (.13, .05, .10), '#ffd23f', sub=2); [f.boule((x * .17, -.21, z + .16), (.045, .03, .05), '#ffd23f', sub=1) for x in (-1, 0, 1)]   # traces de pattes
+    return [b, f]
+@modele
+def tronccouche(): # arbre tombe en travers du ravin, 17 m selon Y, dessus plat a z = 0
+    b = P('sol'); b.tube([(0, -8.6, -1.35), (.25, -4, -1.3), (-.2, 0, -1.4), (.15, 4, -1.3), (0, 8.6, -1.35)], [1.75, 1.6, 1.55, 1.6, 1.9], BOIS, bas=BOISB, n=24, sub=6, bruit=.12, freq=.8)
+    for v in b.bm.verts:
+        if v.co.z > -.02: v.co.z = -.02 + (v.co.z + .02) * .08
+    d = P('deco'); q = random.Random(5)
+    for i in range(16): x = q.choice((-1, 1)) * q.uniform(.9, 1.35); d.boule((x, q.uniform(-7.5, 7.5), -.12), (q.uniform(.3, .55), q.uniform(.4, .8), .16), q.choice(['#6fe05a', '#3fae5a', '#8ae06a']), sub=2, bruit=.05)
+    for y, x in ((-5.2, 1), (2.6, -1), (5.8, 1)): d.tube([(x * 1.2, y, -1.1), (x * 2.2, y + .3, -.5), (x * 2.7, y + .4, .3)], [.42, .3, .16], BOIS, bas=BOISB, n=9); houppe(d, x * 2.8, y + .4, .45, .6, q)
+    for i in range(5): y = -6.6 + i * 3.1; d.tour((1.42 if i % 2 else -1.42, y, -.55), [(.03, 0), (.42, .02), (.36, .1), (.02, .14)], '#ffb27a', bas='#e0603a', n=14)
+    return [b, d]
+@modele
+def arche(): # racine en arche, 7 m de large
+    b = P('racine'); b.tube([(-3.8, 0, -.8), (-3.5, .1, 1.6), (-2.2, 0, 3.9), (0, -.1, 4.8), (2.2, .1, 4.1), (3.4, 0, 1.8), (3.9, -.1, -.8)], [.85, .62, .5, .46, .52, .64, .9], BOIS, bas=BOISB, n=14, sub=5, bruit=.09, freq=1.4, haut=(0, 1, 0)); q = random.Random(4)
+    for i in range(9): a = .5 + i * .27; x, z = -C(a) * 3.0, S(a) * 4.7; b.tube([(x, -.1, z), (x + .1, -.14, z - .7), (x, -.1, z - 1.1 - .7 * (i % 3))], [(.08, .05), (.07, .04), (.01, .01)], ['#6fe05a', '#3fae5a'][i % 2], n=5, sub=2)
+    for i in range(6): a = .8 + i * .33; b.boule((-C(a) * 2.8, 0, S(a) * 4.7 + .4), (.55, .5, .24), '#6fe05a', sub=2, bruit=.07)
+    b.tube([(-3.5, -.55, 1.5), (-3.9, -1.3, .2), (-4.2, -1.9, -.4)], [.3, .22, .08], BOIS, bas=BOISB, n=8); b.tube([(3.4, .5, 1.5), (4.0, 1.2, .2), (4.3, 1.9, -.4)], [.3, .2, .08], BOIS, bas=BOISB, n=8); return [b]
+@modele
+def crosse(): # jeune fougere geante enroulee
+    b = P('crosse')
+    for x, y, h, s, a in ((0, 0, 2.5, 1, 0), (.5, .3, 1.7, .72, 2.2), (-.45, .35, 1.2, .55, 4.0)):
+        P0 = [(x, y, -.2), (x + .04, y, h * .5)] + [(x + C(a) * s * (.42 - .42 * C(k * .62)) * (1 - k * .055) * 1.0, y + S(a) * s * (.42 - .42 * C(k * .62)) * (1 - k * .055), h * .82 + S(k * .62) * s * .42 * (1 - k * .06)) for k in range(13)]
+        b.tube(P0, [.13 * s, .12 * s] + [(.11 - .006 * k) * s for k in range(13)], '#8ae06a', bas='#1c8a6a', n=8, sub=3, haut=(S(a), -C(a), 0))
+    for i in range(7): a = i * .9; b.tube([(C(a) * .1, S(a) * .1, 0), (C(a) * .5, S(a) * .5, .45), (C(a) * .85, S(a) * .85, .2)], [(.08, .03), (.12, .025), (.01, .01)], ['#4fc46a', '#ffd23f'][i % 3 == 0], n=5, sub=2)
+    return [b]
+@modele
+def arbre_fougere(): # fougere arborescente
+    b = P('arbre'); b.tube([(0, 0, -.2), (.12, 0, 1.4), (-.05, .05, 2.8), (.05, 0, 3.8)], [.34, .22, .2, .24], '#c9704a', bas='#6e2f3e', n=10, bruit=.05, freq=5)
+    for i in range(6): b.tour((.05 * S(i), 0, .5 + i * .55), [(.24, 0), (.31, .08), (.23, .2)], '#e8955c', n=12)
+    for t, (m, l, z, c) in enumerate(((9, 2.5, .15, '#2fae6a'), (7, 1.8, .75, '#7ee05a'))):
+        for i in range(m):
+            a = i * 6.283 / m + t * .3; x, y = C(a), S(a); L0 = [(x * .1, y * .1, 3.8), (x * l * .45, y * l * .45, 4.35 + z), (x * l * .85, y * l * .85, 4.0 + z), (x * l * 1.05, y * l * 1.05, 3.4 + z)]; b.tube(L0, [(.10, .05), (.34, .04), (.26, .035), (.02, .02)], c, bas='#0f7466' if t == 0 else '#2fae6a', n=7, sub=4)
+    for i in range(3): a = i * 2.1; b.tube([(C(a) * .1, S(a) * .1, 3.9), (C(a) * .15, S(a) * .15, 4.8), (C(a) * .4, S(a) * .4, 5.2), (C(a) * .55, S(a) * .55, 4.95)], [.07, .06, .05, .05], '#c9f06a', n=6, sub=3)
+    return [b]
+@modele
+def clochette(): # grandes fleurs en cloche
+    b = P('fleur')
+    for x, y, h, s, c, a in ((0, 0, 1.9, 1, '#ff6a4a', 0), (.4, .25, 1.35, .75, '#ffd23f', 2.0), (-.35, .3, 1.0, .6, '#ff8ac0', 3.9)):
+        e = (x + C(a) * .55 * s, y + S(a) * .55 * s, h * .84); b.tube([(x, y, -.1), (x, y, h * .7), (x + C(a) * .3 * s, y + S(a) * .3 * s, h), e], [.05 * s, .045 * s, .04 * s, .035 * s], '#4fc46a', bas='#1c8a6a', n=6, sub=3, haut=(S(a), -C(a), 0))
+        b.tour((e[0], e[1], e[2] - .5 * s), [(.30 * s, 0), (.36 * s, .02), (.24 * s, .2 * s), (.2 * s, .38 * s), (.04 * s, .52 * s)], c, n=14); b.boule((e[0], e[1], e[2] - .5 * s), (.07 * s, .07 * s, .12 * s), '#fff3a0', sub=2)
+    for i in range(4): a = i * 1.6; b.tube([(C(a) * .06, S(a) * .06, 0), (C(a) * .35, S(a) * .35, .5), (C(a) * .55, S(a) * .55, .55)], [(.08, .03), (.13, .025), (.01, .01)], '#4fc46a', n=5, sub=2)
+    return [b]
+@modele
+def cabane(): # hutte ronde des arbres, au toit de feuilles
+    b = P('hutte'); b.tour((0, 0, 0), [(1.3, 0), (1.42, .5), (1.38, 1.4), (1.2, 1.85), (.05, 1.9)], '#ffcf9a', n=28, taches='#e08a55', tf=2.4, seuil=.2, bas='#c9764a')
+    for z in (.3, 1.6): b.tube([(C(q * .4488) * 1.43, S(q * .4488) * 1.43, z) for q in range(15)], [.05] * 15, '#3fae5a', n=6, sub=1)
+    b.tour((0, 0, 1.95), [(1.9, -.2), (1.98, -.08), (1.3, .55), (.6, 1.15), (.05, 1.5)], '#4fc46a', n=28, bas='#1c8a6a', bruit=.06, freq=3)
+    for t, (m, r, z, c) in enumerate(((16, 1.95, 1.8, '#3fae5a'), (12, 1.4, 2.45, '#7ee05a'), (8, .8, 3.0, '#ffd23f'))):
+        for i in range(m): a = (i + t * .5) * 6.283 / m; b.tube([(C(a) * r * .55, S(a) * r * .55, z + .45), (C(a) * r, S(a) * r, z + .1), (C(a) * r * 1.16, S(a) * r * 1.16, z - .22)], [(.2, .04), (.26, .04), (.02, .02)], c, n=6, sub=2)
+    b.boule((0, -1.3, .75), (.48, .2, .75), '#4a1a34', sub=3); b.tube([(-.52, -1.38, .05), (-.5, -1.4, .9), (0, -1.38, 1.6), (.5, -1.4, .9), (.52, -1.38, .05)], [.08] * 5, '#fff0cf', n=7)
+    f = P('flamme'); f.boule((.95, -1.12, 1.2), (.17, .1, .19), '#ffe06a', sub=2); b.tube([(C(a) * .24 + .95, -1.16, 1.2 + S(a) * .26) for a in [k * .785 for k in range(9)]], [.04] * 9, '#a5603c', n=5, sub=1); return [b, f]
+@modele
+def totemt(): # tete de bois qui tourne sur son socle ; elle regarde vers -Y
+    b = P('socle'); b.tour((0, 0, 0), [(.75, 0), (.8, .15), (.6, .35), (.55, .5), (.62, .6), (.02, .6)], '#a5603c', bas='#6e2f3e', n=24, bruit=.04)
+    for i in range(4): a = i * 1.5708; b.boule((C(a) * .7, S(a) * .7, .3), (.1, .1, .1), '#ffd23f', sub=2)
+    t = P('tete', 0, 0, .6); t.bloc((0, 0, 1.25), (1.0, .95, 1.25), '#ffffff', bas='#d9c0c8', biseau=.28, bruit=.03); t.yeux(-.47, 1.42, .24, .10, blanc=True); t.tube([(0, -.45, 1.2), (0, -.85, 1.1), (0, -1.05, .95)], [.17, .12, .03], '#ffb52e', bas='#e8713a', n=9); t.tube([(-.24, -.47, .87), (0, -.5, .8), (.24, -.47, .87)], [.03] * 3, '#4a1a34', n=6)
+    for i in range(7): a = i * .4488 + .22; t.tube([(C(a) * .35, .1, 1.7 + S(a) * .15), (C(a) * .8, .22, 1.85 + S(a) * .6)], [(.13, .05), (.03, .02)], ['#5fd06a', '#ffd23f'][i % 2], n=6, sub=1)
+    return [b, t]
+@modele
+def pierrevoyage(): # pierre de voyage : la main brille quand Ougo l'a touchee
+    b = P('pierre'); b.bloc((0, 0, 1.2), (1.35, .62, 2.7), '#c9b3d9', bas='#7a5f9c', biseau=.32, bruit=.08, freq=1.6); b.tour((0, 0, -.1), [(1.25, 0), (1.3, .15), (1.0, .32), (.02, .3)], '#a58fc0', bas='#5a4678', n=24, bruit=.06)
+    for i in range(10): a = i * .628; b.boule((C(a) * 1.12, S(a) * 1.12, .16), (.13, .13, .09), ['#ffcf4a', '#ff7a59', '#38c6c0'][i % 3], sub=2)
+    b.tube([(C(q * .4488) * .52, -.335, 1.55 + S(q * .4488) * .62) for q in range(15)], [.045] * 15, '#fff0cf', n=6, sub=1)
+    m = P('main'); m.boule((0, -.33, 1.38), (.21, .06, .23), '#ffffff', sub=3)
+    for a, l in ((.15, .33), (.95, .47), (1.4, .53), (1.85, .48), (2.4, .40)): m.tube([(C(a) * .12, -.33, 1.38 + S(a) * .12), (C(a) * l, -.33, 1.38 + S(a) * l)], [.066, .058], '#ffffff', n=8, sub=2)
+    return [b, m]
+@modele
+def fanion(): # depart de la course
+    b = P('mat'); b.tube([(0, 0, -.3), (0, 0, 2.9)], [.09, .06], '#b5653f', bas='#7a3a3c', n=8, sub=2); b.boule((0, 0, 2.95), .13, '#ffd23f', sub=2); b.tour((0, 0, 0), [(.5, -.1), (.5, .08), (.3, .2), (.02, .2)], '#a58fc0', n=18, bruit=.04)
+    f = P('toile', 0, 0, 2.3); f.tube([(.05, 0, 2.45), (.5, .06, 2.42), (.95, -.05, 2.36), (1.35, 0, 2.3)], [(.03, .32), (.03, .28), (.03, .2), (.01, .02)], '#ff5a3a', n=8, sub=3, haut=(0, 0, 1)); f.boule((.42, -.04, 2.42), (.13, .05, .13), '#fff0cf', sub=2); return [b, f]
+@modele
+def nid():
+    b = P('nid'); r = random.Random(11)
+    for i in range(46): a = r.uniform(0, 6.28); d = r.uniform(1.25, 1.7); z = r.uniform(.05, .55); b.tube([(C(a) * d, S(a) * d, z), (C(a + .45) * d * 1.08, S(a + .45) * d * 1.08, z + r.uniform(-.1, .15)), (C(a + .9) * d, S(a + .9) * d, z + r.uniform(-.1, .1))], [.06, .075, .03], r.choice(['#d99a4e', '#a9683a', '#f0c070', '#8a4a3c']), n=5, sub=2)
+    b.tour((0, 0, 0), [(1.4, .0), (1.2, .14), (.02, .1)], '#f0d08a', n=22, bruit=.05)
+    for i in range(6): a = i * 1.1; b.tube([(C(a) * 1.4, S(a) * 1.4, .4), (C(a + .2) * 1.8, S(a + .2) * 1.8, .95)], [(.1, .02), (.03, .01)], ['#ff8ab0', '#fff0cf', '#ffd23f'][i % 3], n=6, sub=2)
+    return [b]
+@modele
+def perleseve(): # goutte de seve : les veines qui vont a l'Arbre-Mere
+    b = P('perle'); b.boule((0, 0, .02), (.30, .30, .12), '#ffffff', sub=2); b.boule((.1, -.1, .1), (.08, .08, .05), '#ffffff', sub=1); return [b]
+
 for nom, f in M.items():
     if not SEULS or nom in SEULS: ecrire(nom, f())

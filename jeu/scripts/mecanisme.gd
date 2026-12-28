@@ -73,7 +73,8 @@ func _marque(y: float) -> void: # main blanche qui flotte : « on peut memoriser
 func _passage() -> void:
 	var e: float = d.get("s", 1.35); corps = Modele.creer("porte"); corps.scale = Vector3.ONE * e; add_child(corps); corps.get_node("panneau").visible = d.mains > 0 or not _conditions(); add_to_group("interactif"); portee = 3.0
 	var noir := MeshInstance3D.new(); var q := QuadMesh.new(); q.size = Vector2(4.6, 4.4) * e / 1.35; noir.mesh = q; noir.position = Vector3(0, 2.1 * e / 1.35, -0.6); var mt := StandardMaterial3D.new(); mt.albedo_color = Color("#170a22"); mt.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED; noir.material_override = mt; add_child(noir)
-	_solide(boite(Vector3(6, 6, 0.8)), 3.0)
+	if d.has("s"): _solide(boite(Vector3(6, 6, 0.8)), 3.0)
+	else: _solide(boite(Vector3(6, 7, 3)), 3.5); coll.position.z = -1.1   # epaisse : pas de fente entre la porte et le massif
 	if d.mains > 0:
 		var i := 0
 		for c in ["rouge", "jaune", "bleue"]:
@@ -212,7 +213,7 @@ func _physics_process(dt: float) -> void:
 				if d.get("cercle", ["v1", "v2", "v3", "v4"]).all(func(v: String) -> bool: return m.etats.get(v, false)): Etat.faire(d.get("fait", "cercle")); Sons.jouer("resolu", global_position)
 			m.etats[id] = actif; lumiere.visible = actif; var s := (0.45 + 0.55 * clampf(reste / 12.0, 0, 1) if not Etat.fait(d.get("fait", "cercle")) else 1.0) if actif else 0.01; var f: Node3D = corps.get_node("flamme"); f.scale = f.scale.lerp(Vector3(s, s * (1.0 + sin(t * 9.0) * 0.15), s), dt * 8.0); f.rotation.y = t
 		"oeil":
-			var ok := _eclairee(4.0) or Etat.fait(d.get("fait", "pg1"))
+			var ok := _eclairee(d.get("lum", 4.0)) or Etat.fait(d.get("fait", "pg1"))
 			if ok != actif: actif = ok; m.etats[id] = ok; Sons.jouer("dalle" if ok else "non", global_position)
 			corps.get_node("paupiere").rotation.x = lerpf(corps.get_node("paupiere").rotation.x, -2.2 if actif else 0.0, dt * 6.0)
 		"oeuf":

@@ -2,6 +2,7 @@ class_name Objet extends CharacterBody3D
 # Chose qu'on peut peindre, empiler, tirer a la liane : bloc, rondin, tambour, feu, champilampe, pteroplume, boulet.
 var m; var id := ""; var copie := true; var lie: Heros = null; var tenu := false; var vol := false
 var corps: Node3D; var info: Dictionary; var t := 0.0; var depart := Vector3.ZERO; var flamme: Node3D; var mort := false; var brule := 0.0
+var haut := 0.0; var pousse := 0.0; var forme: CollisionShape3D; var ecorce: Mecanisme; var grimpe := 0.0   # graine qui pousse ; scarabee qui grimpe
 var lance := Vector3.ZERO; var attente := 0.0; var vit := 0.0; var cible: Node3D   # lance par une grenouille ; glisse du nenuphar
 const LUMIERES := {"feu": ["#ff9a4a", 1.5, 7.0], "champilampe": ["#6ff5e0", 1.8, 9.0], "luciole": ["#f2ff9a", 1.9, 9.5]}
 func _ready() -> void:
@@ -13,12 +14,13 @@ func _ready() -> void:
 	elif info.has("boite"): var s := BoxShape3D.new(); s.size = info.boite; c.shape = s; c.position.y = info.h
 	var vole: bool = id in ["ptero", "luciole"]
 	if vole: var s := SphereShape3D.new(); s.radius = 0.2; c.shape = s; collision_layer = 0; collision_mask = 0
-	add_child(c); corps = Modele.creer(id); add_child(corps)
+	add_child(c); forme = c; corps = Modele.creer(id); add_child(corps)
 	if copie: Modele.param(corps, "empreinte", 1.0); Modele.pop(corps)
 	if id == "filant": collision_mask |= 32   # il bute aussi sur les tiges des dormeurs
 	if id == "rondin": collision_mask = 1   # les rondins glissent les uns contre les autres
 	if not vole: add_to_group("liable")
-	if id not in ["champilampe", "ptero", "feu", "luciole", "filant"]: add_to_group("poids")
+	if id not in ["champilampe", "ptero", "feu", "luciole", "filant", "graine"]: add_to_group("poids")
+	if id == "scarabee": collision_mask = 1 | 4; for n in corps.get_children(): n.set_meta("p", n.position)
 	if LUMIERES.has(id):
 		add_to_group("lumiere"); var l := OmniLight3D.new(); l.position.y = 1.1 if id != "luciole" else 0.0; l.light_color = Color(LUMIERES[id][0]); l.light_energy = LUMIERES[id][1]; l.omni_range = LUMIERES[id][2]; l.omni_attenuation = 1.0; add_child(l); flamme = corps.get_node_or_null("flamme") if id == "feu" else null
 	if id == "feu": add_to_group("chaud")
@@ -31,6 +33,8 @@ func _physics_process(dt: float) -> void:
 	if mort: return
 	if id == "luciole": _voleter(dt); return
 	if id == "filant": _filer(dt); return
+	if id == "graine" and _pousser(dt): return
+	if id == "scarabee" and _porter(dt): return
 	if id == "grenouille": _ressort(dt)
 	var eau: float = m.eau; var fond: float = m.hauteur(global_position.x, global_position.z); var flotte: bool = info.get("flotte", false)
 	if is_instance_valid(lie) and lie and not lie.inverse:
@@ -85,6 +89,71 @@ func _ressort(dt: float) -> void: # la grenouille attend qu'un poids lui tombe s
 		if o is Objet and o != self and o.id not in ["boulet", "rondin"] and o.lance == Vector3.ZERO and not (is_instance_valid(o.lie) and o.lie):
 			var v: Vector3 = o.global_position - global_position
 			if v.y > 0.6 and v.y < 1.1 and Vector2(v.x, v.z).length() < 0.75: cible = o; corps.get_node("corps").position.y = 0.16; Sons.jouer("croa", global_position); return
+# ------------------------------------------------------------ la graine : un poids dessus, et elle pousse
+func _dessus_a(p: Vector3, y: float, r: float) -> bool: var v := p - global_position; return absf(v.y - y) < 0.3 and Vector2(v.x, v.z).length() < r
+func _charge(y: float, r: float) -> Array: # Ougo, ses betes et les choses posees dessus
+	var l: Array = []; var h: Heros = m.heros
+	if h.monture == null and h.au_sol and _dessus_a(h.global_position, y, r): l.append(h)
+	for o in m.get_children(): if o != self and ((o is Objet and not o.mort and o.id not in ["luciole", "ptero", "boulet"]) or (o is Bete and not o.mort)) and _dessus_a(o.global_position, y, r): l.append(o)
+	return l
+func germer(h_max := 0.0) -> void: # demarre la pousse ; sur la terre noire elle va bien plus haut
+	if pousse > 0.0: return
+	pousse = 2.24 if h_max == 0.0 else h_max
+	for x in get_tree().get_nodes_in_group("terreau"): var v: Vector3 = x.global_position - global_position; if h_max == 0.0 and absf(v.y) < 0.8 and Vector2(v.x, v.z).length() < 1.5: pousse = float(x.d.get("pousse", 7.5)) - 0.36
+	remove_from_group("liable"); if is_instance_valid(lie) and lie: lie.lacher()
+	Sons.jouer("pousse", global_position, 1.0, 1.0 if pousse < 4.0 else 0.8); m.eclaboussure(global_position, Color("#a5ee5a"), 10)
+func _pousser(dt: float) -> bool:
+	if pousse == 0.0:
+		if is_on_floor() and velocity.length() < 0.3 and lance == Vector3.ZERO: attente = attente + dt if not _charge(0.36, 1.05).is_empty() else 0.0; if attente > 0.3: germer()
+		return pousse > 0.0
+	if haut < pousse:
+		var l := _charge(0.36 + haut, 1.25); var pas := minf(pousse - haut, dt * lerpf(7.0, 1.6, clampf(haut / pousse, 0.0, 1.0)))
+		for x in l: if x == m.heros and x.test_move(x.global_transform, Vector3.UP * (pas + 0.05)): pousse = haut; pas = 0.0; break   # une branche au-dessus : elle s'arrete
+		for x in l: x.global_position.y += pas; if x == m.heros: x.porte = 0.2; x.velocity.y = 0.0
+		haut += pas; forme.position.y = 0.18 + haut
+		var f: Node3D = corps.get_node("feuille"); f.position.y = 0.36 + haut; corps.get_node("tige").scale.y = haut + 0.36; f.rotation.y = haut * 0.35
+		for i in 3: var p: Node3D = corps.get_node("pousse%d" % i); var y: float = (haut + 0.3) * [0.28, 0.52, 0.76][i]; p.visible = haut > 0.5; p.position.y = y; p.scale = Vector3.ONE * clampf(haut * 0.4, 0.05, 1.0)
+	return true
+# ------------------------------------------------------------ le scarabee : tout droit, puis il grimpe a l'ecorce
+func siege() -> Vector3: # ou se tient Ougo pendant qu'il grimpe
+	var n := ecorce.global_basis.z; return global_position + n * 1.12 + Vector3.DOWN * 0.45
+func _porter(dt: float) -> bool:
+	var h: Heros = m.heros; var a := avant(); var pas := 0.0
+	if ecorce:
+		var n := ecorce.global_basis.z; var y1: float = ecorce.global_position.y + float(ecorce.d.haut)
+		if grimpe == 0.0:
+			global_position.y = move_toward(global_position.y, y1 + 0.1, 2.5 * dt); pas = 2.5; corps.rotation.x = lerp_angle(corps.rotation.x, -PI / 2.0, minf(1.0, dt * 8.0)); h.porte = 0.2
+			if global_position.y >= y1 + 0.09: grimpe = 0.001; depart = global_position
+		else: # il passe par-dessus le bord
+			grimpe = minf(1.0, grimpe + dt * 1.8); var but := ecorce.global_position - n * 1.9; but.y = m.sommet(but, y1 + 1.5, y1 - 1.5) + 0.03; global_position = depart.lerp(but, grimpe) + Vector3.UP * sin(grimpe * PI) * 0.35; corps.rotation.x = lerp_angle(-PI / 2.0, 0.0, grimpe); pas = 2.0
+			if grimpe >= 1.0: _descendre(); global_position = but
+		if ecorce and h.monture != self: _tomber()
+		_pattes(dt, pas); return true
+	var l := _charge(0.86, 0.95); var ougo: bool = h in l; attente = attente + dt if not l.is_empty() else minf(attente, 0.0)
+	if ougo and attente > 0.3:
+		for e in get_tree().get_nodes_in_group("ecorce"):
+			var r: Vector3 = e.global_basis.inverse() * (global_position - e.global_position)
+			if absf(r.x) < 1.0 and r.z > 0.2 and r.z < 1.45 and absf(r.y) < 1.3 and a.dot(e.global_basis.z) < -0.7: _agripper(e, r.x); return true
+	var va := attente > 0.3 and not (is_instance_valid(lie) and lie) and _sol_devant(a)
+	vit = move_toward(vit, 2.7 if va else 0.0, 9.0 * dt); _pattes(dt, vit)
+	collision_mask = (1 | 4) if ougo else (1 | 4 | 2)   # sans cavalier, il se pose sur Ougo comme les autres choses
+	if vit < 0.05: return false
+	velocity = Vector3(a.x * vit, maxf(velocity.y - 22.0 * dt, -20.0), a.z * vit); var p0 := global_position; move_and_slide()
+	if is_on_wall() and Vector2(global_position.x - p0.x, global_position.z - p0.z).length() < 0.2 * vit * dt: vit = 0.0
+	for x in l: if x is Objet and not x.is_on_floor(): x.global_position += global_position - p0
+	if ougo: h.porte = 0.2
+	return true
+func _sol_devant(a: Vector3) -> bool: var p := global_position + a * 1.05; return m.sommet(p, global_position.y + 0.7, global_position.y - 0.9) > -50.0
+func _agripper(e: Mecanisme, x: float) -> void:
+	ecorce = e; grimpe = 0.0; vit = 0.0; velocity = Vector3.ZERO; collision_layer = 0; remove_from_group("liable"); remove_from_group("poids"); var n := e.global_basis.z; var p := e.global_position + n * 0.42 + e.global_basis.x * clampf(x, -0.6, 0.6); global_position = Vector3(p.x, global_position.y + 0.3, p.z); rotation.y = atan2(-n.x, -n.z)
+	m.heros.monter(self); Sons.jouer("scarabee", global_position)
+func _descendre() -> void: ecorce = null; attente = -1.6; corps.rotation.x = 0.0; collision_layer = 4; add_to_group("liable"); add_to_group("poids"); var h: Heros = m.heros; if h.monture == self: h.monture = null; h.global_position = global_position + Vector3.UP * 0.92; h.velocity = Vector3.ZERO
+func _tomber() -> void: ecorce = null; attente = 0.0; corps.rotation.x = 0.0; collision_layer = 4; add_to_group("liable"); add_to_group("poids"); velocity = Vector3.ZERO   # sans son cavalier, il se laisse glisser
+func _pattes(dt: float, v: float) -> void:
+	brule += dt * v * 5.0; if v > 0.5 and fmod(brule, 3.0) < dt * v * 5.0: Sons.jouer("scarabee", global_position, 0.4)
+	for n in corps.get_children():
+		if n.name.begins_with("jambe"): n.rotation.y = sin(brule + (0.0 if n.name in ["jambeG0", "jambeD1", "jambeG2"] else PI)) * 0.35 * clampf(v, 0.0, 1.0)
+		elif n.name == "tete": n.rotation.z = sin(t * 2.0) * 0.05
 func rebond() -> void:
 	if id == "grenouille": Sons.jouer("croa", global_position); Sons.jouer("rebond", global_position, 0.7); corps.get_node("corps").position.y = 0.3
 	var w := create_tween(); w.tween_property(corps, "scale", Vector3(1.15, 0.6, 1.15), 0.06); w.tween_property(corps, "scale", Vector3.ONE, 0.5).set_trans(Tween.TRANS_ELASTIC).set_ease(Tween.EASE_OUT)

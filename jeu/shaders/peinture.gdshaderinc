@@ -24,7 +24,7 @@ void vertex() {
 }
 void fragment() {
 #ifdef ARBRE
-	if (trop_pres(pm, FRAGCOORD.xy, CAMERA_POSITION_WORLD)) discard;
+	if (!IN_SHADOW_PASS && trop_pres(pm, FRAGCOORD.xy, CAMERA_POSITION_WORLD)) discard;
 #endif
 	vec4 tr = triplan(traits, pm, nm, 0.42);
 	grain = tr.r;
@@ -35,6 +35,9 @@ void fragment() {
 	c = mix(c, oc, empreinte);
 	c = mix(effacer(c, pm, bruit_monde(pm), tr.r), c, max(vif, empreinte));
 	c = mix(c, mix(vec3(0.62, 0.60, 0.78), vec3(0.96, 0.94, 0.98), smoothstep(0.0, 0.4, dot(c, vec3(0.3, 0.6, 0.1)))), pale);
+#ifdef ARBRE
+	if (!FRONT_FACING) c *= vec3(0.62, 0.50, 0.55);
+#endif
 	ALBEDO = mix(c, vec3(1.0), eclat);
 	float r = pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 3.0);
 	EMISSION = c * (lueur + allume) + vec3(1.0, 0.38, 0.08) * empreinte * (0.05 + r * 0.45) + vec3(1.0, 0.75, 0.55) * smoothstep(0.35, 0.5, r) * 0.05 + vec3(eclat * 0.6);

@@ -12,5 +12,8 @@ const TOUT := {
 	"filant": {"nom": "Nénuphar filant", "cout": 1, "d": 2.2, "boite": Vector3(2.2, 0.24, 2.2), "h": 0.0, "flotte": true, "cale": 0.12, "eau": true, "aide": "Peins-le sur l'eau et monte dessus : il file tout droit."},
 	"grenouille": {"nom": "Grenouille ressort", "cout": 2, "d": 1.5, "boite": Vector3(1.05, 0.8, 1.05), "h": 0.4, "aide": "Elle lance loin devant elle Ougo, ou la pierre posée sur son dos."},
 	"luciole": {"nom": "Luciole", "cout": 1, "d": 0.0, "suit": true, "aide": "Elle te suit partout et éclaire autour de toi."},
+	"lianepont": {"nom": "Liane-pont", "cout": 1, "d": 1.6, "pont": true, "boite": Vector3(1.6, 0.5, 3.0), "h": 0.25, "aide": "Elle s'accroche au-dessus du vide, jusqu'à huit pas. On marche dessus."},
+	"graine": {"nom": "Graine géante", "cout": 2, "d": 1.9, "boite": Vector3(1.7, 0.36, 1.7), "h": 0.18, "aide": "Monte dessus : elle pousse d'un coup ! Sur la terre noire, elle devient immense."},
+	"scarabee": {"nom": "Scarabée porteur", "cout": 2, "d": 1.8, "boite": Vector3(1.1, 0.86, 1.5), "h": 0.43, "aide": "Monte sur son dos : il marche tout droit et grimpe aux écorces."},
 	"ptero": {"nom": "Ptéroplume", "cout": 2, "d": 0.0, "aide": "Tiens-le et saute de haut pour planer."},
 }

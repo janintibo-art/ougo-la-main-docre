@@ -3,6 +3,7 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 FICHIERS="OUGO-PC.exe OUGO-VR.exe LICENCES.txt"; NOTES=docs/notes_de_version.md
+[ -s livraison/OUGO-Quest.apk ] && FICHIERS="$FICHIERS OUGO-Quest.apk"   # present seulement quand il est signe avec la cle d'OUGO
 stop() { echo "::error::$1"; exit 1; }
 V=$(sed -n 's/^config\/version="\([0-9.]*\)".*/\1/p' jeu/project.godot)
 [ -n "$V" ] || stop "config/version absente ou refusee dans jeu/project.godot (chiffres et points seulement, comme 0.2.0)"

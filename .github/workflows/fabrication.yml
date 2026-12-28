@@ -1,6 +1,6 @@
 name: Fabrication du jeu
 
-# Chaque changement du jeu est essaye puis compile. Les deux .exe se trouvent en bas de la page de la fabrication.
+# Chaque changement du jeu est essaye puis compile. Les deux .exe et l'APK se trouvent en bas de la page de la fabrication.
 # Pour publier une version : changer config/version dans jeu/project.godot et ecrire docs/notes_de_version.md, avec ce numero.
 on:
   push:
@@ -18,9 +18,11 @@ permissions:
 
 env:
   GODOT_VERSION: "4.8"
+  VENDORS_VERSION: 5.2.1-stable   # module Quest (GodotVR/godot_openxr_vendors)
   # Empreintes des fichiers officiels (page des versions de godotengine/godot-builds). A changer avec le numero.
   MOTEUR_SHA256: df6cc1aa1dab73ae61bfe9607a4cbcd8e9d8312f1c2792bc7234c2c3bb3b8893
   MODELES_SHA256: b8469c093e25fab3b78c8e3e12474cd962550116ba363eac7bb83adc9c730c78
+  VENDORS_SHA256: feeac18cae3274b007607ddd032bdf4aaf3f1f60cba13619b7d7e02019dee2f8
 
 jobs:
   fabriquer:
@@ -122,9 +124,116 @@ jobs:
           }
           if ($rate) { exit 1 }
 
+  quest:
+    name: APK pour Quest 2 et Quest 3
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    outputs:
+      stable: ${{ steps.cle.outputs.stable }}
+    steps:
+      - uses: actions/checkout@v6
+
+      - name: Cache de Godot et du module Quest
+        id: cache-quest
+        uses: actions/cache@v5
+        with:
+          path: |
+            ~/godot-quest
+            outils/quest/addons
+          key: quest-${{ env.GODOT_VERSION }}-${{ env.VENDORS_VERSION }}-v1
+
+      - name: Télécharger Godot, son projet Android et le module Quest
+        if: steps.cache-quest.outputs.cache-hit != 'true'
+        run: |
+          B=https://github.com/godotengine/godot-builds/releases/download/${GODOT_VERSION}-stable/Godot_v${GODOT_VERSION}-stable
+          cd "$RUNNER_TEMP"
+          curl -fsSL --retry 4 -o moteur.zip ${B}_linux.x86_64.zip &
+          curl -fsSL --retry 4 -o modeles.tpz ${B}_export_templates.tpz &
+          curl -fsSL --retry 4 -o module.zip https://github.com/GodotVR/godot_openxr_vendors/releases/download/${VENDORS_VERSION}/godotopenxrvendorsaddon.zip &
+          wait
+          echo "$MOTEUR_SHA256  moteur.zip" | sha256sum -c -
+          echo "$MODELES_SHA256  modeles.tpz" | sha256sum -c -
+          echo "$VENDORS_SHA256  module.zip" | sha256sum -c -
+          mkdir -p ~/godot-quest module
+          unzip -q -p moteur.zip Godot_v${GODOT_VERSION}-stable_linux.x86_64 > ~/godot-quest/godot
+          chmod +x ~/godot-quest/godot
+          unzip -q -j modeles.tpz templates/version.txt templates/android_source.zip -d ~/godot-quest
+          unzip -q module.zip -d module
+          D=$(dirname "$(find module -path '*addons/godotopenxrvendors/plugin.gdextension' | head -1)")
+          rm -rf "$GITHUB_WORKSPACE/outils/quest/addons"; mkdir -p "$GITHUB_WORKSPACE/outils/quest/addons"
+          cp -r "$D" "$GITHUB_WORKSPACE/outils/quest/addons/"
+          rm -r moteur.zip modeles.tpz module.zip module
+
+      - name: Cache de Gradle
+        uses: actions/cache@v5
+        with:
+          path: outils/quest/gradle
+          key: gradle-${{ env.GODOT_VERSION }}-${{ env.VENDORS_VERSION }}-v1
+
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Outils Android, et une carte graphique simulée pour préparer les shaders
+        run: |
+          (yes || true) | "$ANDROID_SDK_ROOT/cmdline-tools/latest/bin/sdkmanager" "platforms;android-36" "build-tools;36.1.0" "platform-tools" > /dev/null
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq --no-install-recommends mesa-vulkan-drivers xvfb > /dev/null
+
+      # Avec les secrets OUGO_CLE_BASE64 et OUGO_CLE_MDP, l'APK a toujours la meme signature : les mises a jour gardent la partie.
+      # Sans eux, une cle jetable sert a cette fabrication seulement, et l'APK n'est pas publie.
+      - name: Clé de signature
+        id: cle
+        env:
+          CLE_BASE64: ${{ secrets.OUGO_CLE_BASE64 }}
+          CLE_MDP: ${{ secrets.OUGO_CLE_MDP }}
+        run: |
+          C="$RUNNER_TEMP/cle_ougo.p12"
+          if [ -n "$CLE_BASE64" ] && [ -n "$CLE_MDP" ]; then
+            base64 -d <<< "$CLE_BASE64" > "$C"
+            keytool -list -keystore "$C" -storepass:env CLE_MDP -alias ougo > /dev/null || { echo "::error::la cle rangee dans les secrets ne s'ouvre pas"; exit 1; }
+            echo "stable=true" >> "$GITHUB_OUTPUT"
+          else
+            JETABLE=$(openssl rand -hex 16); echo "::add-mask::$JETABLE"; echo "CLE_JETABLE=$JETABLE" >> "$GITHUB_ENV"
+            CLE_MDP=$JETABLE keytool -genkeypair -keystore "$C" -storetype PKCS12 -storepass:env CLE_MDP -alias ougo -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=OUGO essai" 2> /dev/null
+            echo "stable=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::APK d'essai : cle jetable, il faudra desinstaller l'ancien avant d'installer le suivant"
+          fi
+
+      - name: Fabriquer OUGO-Quest.apk
+        env:
+          CLE_MDP: ${{ secrets.OUGO_CLE_MDP }}
+        run: |
+          mkdir -p ~/.config/godot; printf '[gd_resource type="EditorSettings" format=3]\n\n[resource]\n' > ~/.config/godot/editor_settings-${GODOT_VERSION}.tres
+          export GODOT=~/godot-quest/godot GABARITS=~/godot-quest SDK="$ANDROID_SDK_ROOT" REGLAGES_EDITEUR=~/.config/godot/editor_settings-${GODOT_VERSION}.tres
+          export OUGO_CLE="$RUNNER_TEMP/cle_ougo.p12" OUGO_CLE_NOM=ougo OUGO_CLE_MDP="${CLE_MDP:-$CLE_JETABLE}" LIMITE=600 LIMITE_QUEST=1500
+          xvfb-run -a -s "-screen 0 1280x720x24" bash outils/quest.sh
+
+      - name: Contrôler l'APK
+        run: SDK="$ANDROID_SDK_ROOT" bash outils/quest_controle.sh
+
+      - name: Effacer la clé
+        if: always()
+        run: rm -f "$RUNNER_TEMP/cle_ougo.p12"
+
+      - uses: actions/upload-artifact@v6
+        with:
+          name: OUGO-Quest
+          path: livraison/OUGO-Quest.apk
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Garder les journaux en cas d'échec
+        if: failure()
+        uses: actions/upload-artifact@v6
+        with:
+          name: journaux-quest
+          path: outils/journaux
+
   publier:
     name: Publier la version
-    needs: [fabriquer, essai-windows]
+    needs: [fabriquer, essai-windows, quest]
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 15
@@ -136,6 +245,13 @@ jobs:
       - uses: actions/download-artifact@v7
         with:
           name: OUGO
+          path: livraison
+
+      - name: Ajouter l'APK, s'il porte la clé d'OUGO
+        if: needs.quest.outputs.stable == 'true'
+        uses: actions/download-artifact@v7
+        with:
+          name: OUGO-Quest
           path: livraison
 
       - name: Publier si le numéro de version est nouveau

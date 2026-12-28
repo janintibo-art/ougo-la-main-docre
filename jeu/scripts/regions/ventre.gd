@@ -20,9 +20,9 @@ static func donnees() -> Dictionary:
 		["chemin", [V.call(0, 50), V.call(0, 26)], 1.4], ["chemin", [V.call(0, 14), V.call(0, 1), V.call(-3, 1), V.call(-8, -3)], 1.3], ["chemin", [V.call(0, -15), V.call(0, -34), V.call(12, -36)], 1.3], ["chemin", [V.call(22, -30), V.call(33, -17), V.call(36, -12)], 1.3],
 	],
 	"decor": {"stalagmite": 60, "lueurs": 150, "champignon": 16, "rocher": 8, "fougere": 24, "lotus": 6},
-	"libre": [[V.call(0, 47), 4.0], [V.call(0, 22), 8.5], [V.call(0, -6), 9.5], [V.call(18, -37), 8.5], [V.call(40, 2), 14.5], [V.call(35, -14), 3.0]],
+	"libre": [[V.call(0, 51.2), 3.0], [V.call(0, 47), 4.0], [V.call(0, 22), 8.5], [V.call(0, -6), 9.5], [V.call(18, -37), 8.5], [V.call(40, 2), 14.5], [V.call(35, -14), 3.0]],
 	"objets": [
-		{"g": "passage", "id": "sortie_v", "p": V.call(0, 53), "a": PI, "vers": "marais", "mains": 0, "entrer": "Ressortir par la gueule", "arrive": Vector3(-8, -1.25, 11), "cap": 0.0},
+		{"g": "passage", "id": "sortie_v", "p": V.call(0, 51.5), "a": PI, "vers": "marais", "mains": 0, "entrer": "Ressortir par la gueule", "arrive": Vector3(-8, -1.25, 11), "cap": 0.0},
 		{"g": "panneau", "p": V.call(3.4, 43.6), "a": -0.5, "txt": ["Le marais a un ventre, et ce ventre a une gardienne.", "« Elle nage quand l'eau est haute. Elle dort quand l'eau s'en va. »"]},
 		{"g": "decor", "m": "tronccouche", "p": V.call(0, 9.5), "a": PI / 2, "h": 3.0, "s": 0.86, "b": Vector3(2.4, 2.8, 12.0), "r": 0.0},   # son ventre touche presque l'eau haute : a pied a maree basse, pas debout sur une feuille
 		{"g": "ammonite", "id": "am_v1", "p": V.call(4.6, 28.6), "a": -0.5}, {"g": "ambre", "p": V.call(-7.5, 24)}, {"g": "ambre", "p": V.call(0, 8)},

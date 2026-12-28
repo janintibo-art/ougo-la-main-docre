@@ -7,6 +7,7 @@ func _ready() -> void:
 		var t: XRPositionalTracker = XRPositionalTracker.new() if n[0] == "head" else XRControllerTracker.new(); t.name = n[0]; t.type = n[1]; XRServer.add_tracker(t); tr[n[0]] = t
 	_tete(); _mains(Vector3(0, -0.3, -1)); j = load("res://jeu.tscn").instantiate(); add_child(j); v = j.vr; await images(30)
 	verif("casque pris en compte, menu titre", v != null and j.hud.ecran == "titre"); await photo("vr_titre")
+	if "volcan" in OS.get_cmdline_user_args(): await cliquer(0); await images(20); await _volcan(); _fin(); return   # seulement la derniere terre
 	await cliquer(0); await images(20); verif("Nouvelle partie au laser", j.joue and j.hud.ecran == "")
 	while not j.hud.lignes.is_empty(): await bouton("right_hand", "ax_button"); await images(2)
 	var h := j.heros; await images(40); var d := v.cam.global_position - h.global_position; verif("tete au-dessus de la maquette (%.1f m derriere, %.1f m plus haut)" % [Vector2(d.x, d.z).length(), d.y], absf(Vector2(d.x, d.z).length() - 5.6) < 0.8 and d.y > 3.8)
@@ -74,7 +75,21 @@ func _ready() -> void:
 	j.charger("toundra", Vector3(-4, 0, 30)); h = j.heros; h.bloque = false; v.cap = 0.0; regard = 0.0; _tete(); v.recentrer(); await images(40); Etat.choisi = Etat.connus.find("chouette"); viser(Vector3(-4, 0.0, 28.4)); await images(12); verif("rond d'arrivee de la chouette", h.anneau.visible and h.anneau.global_position.distance_to(h.pose_pos) > 6.0)
 	entree("right_hand", "trigger", 1.0); await images(4); entree("right_hand", "trigger", 0.0); await images(20); entree("right_hand", "grip", 1.0); await images(4); entree("right_hand", "grip", 0.0); await images(6); entree("left_hand", "grip", 1.0); await images(4); entree("left_hand", "grip", 0.0); var y0 := h.global_position.y; await images(170); ecart = (v.cam.global_position - v._voulu()).length()
 	verif("chouette : la vue vole avec Ougo (%.1f m plus haut, %.2f m d'ecart)" % [h.global_position.y - y0, ecart], h.global_position.y - y0 > 2.0 and ecart < 0.6); await photo("vr_chouette"); await images(260); verif("puis il se pose %s lie %s sol %s" % [h.global_position, h.lie, h.au_sol], h.au_sol and h.lie == null)
+	await _volcan(); _fin()
+func _fin() -> void:
 	print("== VR %s" % ("TOUT BON" if rates == 0 else "%d ECHECS" % rates)); get_tree().quit(0 if rates == 0 else 1)
+func _volcan() -> void:
+	var h: Heros; var ecart := 0.0
+	# le volcan : la canne a piment et la montee sur un geyser, vues de l'interieur ; puis le chat perche, vu en maquette
+	Etat.neuf(); for q in ["bloc", "tortue", "piment", "geyser"]: Etat.apprendre(q)
+	Etat.reglages.vr_doux = true; j.charger("volcan", Vector3(1.0, 0, -9.0)); h = j.heros; h.bloque = false; if j.premiere_personne: await bouton("left_hand", "by_button")
+	v.cap = 0.4; v.recentrer(); await images(60); await photo("vr_volcan"); await bouton("left_hand", "by_button")
+	j.charger("volcan", Vector3(-36, 0.1, 8)); h = j.heros; h.bloque = false; var tv: Node3D = j.monde.creer_copie("tortue", Vector3(-37, -0.6, 8), -PI / 2); h.copies.append(tv); await images(4); h.global_position = tv.global_position + Vector3.UP * 0.7; v.cap = PI / 2; v.recentrer(); await images(30); var pv: Node3D = j.monde.creer_copie("piment", tv.global_position + Vector3(-0.8, 0.7, 0), 0.0); h.copies.append(pv); await images(10); entree("right_hand", "grip", 1.0); await images(4); entree("right_hand", "grip", 0.0); await images(20); suivre(); var x0 := tv.global_position.x; await images(240); ecart = (v.cam.global_position - v._voulu()).length()
+	verif("canne a piment : la vue avance avec la tortue (%.1f m, %.2f m d'ecart, pas de %.2f m)" % [x0 - tv.global_position.x, ecart, bond], h.canne and x0 - tv.global_position.x > 3.0 and ecart < 0.5 and bond < 0.35); await photo("vr_canne"); suivi = false
+	j.charger("volcan", Vector3(48, 0, -24)); h = j.heros; h.bloque = false; await images(20); var gy: Node3D = j.monde.creer_copie("geyser", Vector3(48, j.monde.hauteur(48, -26.4), -26.4), 0.0); h.copies.append(gy); await images(6); var bv: Node3D = j.monde.creer_copie("bloc", gy.global_position + Vector3.UP * 0.3, 0.0); h.copies.append(bv); await images(20); h.global_position = bv.global_position + Vector3.UP * 1.35; v.recentrer(); await images(10); suivre(); var yv := h.global_position.y; var hautv := 0.0; var pire := 0.0
+	for i in 560: await images(1); hautv = maxf(hautv, h.global_position.y - yv); pire = maxf(pire, (v.cam.global_position - v._voulu()).length())
+	verif("geyser : la vue monte avec Ougo (%.1f m, %.2f m d'ecart au pire)" % [hautv, pire], hautv > 3.0 and pire < 0.6); suivi = false; await bouton("left_hand", "by_button")
+	j.charger("panier", Vector3(0.4, 0, -37.9)); h = j.heros; h.bloque = false; j.monde.boss.coups = 2; j.monde.boss._couleur(); j.monde.boss.etat = "guette"; j.monde.boss.chrono = 99.0; j.monde.boss.global_position = j.monde.boss.centre + Vector3.UP * 4.2; v.cap = -0.9; incl = -0.12; _tete(); v.recentrer(); await images(60); var ov: Vector3 = v.cam.global_basis.inverse() * (j.monde.boss.global_position + Vector3.UP * 3.0 - v.cam.global_position); verif("le chat perche est dans la vue (%.0f degres vers le haut)" % rad_to_deg(atan2(ov.y, -ov.z)), ov.z < 0.0 and absf(atan2(ov.y, -ov.z)) < 0.7); await photo("vr_ronron")
 var suivi := false; var bond := 0.0; var cam0 := Vector3.ZERO   # plus grand pas de la vue d'une image a l'autre, les yeux ouverts
 func suivre() -> void: suivi = true; bond = 0.0; cam0 = v.cam.global_position
 func verif(q: String, ok: bool) -> void:

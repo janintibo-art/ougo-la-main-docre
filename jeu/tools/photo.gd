@@ -122,14 +122,14 @@ const VUES := {
 	"vo_lac": {"reg": "volcan", "p": Vector3(-24.8, 0, -20), "l": 1.75, "t": -0.32, "r": 11.0, "c": ["bloc", "tortue"], "vers": -1.6, "f": [["tortue", Vector3(-29.5, -0.6, -20)]], "att": 70},
 	"vo_anse": {"reg": "volcan", "p": Vector3(-49.4, 0, -23.0), "l": 0.3, "t": -0.42, "r": 10.0, "c": ["bloc", "piment"], "vers": 3.0, "f": [["piment", Vector3(-48.4, 0.1, -26.0)]], "att": 60},
 	"vo_canal": {"reg": "volcan", "p": Vector3(-39.0, 0.2, 8), "l": -1.3, "t": -0.45, "r": 11.0, "c": ["bloc", "tortue", "piment"], "vers": -1.6, "canne": Vector3(-39.0, -0.6, 8), "att": 40},
-	"vo_patte_o": {"reg": "volcan", "p": Vector3(-64.2, 0, 22.4), "l": 1.3, "t": -0.10, "r": 9.0, "c": ["bloc", "tortue"], "vers": -1.6, "att": 30},
-	"vo_patte_rose": {"reg": "volcan", "p": Vector3(-64.2, 0, 22.4), "l": 1.3, "t": 0.02, "r": 10.0, "c": ["bloc", "tortue"], "vers": -1.6, "faits": ["patte_o"], "att": 40},
+	"vo_patte_o": {"reg": "volcan", "p": Vector3(-64.6, 0, 21.8), "l": 1.62, "t": -0.12, "r": 7.0, "c": ["bloc", "tortue"], "vers": -1.6, "att": 30},
+	"vo_patte_rose": {"reg": "volcan", "p": Vector3(-64.6, 0, 21.8), "l": 1.62, "t": 0.02, "r": 7.0, "c": ["bloc", "tortue"], "vers": -1.6, "faits": ["patte_o"], "att": 40},
 	"vo_cuvette": {"reg": "volcan", "p": Vector3(41.0, 0, -22.6), "l": -0.6, "t": -0.32, "r": 11.0, "c": ["bloc", "geyser"], "vers": 2.2, "faits": ["bouchon_2"], "att": 128},
 	"vo_soupirs": {"reg": "volcan", "p": Vector3(53.0, 0, 0.6), "l": -0.9, "t": -0.35, "r": 13.0, "c": ["bloc", "geyser"], "vers": 1.4, "att": 80},
 	"vo_soupirs2": {"reg": "volcan", "p": Vector3(55.0, 0, -1.0), "l": 3.6, "t": -0.12, "r": 11.0, "c": ["bloc", "geyser"], "vers": 0.4, "faits": ["patte_e"], "att": 130},
 	"vo_patte_e": {"reg": "volcan", "p": Vector3(58.6, 10.6, 12.2), "l": 3.3, "t": -0.12, "r": 8.0, "c": ["bloc"], "vers": 0.2, "faits": ["patte_e"], "att": 30},
 	"vo_douves": {"reg": "volcan", "p": Vector3(31.4, 0, 49), "l": -1.35, "t": -0.30, "r": 11.0, "c": ["bloc", "lianepont"], "vers": 1.57, "att": 50},
-	"vo_patte_s": {"reg": "volcan", "p": Vector3(53.8, 0, 49.6), "l": -1.3, "t": -0.12, "r": 9.0, "c": ["bloc"], "vers": 1.57, "faits": ["bouchon_3"], "att": 30},
+	"vo_patte_s": {"reg": "volcan", "p": Vector3(54.6, 0, 49.2), "l": -1.57, "t": -0.12, "r": 9.0, "c": ["bloc"], "vers": 1.57, "faits": ["bouchon_3"], "att": 30},
 	"vo_cheminee": {"reg": "volcan", "p": Vector3(47.6, 0, 34.6), "l": 0.35, "t": -0.12, "r": 11.0, "c": ["bloc", "geyser"], "vers": 3.4, "f": [["geyser", Vector3(46, 0, 31.2)]], "att": 110},
 	"vo_bombe": {"reg": "volcan", "p": Vector3(-37.6, 0, 54), "l": 1.35, "t": -0.30, "r": 9.0, "c": ["bloc", "scarabee"], "vers": -1.6, "att": 50},
 	"vo_marmites": {"reg": "volcan", "p": Vector3(-6.0, 0, 48.0), "l": 0.5, "t": -0.42, "r": 13.0, "c": ["bloc", "feu"], "vers": 3.4, "att": 40},
@@ -139,12 +139,13 @@ const VUES := {
 	"vo_carte": {"reg": "volcan", "p": Vector3(0, 0, -10), "c": ["bloc"], "faits": ["vu_marais", "vu_foret", "vu_toundra", "vu_volcan", "patte_o"], "ecran": "carte"},
 	"vo_roue": {"reg": "volcan", "p": Vector3(0, 0, -10), "c": ["bloc", "rondin", "tambour", "feu", "champilampe", "raptounet", "mammouton", "ptero", "filant", "grenouille", "luciole", "lianepont", "scarabee", "graine", "glacon", "chouette", "traineau", "tortue", "piment", "geyser"], "vie": 12, "ecran": "roue", "sel": 18},
 	"pa_dessus": {"reg": "panier", "p": Vector3(0, 0, 45), "haut": 95.0},
-	"pa_quai": {"reg": "panier", "p": Vector3(1.0, 0, 28.6), "l": 0.2, "t": -0.42, "r": 12.0, "c": ["bloc", "tortue"], "vers": 3.1, "f": [["tortue", Vector3(0, -0.6, 21.0)]], "att": 40},
+	"pa_quai": {"reg": "panier", "p": Vector3(0.6, 0, 26.2), "l": 0.0, "t": -0.35, "r": 9.0, "c": ["bloc", "tortue"], "vers": 3.1, "f": [["tortue", Vector3(0, -0.6, 21.0)]], "att": 40},
 	"pa_rotonde": {"reg": "panier", "p": Vector3(1.0, 0, -13.0), "l": -1.2, "t": -0.25, "r": 11.0, "c": ["bloc", "geyser"], "vers": 1.6, "faits": ["bouchon_v1"], "att": 40},
 	"pa_croute": {"reg": "panier", "p": Vector3(-35.6, 0, -5.4), "l": 1.9, "t": -0.35, "r": 10.0, "c": ["bloc", "glacon"], "vers": -1.6, "faits": ["bouchon_v1", "porte_v2"], "att": 40},
 	"pa_couvercle": {"reg": "panier", "p": Vector3(-29.4, 0, -25.4), "l": 0.5, "t": -0.25, "r": 11.0, "c": ["bloc", "glacon"], "vers": -2.2, "faits": ["bouchon_v1", "porte_v2", "porte_v3"], "att": 116},
 	"pa_boss": {"reg": "panier", "p": Vector3(-9.0, 0, -48.0), "l": -0.7, "t": -0.25, "r": 12.0, "c": ["bloc", "piment"], "vers": 1.8, "att": 60},
-	"pa_boss2": {"reg": "panier", "p": Vector3(4.0, 0, -51.6), "l": 3.4, "t": -0.12, "r": 11.0, "c": ["bloc", "piment"], "vers": 0.0, "att": 100},
+	"pa_perche": {"reg": "panier", "p": Vector3(0.4, 0, -37.9), "l": -0.9, "t": -0.3, "r": 9.0, "c": ["bloc", "piment", "geyser"], "vers": 2.6, "coups": 2, "att": 60},
+	"pa_gueri": {"reg": "panier", "p": Vector3(0.3, 0, -37.4), "l": -0.75, "t": -0.2, "r": 9.0, "c": ["bloc", "piment", "geyser"], "vers": 2.2, "faits": ["ronron", "bouchon_v1", "porte_v2", "porte_v3"], "att": 40},
 	"porte_volcan": {"p": Vector3(39, 0, 60), "l": 3.3, "t": -0.25, "r": 11.0, "c": ["bloc"], "faits": ["mammouth"], "vers": 0.0, "att": 60},
 	"m_roue": {"reg": "marais", "p": Vector3(22, 0, 12), "c": ["bloc", "rondin", "tambour", "feu", "champilampe", "raptounet", "mammouton", "ptero", "filant", "grenouille", "luciole"], "ecran": "roue"},
 }
@@ -163,6 +164,7 @@ func _ready() -> void:
 		if v.has("vie"): Etat.vie_max = v.vie; Etat.vie = v.vie - 1; Etat.ocre_max = 7
 		j.charger(v.get("reg", "vallee"), v.p); j.hud.ecran = ""; j.joue = true; j.heros.bloque = false; j.hud.avis_t = 0; j.heros.corps.rotation.y = v.get("vers", PI); j.lacet = v.get("l", 0.3); j.tangage = v.get("t", -0.5); j.recul = v.get("r", 9.0); j.recul_vu = j.recul
 		for f in v.get("f", []): var o := j.monde.creer_copie(f[0], f[1], PI if f[0] != "rondin" else 0.05); j.heros.copies.append(o)
+		if v.has("coups"): j.monde.boss.coups = v.coups; j.monde.boss._couleur(); j.monde.boss.global_position = j.monde.boss.centre + Vector3.UP * (4.2 if v.coups == 2 else 0.0); j.monde.boss.etat = "guette"; j.monde.boss.chrono = 9.0
 		if v.get("basse"): j.monde.maree_vite(true)
 		if v.has("peint"): Etat.choisi = Etat.connus.find(v.peint); await images(8); j.heros.peindre()
 		if v.get("ptero"): j.heros.peindre(); j.heros.set_physics_process(true)

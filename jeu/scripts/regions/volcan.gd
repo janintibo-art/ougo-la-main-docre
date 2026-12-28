@@ -6,7 +6,7 @@ static func donnees() -> Dictionary:
 	"nom": "Volcan Ronron", "taille": 160.0, "pas": 0.5, "base": 0.0, "houle": 0.30, "eau": -0.45, "lave": true, "depart": Vector3(0, 0, -64), "musique": "volcan", "bord": 73.0, "palette": "volcan",
 	"blancs": [[V.call(-66, 23), 9.0, "patte_o"], [V.call(59, 14.5), 8.0, "patte_e"], [V.call(57, 49), 9.0, "patte_s"]],
 	"buts": [["patte_o", "patte", "#ffb02e"], ["patte_e", "patte", "#ff6f9f"], ["patte_s", "patte", "#b06bff"]], "buts_finis": "Les trois Pattes sont chaudes. Au sud, Ronron a ouvert les yeux !",
-	"carte": {"mots": [[V.call(0, -20), "Bouillotte-les-Bains"], [V.call(0, -70), "Vallée"], [V.call(0, 68), "Le Panier"], [V.call(-35, -20), "Lac Moustache"], [V.call(-49, 8), "Canal"], [V.call(43, -25), "La Cuvette"], [V.call(59, -4), "Champ des Soupirs"], [V.call(46, 28), "Cheminée"], [V.call(46, 49), "Les Douves"], [V.call(-14, 37), "Étang des Marmites"], [V.call(-54, 54), "Couloir de la Bombe"], [V.call(18, 7), "Cloquettes"], [V.call(24, -49), "La Queue"]],
+	"carte": {"mots": [[V.call(6, -13), "Bouillotte-les-Bains"], [V.call(0, -70), "Vallée"], [V.call(0, 68), "Le Panier"], [V.call(-37, -31), "Lac Moustache"], [V.call(-49, 8), "Canal"], [V.call(43, -25), "La Cuvette"], [V.call(56, -6), "Les Soupirs"], [V.call(46, 28), "Cheminée"], [V.call(46, 49), "Les Douves"], [V.call(-14, 37), "Étang des Marmites"], [V.call(-46, 54), "Couloir de la Bombe"], [V.call(18, 7), "Cloquettes"], [V.call(24, -49), "La Queue"]],
 		"buts": [["patte_o", V.call(-67, 21), "#ffb02e"], ["patte_e", V.call(59, 14), "#ff6f9f"], ["patte_s", V.call(58, 48), "#b06bff"]]},
 	"formes": [
 		# la porte du nord, vers la vallee ; la queue du chat, un fleuve de lave

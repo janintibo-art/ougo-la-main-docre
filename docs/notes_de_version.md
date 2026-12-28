@@ -1,4 +1,4 @@
-**Version 0.4.1**, le jeu arrive sur Quest 2 et Quest 3 sans PC, et la Toundra est corrigée.
+**Version 0.5.0**, une cinquième terre : le Volcan Ronron.
 
 **Un jeu d'aventure et d'énigmes, pour PC Windows, PC VR, Quest 2 et Quest 3.** Ougo est un petit homme préhistorique. Sa main d'ocre se souvient des choses qu'elle touche, et il les repeint où il veut pour résoudre les énigmes.
 
@@ -6,17 +6,31 @@
 
 - `OUGO-PC.exe` : pour jouer à l'écran, au clavier et à la souris ou à la manette.
 - `OUGO-VR.exe` : pour un casque relié au PC. Avec un Quest, lancer d'abord Quest Link. Sans casque, il s'ouvre à l'écran.
-- `OUGO-Quest.apk` : pour un Quest 2, un Quest 3 ou un Quest 3S, sans PC. À installer avec SideQuest. Nouveau, et jamais encore essayé dans un vrai casque.
+- `OUGO-Quest.apk` : pour un Quest 2, un Quest 3 ou un Quest 3S, sans PC. À installer avec SideQuest. Il s'installe par-dessus la version 0.4.1, en gardant la partie.
 
 Un seul fichier suffit, et ceux du PC ne s'installent pas. Les commandes sont dans le menu « Commandes » du jeu. Une partie commencée avec une version d'avant continue dans celle-ci.
 
 **Nouveau dans cette version**
 
-- Le jeu se joue directement dans le casque, sans PC, avec `OUGO-Quest.apk`. L'image est allégée : moins d'herbe, ombres plus simples. Le titre du menu pause montre les images par seconde : 72, c'est parfait.
-- Si tu avais installé l'APK d'essai du 28 décembre, il faut le désinstaller une fois. Les versions suivantes s'installeront par-dessus, en gardant la partie.
+- Le Volcan Ronron, derrière la porte du sud-est de la vallée. Elle s'ouvre quand le Mammouth Endormi est réveillé.
+- Trois empreintes : la tortue de basalte, qui flotte sur la lave et suit les piments, le piment boum, qui explose quand il a chaud, et le geyser, qui soulève ce qu'on pose dessus.
+- Trois Pattes à réchauffer avec la main d'ocre : chacune rend un ronron au volcan.
+- La canne à piment : debout sur la tortue, tiens un piment au bout de la liane, et elle va où tu veux.
+- Au-dessus de la lave, la liane-pont brûle : elle devient une mèche.
+- Bouillotte-les-Bains et ses bains chauds, cinq chatons de braise à retrouver, une course de tortues, les Cloquettes et d'autres secrets.
+- Le Panier de Ronron, une grotte de trois salles, et son gardien, Ronron lui-même.
+- Deux nouvelles musiques et vingt bruitages.
 
 **Corrigé dans cette version**
 
+- Dans la Toundra, un glaçon collé à un mur courbe ne part plus de travers, et un traîneau peint dans une paroi n'emporte plus Ougo sous la terre.
+- Au casque, avec la caméra « par sauts », l'image ne saute plus de côté pendant une descente en traîneau.
+- Tomber dans l'eau à cause d'un coup ne coûte plus qu'une flamme au lieu de deux.
+
+**Arrivé avec la version 0.4.1**
+
+- Le jeu se joue directement dans le casque, sans PC, avec `OUGO-Quest.apk`. L'image est allégée : moins d'herbe, ombres plus simples. Le titre du menu pause montre les images par seconde : 72, c'est parfait.
+- Si tu avais installé l'APK d'essai du 28 décembre, il faut le désinstaller une fois. Les versions suivantes s'installeront par-dessus, en gardant la partie.
 - Une partie sauvée tout contre un mur de glace courbe pouvait reprendre dans la glace, sans moyen d'en sortir. Ougo reprend maintenant juste à côté.
 - Un traîneau ou une graine peints contre une paroi ne passent plus sous le sol, et enjamber un traîneau au pied d'une falaise ne fait plus perdre de flammes.
 - Dans la Toundra, quatre énigmes pouvaient se passer sans utiliser ce qu'elles apprennent : les deux murs courbes, le Cristal bleu et la dalle du glacier. Un rideau de vent garde maintenant le balcon de la dalle.
@@ -57,12 +71,13 @@ Un seul fichier suffit, et ceux du PC ne s'installent pas. Les commandes sont da
 - La Vallée des Fougères, avec dix énigmes, et la Grotte des Premières Mains avec l'Auroch Blanc.
 - Le Marais aux Champilampes, sa marée que l'on commande, et le Ventre du Marais avec la Grande Salamandre.
 - La Forêt des Arbres-Dragons, ses trois Grandes Fleurs, et le Cœur de l'Arbre-Mère avec le Cerf aux Mille Bois.
+- La Toundra des Mammoutons, ses trois Cristaux, et le Grand Sommeil avec le Mammouth Endormi.
 - En VR : le monde vu comme une maquette, ou dans la peau d'Ougo.
 
-Ce sont les quatre premières des dix terres prévues.
+Avec le Volcan Ronron, ce sont les cinq premières des dix terres prévues.
 
 **Si Windows bloque le jeu** : sur la fenêtre bleue, choisir « Informations complémentaires », puis « Exécuter quand même ». Le jeu n'a pas de signature payante.
 
-Cette version a été essayée avec un casque simulé, pas encore avec un vrai casque.
+La version précédente fonctionne bien sur un vrai Quest 2. Celle-ci a été essayée à l'écran et avec un casque simulé.
 
 `LICENCES.txt` contient les licences du moteur Godot, avec lequel le jeu est fabriqué.

@@ -107,20 +107,21 @@ func _gourmande(dt: float) -> Variant: # la Grignote va d'abord manger la peintu
 func _bulle(dt: float) -> Vector3: # la Cloquette sautille ; elle ne resiste pas a un piment, l'avale, gonfle, et fait pop avec ses voisines
 	var h: Heros = m.heros
 	if mord > 0.0:
-		mord -= dt; var k := 1.0 - mord / 0.9; corps.scale = Vector3.ONE * (1.0 + 0.7 * k + sin(t * 34.0) * 0.06 * k)
+		mord -= dt; var k := 1.0 - mord / 1.3; corps.scale = Vector3.ONE * (1.0 + 0.7 * k + sin(t * 34.0) * 0.06 * k)
 		if mord <= 0.0:
 			Boum.image(m, global_position + Vector3.UP * 0.4, 0.55); var l: Array = get_tree().get_nodes_in_group("ennemis").filter(func(b: Node3D) -> bool: return b is Bete and b != self and b.id == "cloquette" and b.global_position.distance_to(global_position) < 2.6)
 			gel = 0.0; toucher(9, global_position + dirc); for b in l: b.gel = 0.0; b.toucher(9, global_position)
 		return Vector3.ZERO
 	for o in h.copies: if is_instance_valid(o) and o is Objet and o.id == "glacon" and not o.mort and o.global_position.distance_to(global_position) < 1.6: gel = 1.0; m.eclaboussure(global_position + Vector3.UP * 0.4, Color("#bfe9ff"), 5); return Vector3.ZERO   # le froid la fige
 	var miam: ObjetVolcan = null; var r := 10.0; for o in get_tree().get_nodes_in_group("piments"): var e: float = o.global_position.distance_to(global_position); if o.copie and o.sent_bon() and not o.is_queued_for_deletion() and e < r and absf(o.global_position.y - global_position.y) < 2.0: r = e; miam = o
-	if miam and r < 1.0: miam.manger(); mord = 0.9; Sons.jouer("miam", global_position, 0.8, 1.4); return Vector3.ZERO
+	var envie: Node3D = miam; if miam == null: for b in get_tree().get_nodes_in_group("ennemis"): if b is Bete and b != self and b.id == "cloquette" and b.mord > 0.0 and b.global_position.distance_to(global_position) < 6.0 and b.global_position.distance_to(global_position) > 1.4: envie = b   # jalouse : elle accourt voir celle qui a mange
+	if miam and r < 1.0: miam.manger(); mord = 1.3; Sons.jouer("miam", global_position, 0.8, 1.4); return Vector3.ZERO
 	var d := global_position.distance_to(h.global_position); var vu: bool = maison.distance_to(h.global_position) < garde and d < 9.0 and not h.bloque and absf(h.global_position.y - global_position.y) < 2.5
 	if miam == null and vu and d < 0.95 and attaque <= 0.0: attaque = 1.3; h.blesser(1, global_position)
 	if is_on_floor():
 		corps.scale = Vector3(1.0 + 0.10 * maxf(0.0, 0.4 - repos), 1.0 - 0.35 * maxf(0.0, 0.4 - repos), 1.0 + 0.10 * maxf(0.0, 0.4 - repos)); if repos > 0.0: return Vector3.ZERO
-		if global_position.distance_to(but) < 1.0 or (miam == null and not vu and randf() < 0.3): but = maison + Vector3(randf_range(-1, 1), 0, randf_range(-1, 1)) * 3.5
-		var ou: Vector3 = miam.global_position if miam else (h.global_position if vu else but); var v := (ou - global_position) * Vector3(1, 0, 1); repos = 1.15 if miam == null else 0.8; dirc = v.normalized() * minf(4.2, v.length() / 0.5); velocity.y = 5.6; corps.scale = Vector3(0.9, 1.2, 0.9); if vu or miam: Sons.jouer("bulles", global_position, 0.35, 1.7)
+		if global_position.distance_to(but) < 1.0 or (envie == null and not vu and randf() < 0.3): but = maison + Vector3(randf_range(-1, 1), 0, randf_range(-1, 1)) * 3.5
+		var ou: Vector3 = envie.global_position if envie else (h.global_position if vu else but); var v := (ou - global_position) * Vector3(1, 0, 1); repos = 1.15 if envie == null else 0.5; dirc = v.normalized() * minf(4.2, v.length() / 0.5); velocity.y = 5.6; corps.scale = Vector3(0.9, 1.2, 0.9); if vu or miam: Sons.jouer("bulles", global_position, 0.35, 1.7)
 	return dirc
 func _ennemie(_dt: float) -> Vector3:
 	if id == "cloquette": return _bulle(_dt)

@@ -14,9 +14,9 @@ static func donnees() -> Dictionary:
 		["chemin", [V.call(0, 50), V.call(0, 6)], 1.4], ["place", V.call(0, -40), 6.0],
 	],
 	"decor": {"stalagmite": 70, "champignon": 24, "rocher": 14, "fougere": 16},
-	"libre": [[V.call(0, 47), 4.0], [V.call(0, 24), 6.5], [V.call(0, -11), 4.5], [V.call(0, 3), 4.0], [V.call(0, -40), 11.5], [V.call(13, 46), 2.0]],
+	"libre": [[V.call(0, 51.2), 3.0], [V.call(0, 47), 4.0], [V.call(0, 24), 6.5], [V.call(0, -11), 4.5], [V.call(0, 3), 4.0], [V.call(0, -40), 11.5], [V.call(13, 46), 2.0]],
 	"objets": [
-		{"g": "passage", "id": "sortie", "p": V.call(0, 53), "a": PI, "vers": "vallee", "mains": 0, "entrer": "Sortir de la grotte", "arrive": Vector3(10, 0, -66), "cap": 0.0},
+		{"g": "passage", "id": "sortie", "p": V.call(0, 51.5), "a": PI, "vers": "vallee", "mains": 0, "entrer": "Sortir de la grotte", "arrive": Vector3(10, 0, -66), "cap": 0.0},
 		{"g": "source", "id": "champilampe", "p": V.call(-3.5, 44)}, {"g": "ambre", "p": V.call(13, 46)}, {"g": "ambre", "p": V.call(6.5, 24)}, {"g": "ambre", "p": V.call(-9, -4), "h": 0.35},
 		{"g": "fresque", "img": "fresque_mains", "p": V.call(-3.6, 39.6), "h": 2.0, "a": 0.55, "l": 3.4},
 		{"g": "panneau", "p": V.call(3.2, 42.5), "a": -0.5, "txt": ["Ici, les tout premiers humains ont posé leurs mains.", "Dans le noir, deux yeux de cristal dorment. La lumière les réveille."]},

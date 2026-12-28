@@ -14,6 +14,8 @@ Jeu d'aventure et d'énigmes pour PC Windows et PC VR. Ougo est un petit homme p
 | ![Le scarabée grimpe à l'écorce](captures/f_grimpe.jpg) | ![Le Cerf aux Mille Bois](captures/a_perche.jpg) |
 | ![Moufleville sous les aurores](captures/t_aurore.jpg) | ![Le lac Miroir](captures/t_lac.jpg) |
 | ![La Grande Glissade](captures/t_saut.jpg) | ![Le Mammouth Endormi](captures/i_boss.jpg) |
+| ![Bouillotte-les-Bains](captures/vo_village.jpg) | ![La canne à piment](captures/vo_canal.jpg) |
+| ![Les bouches de vapeur](captures/vo_soupirs2.jpg) | ![Ronron, le volcan-matou](captures/pa_perche.jpg) |
 
 ## Télécharger
 
@@ -33,14 +35,16 @@ Les deux `.exe` pèsent environ 150 Mo et se lancent sans installation, l'APK p�
 - Le Cœur de l'Arbre-Mère, avec son gardien, le Cerf aux Mille Bois.
 - La Toundra des Mammoutons : un lac gelé et ses cloches, un col balayé par le vent, une longue piste de traîneau, un village d'igloos et des aurores à rallumer.
 - Le Grand Sommeil, un glacier, avec son gardien, le Mammouth Endormi.
-- Dix-sept empreintes : bloc, rondin, tambour bondissant, feu de camp, champilampe, Raptounet, Mammouton, Ptéroplume, nénuphar filant, grenouille ressort, luciole, liane-pont, graine géante, scarabée porteur, glaçon, traîneau, chouette des neiges.
+- Le Volcan Ronron, un volcan roulé en boule comme un chat : un fleuve et un lac de lave, des geysers, trois Pattes à réchauffer, un village de bains chauds, des chatons perdus et une course de tortues.
+- Le Panier de Ronron, avec son gardien, Ronron lui-même.
+- Vingt empreintes : bloc, rondin, tambour bondissant, feu de camp, champilampe, Raptounet, Mammouton, Ptéroplume, nénuphar filant, grenouille ressort, luciole, liane-pont, graine géante, scarabée porteur, glaçon, traîneau, chouette des neiges, tortue de basalte, piment boum, geyser.
 - Des pierres de voyage pour passer d'une terre à l'autre.
 - Une liane pour tirer les choses, ou pour se laisser emmener.
 - Deux vues en VR : le monde comme une maquette, ou dans la peau d'Ougo.
 
 La suite est décrite dans [le plan du monde](docs/plan_du_monde.md).
 
-Le mode VR a été essayé avec un casque simulé, pas encore avec un vrai casque.
+Le jeu a été essayé sur un vrai Quest 2, où il fonctionne bien. Le Quest 3 et le casque relié au PC ont seulement été essayés avec un casque simulé.
 
 ## Commandes
 
@@ -78,7 +82,7 @@ Il faut Godot 4.8 avec ses modèles d'export Windows, à placer dans `outils/god
 - `outils/photo.sh village riviere` fait des captures.
 - `outils/exporter.sh` fabrique `OUGO-PC.exe` et `OUGO-VR.exe`.
 - `outils/quest.sh` fabrique `OUGO-Quest.apk`, et `outils/quest_controle.sh` le vérifie. Il faut en plus les outils Android ; le début du fichier dit lesquels. L'image y est allégée : moins d'herbe, ombres plus simples. `FINESSE=0 RENDU=mobile outils/photo.sh village` montre sur PC ce que verra un Quest 2.
-- `source_3d/modeles.py` fabrique tous les modèles, `outils/sons.py` tous les sons.
+- `source_3d/modeles.py` fabrique tous les modèles, `outils/sons.py` tous les sons, sauf ceux du volcan, faits par `outils/sons_volcan.py`.
 
 Personnages, modèles, musiques, textes et énigmes sont des créations originales.
 

@@ -18,7 +18,7 @@ static func creer(nom: String, vent := 0.0, contour := 0.016) -> Node3D:
 		elif nom == "champilampe" and m.name == "chapeau": l = 0.55
 		elif nom in ["ambre", "main"]: l = 0.35
 		m.material_override = mat(vent, l, 0.0 if l > 0.8 else contour)
-		if Etat.finesse < 2: m.lod_bias = 0.25 if nom in ["geant", "arbremere"] else 0.6; if nom in ["geant", "arbremere", "cabane", "igloo", "tronccouche", "hutte"]: ombre_simple(m, 4 if nom in ["geant", "arbremere"] else 2)   # casque seul : formes simplifiees plus tot
+		if Etat.finesse < 2: m.lod_bias = 0.25 if nom in ["geant", "arbremere"] else 0.6; if nom in ["geant", "arbremere", "cabane", "igloo", "tronccouche", "hutte", "hutteronde"]: ombre_simple(m, 4 if nom in ["geant", "arbremere"] else 2)   # casque seul : formes simplifiees plus tot
 	if nom == "graine": n.get_node("tige").scale.y = 0.25; for i in 3: n.get_node("pousse%d" % i).visible = false
 	if nom == "glacon": n.get_node("plaque").visible = false
 	if nom in ["tortue", "piment"]: n.get_node("eveil").visible = false; if nom == "tortue": n.get_node("braise").visible = false

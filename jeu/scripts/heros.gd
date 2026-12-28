@@ -320,7 +320,9 @@ func _surete(dt: float) -> void:
 	if au_sol and h > m.eau + 0.12 and absf(p.y - h) < 0.4:
 		t_sur += dt
 		if t_sur > 0.25: sur = p; t_sur = 0.0; if h > float(m.d.eau) + 0.12: sur_haut = p
-	if (p.y < m.eau - (0.3 if m.lave else 0.55) and h < m.eau - 0.4) or p.y < h - 4.0:
+	var noye: bool = p.y < m.eau - (0.3 if m.lave else 0.55) and h < m.eau - 0.4
+	if noye or p.y < h - 4.0:
+		if not noye: lacher(); poser_ptero(); velocity = Vector3.ZERO; lance = Vector3.ZERO; global_position = sur + Vector3.UP * 0.1; return   # serre dans une paroi par une chose peinte : ce n'est pas sa faute, aucune flamme perdue
 		m.plouf(p); if m.lave: m.astuce("aie", "Aïe aïe aïe, mes orteils ! La lave porte la pierre, pas Ougo.")
 		lacher(); poser_ptero(); velocity = Vector3.ZERO; lance = Vector3.ZERO
 		if m.hauteur(sur.x, sur.z) < m.eau: sur = sur_haut if sur_haut != Vector3.ZERO else Vector3(m.d.depart)

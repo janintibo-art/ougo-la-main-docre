@@ -19,9 +19,9 @@ static func donnees() -> Dictionary:
 		["chemin", [V.call(0, 50), V.call(0, 18)], 1.4], ["place", V.call(0, 22), 4.0], ["chemin", [V.call(0, 14), V.call(0, 0)], 1.0], ["chemin", [V.call(0, -20), V.call(0, -30), V.call(25, -36), V.call(34, -36), V.call(34, -12)], 1.3], ["place", V.call(34, 4), 11.0],
 	],
 	"decor": {"lueurs": 170, "champignon": 46, "crosse": 34, "fougere": 30, "clochette": 26},
-	"libre": [[V.call(0, 47), 4.0], [V.call(0, 22), 6.5], [V.call(34, -36), 8.0], [V.call(34, -20), 3.0], [V.call(34, 4), 14.8]],
+	"libre": [[V.call(0, 51.2), 3.0], [V.call(0, 47), 4.0], [V.call(0, 22), 6.5], [V.call(34, -36), 8.0], [V.call(34, -20), 3.0], [V.call(34, 4), 14.8]],
 	"objets": [
-		{"g": "passage", "id": "sortie_a", "p": V.call(0, 53), "a": PI, "vers": "foret", "mains": 0, "entrer": "Ressortir de l'Arbre-Mère", "arrive": Vector3(34, 0, -31), "cap": 0.0},
+		{"g": "passage", "id": "sortie_a", "p": V.call(0, 51.5), "a": PI, "vers": "foret", "mains": 0, "entrer": "Ressortir de l'Arbre-Mère", "arrive": Vector3(34, 0, -31), "cap": 0.0},
 		{"g": "panneau", "p": V.call(3.4, 43.6), "a": -0.5, "txt": ["Ici bat le cœur de la forêt. La sève y monte, et tout monte avec elle.", "« Le Cerf aux Mille Bois ne craint rien sur ses quatre pattes. Mais s'il n'a plus de sol… »"]},
 		{"g": "terreau", "id": "t_puits", "p": V.call(0, 17.0)}, {"g": "ambre", "p": V.call(-6, 25)}, {"g": "ambre", "p": V.call(0, 6), "h": 7.6},
 		{"g": "ecorce", "p": V.call(0, -19.45), "h": 7.6, "a": 0.0, "haut": 7.4}, {"g": "panneau", "p": V.call(1.1, 5.6), "h": 7.6, "a": 0.2, "txt": ["Un lac de sève, un pilier, et l'écorce de l'autre côté.", "Quand l'ocre manque, la plus vieille peinture s'efface. Tu n'as plus besoin du pont que tu as passé."]}, {"g": "ambre", "p": V.call(0, -26), "h": 15.0},

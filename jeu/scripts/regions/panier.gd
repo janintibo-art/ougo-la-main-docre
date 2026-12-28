@@ -19,9 +19,9 @@ static func donnees() -> Dictionary:
 		["chemin", [V.call(0, 50), V.call(0, 28)], 1.4], ["chemin", [V.call(0, 5), V.call(0, -14), V.call(-20, -14.5)], 1.1], ["place", V.call(0, -14), 4.0], ["chemin", [V.call(-33, -33), V.call(-33, -41.5), V.call(-14, -41.5)], 1.2],
 	],
 	"decor": {"orgue": 26, "cailloulave": 50, "fleurbraise": 60, "boulemousse": 24, "lueurs": 60},
-	"libre": [[V.call(0, 47), 4.0], [V.call(0, 36), 3.0], [V.call(0, 27.5), 5.0], [V.call(0, 5.6), 5.0], [V.call(0, -3), 4.0], [V.call(0, -14), 7.4], [V.call(12, -14), 7.0], [V.call(-14, -14.5), 7.0], [V.call(-33, -16), 14.0], [V.call(-33, -36), 6.0], [V.call(-23, -41.5), 10.0], [V.call(3, -41.5), 14.6]],
+	"libre": [[V.call(0, 51.2), 3.0], [V.call(0, 47), 4.0], [V.call(0, 36), 3.0], [V.call(0, 27.5), 5.0], [V.call(0, 5.6), 5.0], [V.call(0, -3), 4.0], [V.call(0, -14), 7.4], [V.call(12, -14), 7.0], [V.call(-14, -14.5), 7.0], [V.call(-33, -16), 14.0], [V.call(-33, -36), 6.0], [V.call(-23, -41.5), 10.0], [V.call(3, -41.5), 14.6]],
 	"objets": [
-		{"g": "passage", "id": "sortie_v", "p": V.call(0, 53), "a": PI, "vers": "volcan", "mains": 0, "entrer": "Ressortir du Panier", "arrive": Vector3(0, 0, 59), "cap": PI},
+		{"g": "passage", "id": "sortie_p", "p": V.call(0, 51.5), "a": PI, "vers": "volcan", "mains": 0, "entrer": "Ressortir du Panier", "arrive": Vector3(0, 0, 59), "cap": PI},
 		{"g": "panneau", "p": V.call(3.4, 43.6), "a": -0.5, "txt": ["Ici dort Ronron. Enfin, il ne dort pas : il boude.", "« Un chat ne vient jamais quand on l'appelle. Il vient quand ça bouge. »"]}, {"g": "ambre", "p": V.call(-5, 47)},
 		# 1
 		{"g": "panneau", "p": V.call(6.2, 29.0), "a": -0.7, "txt": ["De l'autre côté : un voile, un bouchon, et pas la moindre flamme.", "Elle porte tout ce qu'on lui pose sur le dos. Et quand elle a mangé, elle a chaud. Très chaud."]}, {"g": "voile", "id": "voile_v1", "p": V.call(0, 8.0), "h": 0.0, "l": 9.6, "cond": ["bouchon_v1"]}, {"g": "pimentier", "p": V.call(2.0, 4.9)}, {"g": "bouchon", "id": "bouchon_v1", "p": V.call(0, 3.6), "a": 0.0}, {"g": "ambre", "p": V.call(-6.4, 27.5)},

@@ -18,5 +18,10 @@ const TOUT := {
 	"glacon": {"nom": "Glaçon", "cout": 1, "d": 1.45, "boite": Vector3(1.18, 1.2, 1.18), "h": 0.6, "radeau": true, "cale": 0.17, "aide": "Pousse-le : sur la glace, il file tout droit. Sur l'eau, il devient un radeau."},
 	"traineau": {"nom": "Traîneau", "cout": 2, "d": 1.9, "boite": Vector3(1.05, 0.34, 2.1), "h": 0.17, "aide": "Monte dessus en haut d'une pente. Lancé très vite, il crève les murs de neige."},
 	"chouette": {"nom": "Chouette des neiges", "cout": 2, "d": 1.5, "boite": Vector3(0.8, 0.8, 0.8), "h": 0.0, "aide": "Elle emporte tout droit la chose posée sous elle, ou Ougo pendu à sa liane."},
+	"tortue": {"nom": "Tortue de basalte", "cout": 1, "d": 2.4, "boite": Vector3(1.9, 0.6, 1.9), "h": 0.3, "cale": 0.15, "lave": true, "aide": "Elle nage sur la lave. Elle dort, sauf si ça sent le piment !"},
+	"piment": {"nom": "Piment boum", "cout": 1, "d": 1.3, "boite": Vector3(0.5, 0.62, 0.5), "h": 0.31, "aide": "Il sent bon. Près d'une flamme, il gonfle, puis il fait BOUM. Recule !"},
+	"geyser": {"nom": "Geyser", "cout": 2, "d": 1.7, "boite": Vector3(1.0, 0.22, 1.0), "h": 0.11, "aide": "Il soulève très haut ce qui est posé dessus. Ougo a besoin d'une pierre sous les pieds."},
 	"ptero": {"nom": "Ptéroplume", "cout": 2, "d": 0.0, "aide": "Tiens-le et saute de haut pour planer."},
 }
+# Ce que la lave fait de chaque chose ; tout le reste coule. « Elle porte le basalte, brule les plantes, roussit les plumes. »
+const LAVE := {"tortue": "flotte", "rondin": "brule", "filant": "brule", "graine": "brule", "champilampe": "brule", "glacon": "fond", "piment": "boum", "lianepont": "meche", "ptero": "roussit", "chouette": "refuse", "luciole": ""}

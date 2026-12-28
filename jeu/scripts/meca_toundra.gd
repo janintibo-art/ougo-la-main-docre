@@ -69,7 +69,7 @@ func _craquer(dt: float) -> void:
 	if lourd:
 		if k <= 0.0: Sons.jouer("craque", ou)
 		k += dt / 0.6
-		if k >= 1.0: coll.collision_layer = 0; vue_m.visible = false; reste = 2.6; Sons.jouer("casse", ou, 0.8, 1.7); m.eclaboussure(ou, Color("#dff8ff"), 18); m.eclaboussure(ou, Color("#9df5ee"))
+		if k >= 1.0: coll.collision_layer = 0; vue_m.visible = false; reste = 2.6; Sons.jouer("casse", ou, 0.8, 1.7); m.eclaboussure(ou, Color("#dff8ff"), 18); m.eclaboussure(ou, m.goutte)
 	else: k = maxf(0.0, k - dt * 0.8)
 	vue_m.set_instance_shader_parameter("fele", clampf(k, 0.0, 1.0))
 

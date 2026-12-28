@@ -1,21 +1,6 @@
 # Bruitages et musiques, fabriques par calcul (aucun enregistrement).
-import numpy as np, wave, sys
-D = sys.argv[-1]; SR = 32000; R = np.random.default_rng(1)
-def ecrire(n, s, ste=False, gain=.8):
-    s = np.asarray(s); m = np.abs(s).max(); s = s / m * gain if m > 0 else s
-    w = wave.open(f'{D}/{n}.wav', 'wb'); w.setnchannels(2 if ste else 1); w.setsampwidth(2); w.setframerate(SR); w.writeframes((np.clip(s, -1, 1) * 32767).astype('<i2').tobytes()); w.close()
-T = lambda d: np.arange(int(d * SR)) / SR
-def ton(f0, f1, d, k=6, forme=1.0): t = T(d); f = f0 * (f1 / f0) ** (t / d); return np.sin(2 * np.pi * np.cumsum(f) / SR) ** 1 * np.exp(-k * t) * np.minimum(1, t * 300)
-def bruit(d, k=8, a=.2): x = R.normal(size=int(d * SR)); y = np.zeros_like(x); z = 0
-def filtre(x, fc): f = np.fft.rfft(x); q = np.fft.rfftfreq(len(x), 1 / SR); return np.fft.irfft(f / (1 + (q / fc) ** 4), len(x))
-def souffle(d, fc, k=8): t = T(d); return filtre(R.normal(size=len(t)), fc) * np.exp(-k * t) * np.minimum(1, t * 200)
-def kalimba(f, d=1.6, v=1.0): t = T(d); return v * np.minimum(1, t * 400) * (np.sin(2 * np.pi * f * t) * np.exp(-3.2 * t) + .35 * np.sin(2 * np.pi * f * 2.0 * t) * np.exp(-6 * t) + .22 * np.sin(2 * np.pi * f * 5.4 * t) * np.exp(-16 * t))
-def flute(f, d, v=1.0): t = T(d); vib = 1 + .006 * np.sin(2 * np.pi * 5.2 * t) * np.minimum(1, t * 3); p = 2 * np.pi * np.cumsum(f * vib) / SR; e = np.minimum(1, t * 14) * np.minimum(1, (d - t) * 9); return v * e * (np.sin(p) + .25 * np.sin(2 * p) + .1 * np.sin(3 * p) + .05 * filtre(R.normal(size=len(t)), 3500))
-def tamb(f=95, d=.5, v=1.0): t = T(d); return v * (np.sin(2 * np.pi * np.cumsum(f * (1 + 1.3 * np.exp(-28 * t))) / SR) * np.exp(-9 * t) + .25 * souffle(d, 1800, 40)[:len(t)])
-def bois(f=820, v=1.0): t = T(.13); return v * (np.sin(2 * np.pi * f * t) + .5 * np.sin(2 * np.pi * f * 2.7 * t)) * np.exp(-42 * t)
-def poser(b, s, t): i = int(t * SR); n = min(len(s), len(b) - i); b[i:i + n] += s[:n]; r = s[n:]; b[:len(r)] += r[:len(b)] if len(r) else 0   # la queue revient au debut : boucle sans couture
-def suite(l, d): b = np.zeros(int(d * SR)); [poser(b, s, t) for t, s in l]; return b
-F = lambda n: 440 * 2 ** ((n - 69) / 12)
+import sys; sys.dont_write_bytecode = True
+from instruments import *
 ecrire('saut', ton(260, 620, .22, 9), gain=.45); ecrire('rebond', suite([(0, tamb(120, .5)), (.03, ton(180, 900, .4, 5) * .6)], .7), gain=.8)
 ecrire('pas', souffle(.09, 900, 45) + tamb(140, .09, .3), gain=.35); ecrire('peindre', suite([(0, souffle(.32, 3200, 9) * .7), (.05, kalimba(F(72), .6)), (.13, kalimba(F(79), .7))], .9), gain=.7)
 ecrire('memoriser', suite([(i * .09, kalimba(F(n), 1.2)) for i, n in enumerate((60, 64, 67, 72, 76))], 1.8), gain=.75); ecrire('effacer', suite([(0, souffle(.3, 2200, 8)), (.02, ton(700, 220, .3, 7))], .5), gain=.5)
@@ -27,11 +12,6 @@ ecrire('ambre', suite([(0, kalimba(F(84), .7)), (.07, kalimba(F(91), .8))], .95)
 ecrire('croc', suite([(0, bois(700)), (.05, bois(520))], .2), gain=.55); ecrire('coup', tamb(150, .25) + 0, gain=.7); ecrire('pouf', souffle(.4, 1500, 9) + ton(500, 1200, .4, 9) * .4, gain=.6); ecrire('griffouille', suite([(i * .06, ton(600 + 260 * (i % 2), 420, .07, 9)) for i in range(5)], .4), gain=.45)
 t = T(1.3); g = np.sin(2 * np.pi * np.cumsum(105 + 38 * np.sin(np.pi * t / 1.3) + 5 * np.sin(2 * np.pi * 21 * t)) / SR); ecrire('boss', np.tanh(filtre(np.sign(g) * .6 + g, 900) * 2) * np.sin(np.pi * t / 1.3) ** .6, gain=.75)
 ecrire('charge', suite([(i * .1, tamb(65, .25)) for i in range(8)], 1.0), gain=.7); ecrire('mot', suite([(0, ton(260, 300, .07, 6)), (.08, ton(330, 250, .08, 6))], .2), gain=.3)
-def morceau(nom, bpm, mesures, f):
-    b = 60 / bpm; L = np.zeros(int(mesures * 4 * b * SR)); Q = L.copy(); f(L, Q, b); e = np.zeros_like(L)
-    for d, g in ((.31, .28), (.47, .18)): e += np.roll(L + Q, int(d * SR)) * g
-    ecrire(nom, np.stack([L + Q * .55 + e * .8, L * .8 + Q + np.roll(e, 400)], 1), True, .6)
-P = [60, 62, 64, 67, 69]
 def vallee(L, Q, b): # do pentatonique, percussions de bois et de peau
     acc = [(48, 60, 64, 67), (45, 60, 64, 69), (53, 60, 65, 69), (55, 59, 62, 67)]; mel = {4: [(0, 76, 1), (1, 79, .5), (1.5, 81, .5), (2, 79, 1), (3, 76, 1)], 5: [(0, 72, 1.5), (1.5, 74, .5), (2, 76, 2)], 6: [(0, 77, 1), (1, 76, .5), (1.5, 74, .5), (2, 72, 1), (3, 69, 1)], 7: [(0, 71, 1.5), (1.5, 72, .5), (2, 74, 2)]}
     for m in range(16):
@@ -63,7 +43,6 @@ morceau('m_boss', 138, 8, boss)
 def corne(): # grande coquille
     t = T(2.0); f = 98 * (1 + .06 * np.minimum(1, t * 5) - .03 * np.maximum(0, t - 1.4)); p = 2 * np.pi * np.cumsum(f * (1 + .004 * np.sin(2 * np.pi * 5 * t))) / SR; e = np.minimum(1, t * 7) * np.minimum(1, (2.0 - t) * 3)
     return e * np.tanh(1.6 * (np.sin(p) + .55 * np.sin(2 * p) + .35 * np.sin(3 * p) + .2 * np.sin(4 * p) + .1 * np.sin(5 * p))) + e * filtre(R.normal(size=len(t)), 700) * .5
-def coa(f=150, d=.26, v=1.0): t = T(d); g = np.sin(2 * np.pi * np.cumsum(f * (1 + .5 * t / d)) / SR); return v * np.tanh(2 * g) * (.5 + .5 * np.sign(np.sin(2 * np.pi * 38 * t))) * np.sin(np.pi * t / d) ** .7
 ecrire('corne', corne(), gain=.75); ecrire('croa', filtre(suite([(0, coa(150)), (.24, coa(185, .34))], .7), 2600), gain=.6)
 t = T(3.0); ecrire('maree', filtre(R.normal(size=len(t)), 480) * np.sin(np.pi * t / 3.0) ** .8 * (1 + .35 * np.sin(2 * np.pi * 1.7 * t)) + .5 * filtre(R.normal(size=len(t)), 2600) * np.sin(np.pi * t / 3.0) ** 2 * .4, gain=.6)
 ecrire('dormeur', suite([(0, ton(240, 640, .16, 9)), (.05, kalimba(F(79), .5, .5))], .6), gain=.45); ecrire('note', suite([(0, coa(196, .1, .25)), (0, flute(392, .5, .8)), (0, kalimba(392, .6, .5))], .75), gain=.65)
@@ -91,12 +70,6 @@ def ventre(L, Q, b):
         for q in (.6, 2.1, 3.4): poser(L if q > 2 else Q, ton(900 + 160 * (m % 3), 1500, .09, 20) * .16, (o + q) * b)   # gouttes
 morceau('m_ventre', 66, 8, ventre)
 # terre 3 : la foret (bois frappe, flutes creuses) et le coeur de l'Arbre-Mere (un battement lent)
-def marimba(f, v=1.0, d=.9): t = T(d); return v * np.minimum(1, t * 700) * (np.sin(2 * np.pi * f * t) * np.exp(-6.5 * t) + .34 * np.sin(2 * np.pi * f * 3.93 * t) * np.exp(-19 * t) + .10 * np.sin(2 * np.pi * f * 9.1 * t) * np.exp(-45 * t))
-def voix(f, d, v=1.0): # un choeur tres doux
-    t = T(d); e = np.minimum(1, t / (d * .3)) * np.minimum(1, (d - t) / (d * .3)); s = 0
-    for k, dec in enumerate((-.004, .0, .005)):
-        p = 2 * np.pi * np.cumsum(f * (1 + dec + .004 * np.sin(2 * np.pi * (4.1 + k * .5) * t + k * 2))) / SR; s = s + np.sin(p) + .42 * np.sin(2 * p) + .20 * np.sin(3 * p) + .07 * np.sin(4 * p)
-    return v * e * s / 3
 t = T(1.5); f = 170 + 230 * np.sin(np.pi * np.minimum(1, t / 1.15)) ** 1.4 + 6 * np.sin(2 * np.pi * 23 * t); p = 2 * np.pi * np.cumsum(f) / SR
 ecrire('cerf', filtre(np.tanh(1.8 * (np.sin(p) + .6 * np.sin(2 * p) + .4 * np.sin(3 * p) + .25 * np.sin(5 * p))) + .25 * R.normal(size=len(t)), 1900) * np.sin(np.pi * t / 1.5) ** .5, gain=.7)
 ecrire('depart', suite([(0, bois(700)), (0, tamb(110, .25, .6)), (.22, bois(700)), (.22, tamb(110, .25, .6)), (.44, bois(1250)), (.44, tamb(150, .4)), (.46, flute(F(79), .35, .5))], 1.0), gain=.7)
@@ -135,15 +108,10 @@ def arbremere(L, Q, b): # le coeur bat, la seve monte
         if m >= 4 and m % 2: poser(Q, flute(F(a[1] + 12), 3.4 * b, .14), (o + .5) * b)
 morceau('m_arbremere', 69, 12, arbremere)
 # terre 4 : la toundra (cloches de glace, grelots, choeur) et le grand sommeil (une berceuse)
-def celesta(f, d=1.8, v=1.0): t = T(d); return v * np.minimum(1, t * 600) * (np.sin(2 * np.pi * f * t) * np.exp(-2.6 * t) + .30 * np.sin(2 * np.pi * f * 4.0 * t) * np.exp(-7 * t) + .16 * np.sin(2 * np.pi * f * 6.7 * t) * np.exp(-14 * t))
-def cloche(f, d=2.8, v=1.0): t = T(d); return v * np.minimum(1, t * 800) * sum(a * np.sin(2 * np.pi * f * r * t) * np.exp(-k * t) for r, a, k in ((.5, .5, 1.1), (1, 1, 1.6), (1.19, .55, 2.2), (1.56, .35, 2.8), (2.0, .55, 3.2), (2.66, .25, 5), (3.76, .18, 8)))
-def grelot(v=1.0): t = T(.12); return v * sum(np.sin(2 * np.pi * f * t + p) for f, p in ((5200, 0), (6350, 1), (7480, 2), (8900, .5))) * np.exp(-38 * t) * np.minimum(1, t * 900) * .3
-def rafale(d, f0, f1): t = T(d); e = np.sin(np.pi * t / d); x = R.normal(size=len(t)); return filtre(x, f0) * e ** 2 + filtre(x * np.sin(2 * np.pi * (f1 + 120 * np.sin(2 * np.pi * 1.1 * t)) * t), 1600) * e ** 3 * .8
 t = T(.55); ecrire('glisse', filtre(R.normal(size=len(t)), 5200) * np.sin(np.pi * t / .55) ** 1.2 * .8 + np.sin(2 * np.pi * np.cumsum(900 + 500 * t) / SR) * np.sin(np.pi * t / .55) ** 2 * .12, gain=.35)
 ecrire('choc_glace', suite([(0, celesta(1850, .4, .8)), (.012, celesta(2470, .35, .6)), (0, tamb(170, .25, .8)), (.02, souffle(.2, 6500, 26) * .7)], .5), gain=.65)
 ecrire('fonte', suite([(i * .07 + .02 * R.random(), ton(700 + 500 * R.random(), 1500 + 500 * R.random(), .08, 18) * .5) for i in range(6)] + [(0, souffle(.5, 4200, 6) * .4)], .6), gain=.4)
 ecrire('traineau', suite([(i * .11, grelot(1.2 - i * .1)) for i in range(7)] + [(0, souffle(.8, 3000, 4) * .5), (0, tamb(110, .3, .7))], .95), gain=.55)
-def hou(f, d): t = T(d); e = np.sin(np.pi * t / d) ** .6; p = 2 * np.pi * np.cumsum(f * (1 + .05 * np.sin(np.pi * t / d) + .010 * np.sin(2 * np.pi * 14 * t))) / SR; return e * (np.sin(p) + .18 * np.sin(2 * p) + .06 * filtre(R.normal(size=len(t)), 1500))
 ecrire('chouette', suite([(0, hou(430, .22)), (.30, hou(430, .16)), (.50, hou(470, .55)), (.5, souffle(.5, 1400, 5) * .3)], 1.15), gain=.6)
 ecrire('vent', rafale(3.4, 700, 480), gain=.75); ecrire('eternue', suite([(0, ton(260, 420, .28, 3) * .6), (.30, souffle(.5, 2600, 7) * 1.4), (.30, ton(520, 130, .4, 6))], .9), gain=.8)
 ecrire('craque', suite([(q, bois(1500 + 900 * R.random(), .5 + .5 * R.random())) for q in (0, .05, .13, .17, .28, .31)] + [(0, celesta(2900, .3, .3))], .5), gain=.5)
@@ -179,6 +147,5 @@ def glacier(L, Q, b): # une berceuse un peu tordue : boite a musique, gros ronfl
         else: poser(Q, filtre(R.normal(size=len(x)), 1500) * np.sin(np.pi * x / x[-1]) ** 2 * .10, (o + 1) * b)
         if m % 4 == 3: poser(Q, ton(1700, 2500, .10, 18) * .12, (o + 2.5) * b); poser(L, ton(1300, 2100, .10, 18) * .09, (o + 2.75) * b)   # deux gouttes
 morceau('m_glacier', 80, 12, glacier)
-def pouet(f0, f1, d): t = T(d); p = 2 * np.pi * np.cumsum(f0 * (f1 / f0) ** (t / d) * (1 + .02 * np.sin(2 * np.pi * 11 * t))) / SR; return filtre(np.tanh(1.6 * (np.sin(p) + .5 * np.sin(2 * p) + .3 * np.sin(3 * p))), 2200) * np.sin(np.pi * t / d) ** .5
 ecrire('mammouton', suite([(0, pouet(330, 430, .16)), (.2, pouet(420, 640, .34))], .6), gain=.5)
 print('sons ok')

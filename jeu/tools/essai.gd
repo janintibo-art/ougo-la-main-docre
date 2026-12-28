@@ -767,3 +767,193 @@ func e65() -> void: # colle au mur courbe, un glacon ne part que vers lui ; un t
 	await partie("vallee", Vector3(10.93, 0, -70.95), ["traineau"], ["grotte_ouverte"]); Etat.vie = 4; h.corps.rotation.y = 3.09; await tic(4); await coup("peindre", 45); var y0 := 0.0
 	h.e.dir = Vector2(0, -1); for i in 90: await tic(4); y0 = minf(y0, h.global_position.y)
 	h.e.dir = Vector2.ZERO; await tic(60); debout("un traineau peint dans la porte n'emporte pas Ougo sous la terre (au plus bas %.1f)" % y0); verif("ni flamme perdue, ni pots pris", Etat.vie == 4 and y0 > -6.0)
+
+# ------------------------------------------------------------ le Volcan Ronron
+func cible(x: float, z: float) -> void: h.e.vise = Vector3(x, h.global_position.y, z); await tic(3)   # vise un endroit precis, comme au casque
+func peint(id: String, x: float, z: float, att := 6) -> Node3D: # peint id en visant (x, z)
+	choisir(id); await cible(x, z); var n := h.copies.size(); var avant: Array = h.copies.duplicate(); await coup("peindre", att); h.e.vise = null
+	for c in h.copies: if is_instance_valid(c) and c not in avant: return c
+	return null
+func e66() -> void: # chaque empreinte peinte sur la lave fait ce qu'il faut, et aucune ne porte Ougo, sauf la tortue
+	var dur := []; var restes := []
+	for id in Empreintes.TOUT:
+		if id in ["ptero", "luciole", "tortue"]: continue
+		await partie("volcan", Vector3(-10, 0, -53.4), [id]); Etat.vie = 4; var x := -10.0; await tourner(x, -40); var o := await peint(id, x, -50.4 if id != "lianepont" else -40.0, 4); if id == "geyser": verif("le geyser ne se peint pas sur la lave", o == null); continue
+		h.e.dir = Vector2(0, 1); await tic(100); h.e.dir = Vector2.ZERO; if h.global_position.z > -48.0 or Etat.vie == 4: dur.append([id, h.global_position.snappedf(0.1), Etat.vie])
+		await tic(170); if is_instance_valid(o) and not o.is_queued_for_deletion() and j.monde.brulant(o.global_position): restes.append(id)
+	verif("rien ne porte Ougo sur la lave %s" % [dur], dur.is_empty()); verif("tout fond, brule ou coule %s" % [restes], restes.is_empty())
+	await partie("volcan", Vector3(0, 0, -53.4), ["tortue"]); var t := await peint("tortue", 0, -50.6, 60); verif("la tortue flotte a fleur de rive", t != null and absf(t.global_position.y + 0.6) < 0.06 and j.monde.brulant(t.global_position))
+
+func e67() -> void: # 1. le gue de la Queue : la tortue, un saut, sans une flamme de moins
+	await partie("volcan", Vector3(0, 0, -64), []); await aller(3.4, -54); await aller(3.8, -52.9); await tourner(4, -50.5); await coup("agir", 10); verif("tortue memorisee", Etat.connus == ["tortue"])
+	await aller(0, -53.0); var t := await peint("tortue", 0, -50.4, 20); await bondir(t.global_position.x, t.global_position.z); debout("sur la tortue endormie"); verif("elle dort", t.etat == "dort")
+	await aller(t.global_position.x, t.global_position.z + 0.7, 0.2, 2.0); await sauter_vers(0, -40); await aller(0, -43); verif("la Queue est passee sans perdre de flamme (%d)" % Etat.vie, h.global_position.z > -44.5 and Etat.vie == Etat.vie_max and h.global_position.y > -0.3)
+	await aller(0, -45.3, 0.1, 3.0); await tourner(0, -50); t = await peint("tortue", 0, -47.7, 20); await bondir(t.global_position.x, t.global_position.z); await aller(t.global_position.x, t.global_position.z - 0.7, 0.2, 2.0); await sauter_vers(0, -60); await aller(0, -54); verif("et dans l'autre sens", h.global_position.z < -52.5 and Etat.vie == Etat.vie_max)
+	await partie("volcan", Vector3(0, 0, -52.6), []); h.e.dir = Vector2(0, 1); h.e.coup("saut"); h.e.tenir_saut = true; await tic(90); h.e.dir = Vector2.ZERO; await tic(20); verif("un saut seul ne suffit pas", h.global_position.z < -51.0 and Etat.vie < Etat.vie_max)
+
+func e68() -> void: # 2. le nez au vent : la tortue emmene Ougo au buisson, toute seule
+	await partie("volcan", Vector3(-24.4, 0, -20), ["bloc", "tortue"]); await aller(-25.2, -20); var t := await peint("tortue", -28.0, -20, 8); await bondir(t.global_position.x, t.global_position.z); await aller(t.global_position.x, t.global_position.z, 0.2, 1.0)
+	verif("elle porte Ougo", h.tortue == t); await tic(90 * 9); verif("elle a nage jusqu'a l'Anse (%s)" % t.global_position.snappedf(0.1), t.global_position.x < -43.0); verif("Ougo est encore dessus", t.dessus(h.global_position) and Etat.vie == Etat.vie_max); verif("elle a mange, elle a chaud", t.chaude > 0.0 or t.repue > 0.0)
+	await aller(-48.0, -17.8, 0.4, 5.0); await coup("agir", 10); verif("piment memorise", Etat.connus.has("piment"))
+	# les raccourcis
+	await partie("volcan", Vector3(-25, 0, -20), ["tortue", "grenouille", "ptero", "tambour", "chouette", "graine", "bloc"]); var loin := 0.0
+	for essai in ["grenouille", "tambour"]:
+		h.tout_effacer(); await tic(10); h.global_position = Vector3(-23.2, 0.1, -20); await tic(10); var o := await peint(essai, -25.4, -20, 20); if o == null: verif(essai + " peinte", false); continue
+		h.fantome.rotation.y = -PI / 2; o.rotation.y = -PI / 2; choisir("ptero"); await tourner(-40, -20); h.e.tenir_saut = true; h.e.dir = Vector2(-1, 0); h.e.coup("saut"); var peinte := false
+		for i in 420:
+			await tic(1); if h != j.heros: break
+			if not peinte and h.velocity.y < 0.0 and h.global_position.x < -26.0: peinte = true; h.e.coup("peindre")
+			loin = minf(loin, h.global_position.x) if Etat.vie == 4 else loin
+			if Etat.vie < 4: break
+		h.e.dir = Vector2.ZERO; h.e.tenir_saut = false; await tic(60); h = j.heros; h.bloque = false; Etat.vie = 4; Etat.vie_max = 4
+	verif("grenouille, tambour et plumes ne passent pas le lac (au plus loin x %.1f)" % loin, loin > -42.0 and h.global_position.x > -30.0)
+
+func e69() -> void: # 3. le premier boum
+	await partie("volcan", Vector3(-48.6, 0, -23), ["tortue", "piment"]); await aller(-49.4, -24.2); var p := await peint("piment", -48.8, -25.5, 10); verif("piment pose pres de la flamme", p != null); await aller(-49.4, -21.0); await attendre(func() -> bool: return Etat.fait("bouchon_1"), 5.0); verif("le bouchon a saute", Etat.fait("bouchon_1")); verif("Ougo n'a rien (%d)" % Etat.vie, Etat.vie == Etat.vie_max); await tic(60)
+	await aller(-48.6, -24); await aller(-48.6, -31.5); await aller(-40, -32.8); await aller(-30, -33); await aller(-24, -32); verif("le couloir ramene au village", h.global_position.x > -26.0 and h.global_position.y < 1.0)
+	await partie("volcan", Vector3(-48.6, 0, -23), ["piment", "bloc", "tambour"]); p = await peint("piment", -48.6, -23.0, 260); verif("loin de la flamme, il ne chauffe pas", is_instance_valid(p) and not p.mort)
+	h.global_position = Vector3(-48.8, 0.1, -25.2); var v0 := Etat.vie; await tic(4); p = await peint("piment", -48.6, -26.3, 260); verif("trop pres, une flamme en moins, pas plus (%d)" % Etat.vie, Etat.vie == v0 - 1 and Etat.fait("bouchon_1"))
+
+func e70() -> void: # 4. la Cuvette : boum, geyser, une pierre et Ougo dessus
+	await partie("volcan", Vector3(29, 0, -24), ["bloc", "feu", "piment", "tambour", "chouette", "graine", "liane"].filter(func(x: String) -> bool: return Empreintes.TOUT.has(x))); await aller(31.8, -24); await peint("feu", 33.2, -23.4, 10); await peint("piment", 33.0, -24.6, 6); await aller(29, -24, 0.4, 2.0); await attendre(func() -> bool: return Etat.fait("bouchon_2"), 5.0); verif("feu et piment ouvrent le bouchon", Etat.fait("bouchon_2") and Etat.vie == Etat.vie_max); await tic(70); await coup("effacer", 20)
+	await aller(35, -24); await aller(40.6, -22.2); await tourner(41.4, -20.8); await coup("agir", 10); verif("geyser memorise", Etat.connus.has("geyser"))
+	var gs: Node3D = null; for x in get_tree().get_nodes_in_group("geysers"): gs = x
+	var c := meca("chaton_1"); var haut := 0.0; for i in 60: await tic(9); haut = maxf(haut, c.global_position.y)
+	verif("le geyser sauvage fait danser la pierre et le chaton (%.1f)" % haut, haut > 4.2); await aller(43.7, -26.3, 0.3, 4.0); await attendre(func() -> bool: return h.proche == c, 8.0); await coup("agir", 30); verif("chaton attrape quand il redescend", Etat.fait("chaton_1"))
+	await aller(45.2, -23.4); var g := await peint("geyser", 47.0, -23.6, 6); verif("geyser au pied de la corniche", g != null); await attendre(func() -> bool: return g.leve <= 0.0, 6.0); var b := await peint("bloc", g.global_position.x, g.global_position.z, 10); verif("une pierre dessus (3 pots)", b != null and h.cout_total() == 3)
+	var top := [0.0]; for i in 3: await attendre(func() -> bool: return b.global_position.y < 0.35 and g.leve <= 0.0, 7.0); await bondir(b.global_position.x, b.global_position.z); if h.global_position.y > 1.0: break
+	await attendre(func() -> bool: top[0] = maxf(top[0], h.global_position.y); return h.global_position.y > 4.6, 8.0); verif("la vapeur le porte a 4,8 m (%.2f)" % top[0], top[0] > 4.6 and top[0] < 5.1); await tic(10); await sauter_vers(52.4, -23.6); verif("sur la corniche", h.global_position.y > 5.0); await aller(53, -20); await aller(51.4, -12); await aller(50.5, -4); verif("descendu au Champ des Soupirs", h.global_position.y < 0.6 and h.global_position.z > -6.0)
+	# ce qui ne suffit pas
+	await partie("volcan", Vector3(45, 0, -24), ["tambour", "chouette", "graine", "bloc"], ["bouchon_2"]); var hauts := {}
+	await peint("tambour", 47.2, -24, 20); await bondir(47.2, -24); var y0 := 0.0; h.e.dir = Vector2(1, 0); for i in 120: await tic(1); y0 = maxf(y0, h.global_position.y)
+	h.e.dir = Vector2.ZERO; hauts["tambour"] = snappedf(y0, 0.1); verif("un tambour seul ne monte pas sur la corniche %s" % hauts, h.global_position.x < 48.6 and y0 < 5.5)
+
+func e71() -> void: # 5. les deux fuites : une pierre, et la tortue qui se gare sous le piment
+	await partie("volcan", Vector3(56, 0, 3), ["bloc", "tortue", "piment"], ["bouchon_2"]); var c := meca("couvercle_e"); var tops := []; var f := func(s: float) -> float:
+		var m := [0.0]; for i in int(s * 30): await tic(3); m[0] = maxf(m[0], c.leve)
+		return snappedf(m[0], 0.01)
+	tops.append(await f.call(9.0)); await aller(63.6, 1.4); var b := await peint("bloc", 65.9, 2.4, 40); verif("premiere fuite bouchee", b != null and j.monde.est_actif("fuite_1")); tops.append(await f.call(11.0))
+	await aller(55, -1); await aller(49.8, -6.6); await aller(51.4, -11.8, 0.3, 5.0); await aller(53.6, -11.3, 0.3, 4.0); verif("monte sur l'arche par la rampe (%s)" % h.global_position.snappedf(0.1), h.global_position.y > 2.6); await aller(59.4, -9.6, 0.3, 6.0); verif("au milieu de l'arche (%s)" % h.global_position.snappedf(0.1), h.global_position.y > 2.6); var p := await peint("piment", 61.5, -9.0, 20); verif("piment sur la spirale (%s)" % [p.global_position.snappedf(0.1) if p else null], p != null and p.global_position.y > 2.6)
+	await aller(54.0, -11.2, 0.4, 6.0); await aller(51.2, -11.6, 0.4, 4.0); await aller(50.0, -6, 0.5, 6.0); await aller(54.8, -4.8, 0.4, 4.0); var t := await peint("tortue", 57.4, -6.6, 20); verif("tortue dans la mare", t != null and j.monde.brulant(t.global_position)); await attendre(func() -> bool: return j.monde.est_actif("fuite_2"), 14.0); verif("elle se gare sur la fuite (%s)" % t.global_position.snappedf(0.1), j.monde.est_actif("fuite_2")); await tic(180); verif("elle attend, le nez en l'air", j.monde.est_actif("fuite_2") and is_instance_valid(p) and not p.mort); tops.append(await f.call(12.0)); verif("chaque fuite bouchee double le souffle %s" % [tops], absf(tops[0] - 2.5) < 0.1 and absf(tops[1] - 5.0) < 0.1 and absf(tops[2] - 10.5) < 0.1)
+	await aller(56.6, 0, 0.5, 6.0); await aller(57.0, 4.4, 0.4, 5.0); await attendre(func() -> bool: return c.phase == 0 and c.reste > 1.6, 14.0); await bondir(59, 5.9); await aller(59, 5.9, 0.4, 1.0); await attendre(func() -> bool: return h.global_position.y > 10.5, 9.0); verif("le couvercle le porte tout en haut (%.1f)" % h.global_position.y, h.global_position.y > 10.4); await sauter_vers(59, 12); await aller(59, 13.4, 0.4, 3.0); await tourner(59, 16); await coup("agir", 60); verif("la Patte de l'est est chaude", Etat.fait("patte_e"))
+	await aller(61.4, 14.4, 0.5, 4.0); await coup("agir", 20); verif("chaton de la poche", Etat.fait("chaton_3")); await aller(59, 9.0, 0.4, 4.0); await sauter_vers(59, 3); await tic(60); verif("redescendu sans mal", h.global_position.y < 0.6 and Etat.vie == Etat.vie_max)
+
+func canner(pts: Array, tol := 1.2) -> bool: # pilote la tortue avec la canne a piment
+	for q in pts:
+		var s := 0.0
+		while true:
+			if not is_instance_valid(h) or h.tortue == null and h.global_position.y < -0.3 or not h.canne: h.e.dir = Vector2.ZERO; return false
+			var v: Vector2 = q - Vector2(h.tortue.global_position.x, h.tortue.global_position.z); if v.length() < tol: break
+			h.e.dir = v.normalized(); await tic(2); s += 2.0 / 90; if s > 25.0: h.e.dir = Vector2.ZERO; return false
+	h.e.dir = Vector2.ZERO; return true
+func enselle(x: float, z: float, nez: Vector2) -> Node3D: # peint une tortue en (x, z), saute dessus, y pose un piment et le prend a la liane
+	var t := await peint("tortue", x, z, 10); if t == null: return null
+	await bondir(t.global_position.x, t.global_position.z); await aller(t.global_position.x - nez.x * 0.2, t.global_position.z - nez.y * 0.2, 0.15, 1.0); await tourner(h.global_position.x + nez.x * 5, h.global_position.z + nez.y * 5); await peint("piment", h.global_position.x + nez.x * 0.7, h.global_position.z + nez.y * 0.7, 6); await coup("liane", 4); return t
+func e72() -> void: # 6. la carotte : quarante-deux metres de canal, quatre flammes
+	await partie("volcan", Vector3(-28, 0, 8), ["bloc", "tortue", "piment", "ptero", "grenouille"]); await aller(-29.4, 7.4); var t := await enselle(-32.2, 7.0, Vector2(-1, 0)); verif("en selle, la canne tendue", t != null and h.canne)
+	var ok := await canner([Vector2(-41, 6.6), Vector2(-46, 7.0), Vector2(-48.0, 10), Vector2(-47.9, 14)]); verif("premier virage (%s)" % h.global_position.snappedf(0.1), ok); ok = await canner([Vector2(-49.6, 18.6), Vector2(-52.0, 21.8), Vector2(-56, 23.2), Vector2(-60.6, 22.6)]); verif("deuxieme virage (%s)" % h.global_position.snappedf(0.1), ok); verif("sans une flamme de moins (%d)" % Etat.vie, Etat.vie == Etat.vie_max)
+	await coup("liane", 6); await sauter_vers(-66, 22); verif("dans le creux de la Patte", h.global_position.x < -61.5 and h.global_position.y > -0.3); await aller(-66, 22, 0.4, 4.0); await coup("agir", 60); verif("la Patte de l'ouest est chaude", Etat.fait("patte_o")); await tic(120); await aller(-66, 26, 0.5, 4.0); await aller(-66, 36, 0.6, 6.0); verif("sortie par la porte", h.global_position.z > 34.0); await aller(-69, 39.4, 0.5, 5.0); await coup("agir", 20); verif("chaton du sud-ouest", Etat.fait("chaton_4"))
+	# le meme trajet contre les flammes allume la carotte
+	await partie("volcan", Vector3(-28, 0, 8), ["bloc", "tortue", "piment"]); await aller(-29.4, 8.6); t = await enselle(-32.2, 8.8, Vector2(-1, 0)); ok = await canner([Vector2(-37.6, 9.6), Vector2(-41, 11.4)], 0.8); verif("tout contre les flammes, la carotte s'allume", not ok or not h.canne)
+
+func pimenter(o: Node3D, att := 4) -> Node3D: # un piment lache juste au-dessus de o, comme on le fait depuis tout pres ou au casque
+	var c: Node3D = j.monde.creer_copie("piment", o.global_position + Vector3.UP * 0.75, 0.0); await tic(att); return c
+func e73() -> void: # 7. la meche : une grenouille lance le piment, la liane-pont porte le feu
+	await partie("volcan", Vector3(29, 0, 49), ["bloc", "grenouille", "piment", "lianepont", "tortue"]); await aller(30.0, 49.0, 0.15, 3.0); await tourner(50, 49); choisir("grenouille"); await tic(3); await coup("peindre", 30); var g: Node3D = h.copies[-1]; var anneau: Vector3 = ObjetToundra.depose(j.monde, g.global_position, Vector3(1, 0, 0)); verif("grenouille au bord des Douves (%s)" % [g.global_position.snappedf(0.1)], g.id == "grenouille")
+	await aller(g.global_position.x - 1.5, 49, 0.12, 2.0); await tourner(50, 49); var p := await peint("piment", g.global_position.x, 49, 10); verif("piment sur le dos de la grenouille", p != null); await tic(150); verif("il passe le rideau de vapeur et tombe sur le replat (%s)" % [p.global_position.snappedf(0.1) if is_instance_valid(p) else null], is_instance_valid(p) and p.global_position.x > 40.3 and p.global_position.y > -0.3)
+	await aller(33.2, 49, 0.2, 3.0); await tourner(50, 49); choisir("lianepont"); await tic(4); verif("la liane-pont se tend au-dessus de la lave", h.pose_ok); await coup("peindre", 10); await attendre(func() -> bool: return Etat.fait("bouchon_3"), 8.0); verif("la flamme court jusqu'au piment : boum", Etat.fait("bouchon_3") and Etat.vie == Etat.vie_max); await tic(70)
+	await coup("effacer", 20); await aller(33.3, 49, 0.12, 3.0); await tourner(50, 49); choisir("tortue"); await tic(3); await coup("peindre", 20); var t: Node3D = h.copies[-1]; await bondir(t.global_position.x, t.global_position.z); await aller(t.global_position.x + 0.7, 49, 0.12, 2.0); await sauter_vers(50, 49); await aller(48, 49); await aller(56.6, 49); verif("le rideau est tombe, on passe (%d)" % Etat.vie, h.global_position.x > 56 and Etat.vie == Etat.vie_max); await tourner(60, 49); await coup("agir", 60); verif("la Patte du sud est chaude", Etat.fait("patte_s"))
+	# sans meche : ni a pied, ni en volant
+	await partie("volcan", Vector3(33.2, 0, 49), ["tortue", "tambour", "ptero"]); choisir("tortue"); await tourner(50, 49); await tic(3); await coup("peindre", 20); t = h.copies[-1]; await bondir(t.global_position.x, t.global_position.z); await aller(t.global_position.x + 0.7, 49, 0.12, 2.0); await sauter_vers(50, 49); h.e.dir = Vector2(1, 0); await tic(160); h.e.dir = Vector2.ZERO; verif("le rideau de vapeur repousse Ougo (%s)" % h.global_position.snappedf(0.1), h.global_position.x < 41.2)
+
+func e74() -> void: # 8. le bouquet : le geyser fait une fusee
+	var haut := {}
+	for att in [["pendant le repos", true], ["en pleine poussee", false]]:
+		await partie("volcan", Vector3(46, 0, 34), ["geyser", "piment", "bloc"]); await aller(46.4, 33.2, 0.2, 3.0); var g := await peint("geyser", 46, 31, 4); verif("geyser au pied de la Cheminee", g != null); if g == null: return
+		await attendre(func() -> bool: return g.leve > 0.5, 8.0); if att[1]: await attendre(func() -> bool: return g.leve <= 0.0, 8.0); await tic(120)
+		var p := await peint("piment", 46, 31, 4); verif("piment dessus, %s" % att[0], p != null); await aller(48.6, 35.6, 0.4, 3.0); var m := [0.0]; await attendre(func() -> bool: m[0] = maxf(m[0], p.global_position.y) if is_instance_valid(p) else m[0]; return not is_instance_valid(p) or p.mort, 6.0); await tic(20); haut[att[0]] = [snappedf(m[0], 0.1), Etat.fait("bouchon_c")]
+		if att[1]: verif("la fusee fait sauter le bouchon %s" % haut, Etat.fait("bouchon_c")); await tic(60); await aller(48.4, 31.8, 0.4, 5.0); await tourner(49.4, 31.6); await coup("agir", 30); verif("le pot d'ocre", Etat.fait("oeuf_cheminee"))
+		else: verif("trop tot, il eclate en bas, on recommence %s" % haut, not Etat.fait("bouchon_c"))
+	for n in [0, 1, 2]: # une pile de pierres ne remplace pas la vapeur
+		await partie("volcan", Vector3(46, 0, 36), ["piment", "bloc"]); for i in n: j.monde.creer_copie("bloc", Vector3(46, i * 1.21 + 0.05, 31), 0.0); await tic(30)
+		await tic(40); var q: Node3D = j.monde.creer_copie("piment", Vector3(46, n * 1.21 + 0.1, 31), 0.0); q.allumer(1.0); await tic(120); verif("sur %d pierres, trop bas" % n, not Etat.fait("bouchon_c"))
+
+func e75() -> void: # 9. la bombe a six pattes
+	await partie("volcan", Vector3(-35, 0, 54), ["scarabee", "piment", "bloc"]); await aller(-37.2, 54, 0.12, 3.0); await tourner(-60, 54); choisir("scarabee"); await tic(3); await coup("peindre", 10); var s: Node3D = h.copies[-1]; verif("scarabee devant le rideau", s.id == "scarabee"); await aller(s.global_position.x + 1.5, 54, 0.12, 2.0); await tourner(-60, 54)
+	var p := await peint("piment", s.global_position.x, 54, 10); verif("piment sur son dos", p != null); await attendre(func() -> bool: return Etat.fait("bouchon_4"), 14.0); verif("il marche dix-huit metres, s'allume a la flamme, boum (%s)" % [p.global_position.snappedf(0.1) if is_instance_valid(p) else null], Etat.fait("bouchon_4")); await tic(80); await coup("effacer", 20)
+	await aller(-48, 54); await aller(-58, 54); await aller(-63.6, 54, 0.2, 5.0); await tourner(-65, 54); await coup("agir", 30); verif("une flamme de vie de plus", Etat.fait("oeuf_bombe"))
+	for id in ["grenouille", "tambour"]: # ce qui lance ne va pas assez loin
+		await partie("volcan", Vector3(-37.2, 0, 54), [id, "piment"]); await tourner(-60, 54); choisir(id); await tic(3); await coup("peindre", 20); s = h.copies[-1]; p = await pimenter(s); await tic(500); verif("%s : le piment n'atteint pas la flamme" % id, not Etat.fait("bouchon_4"))
+
+func e76() -> void: # 10. la tortue lanterne
+	await partie("volcan", Vector3(-3, 0, 38), ["bloc", "tortue", "piment", "feu"], ["patte_o", "patte_e"]); await aller(-3.2, 36.6, 0.2, 3.0); verif("trois pots d'ocre", Etat.ocre_max >= 3); var t := await peint("tortue", -5.9, 36.2, 10); await bondir(t.global_position.x, t.global_position.z); await tourner(-20, 36.2); await peint("piment", t.global_position.x - 0.7, t.global_position.z, 6); await coup("liane", 4); verif("la canne au bout de la liane", h.canne); choisir("feu"); await tic(3); await coup("peindre", 6); var f: Node3D = h.copies[-1]; verif("et un feu sur la carapace, comme une lanterne", f.id == "feu" and h.canne and t.dessus(f.global_position + Vector3.UP * 0.1))
+	var ok := await canner([Vector2(-10.4, 34.2), Vector2(-14.0, 34.2), Vector2(-17.6, 37.0), Vector2(-17.6, 39.4), Vector2(-14.0, 40.2), Vector2(-9.2, 39.4)], 0.7); verif("le tour de l'etang (%s, %s)" % [h.global_position.snappedf(0.1), ["mar1", "mar2", "mar3"].map(func(q: String) -> bool: return j.monde.est_actif(q))], ok or Etat.fait("marmites")); await tic(40); verif("les trois marmites brulent ensemble", Etat.fait("marmites")); verif("sans une flamme de moins (%d)" % Etat.vie, Etat.vie == Etat.vie_max)
+	await partie("volcan", Vector3(-14, 0, 26.6), ["feu", "chouette", "bloc"]); await aller(-14, 27.6, 0.2, 2.0); await peint("feu", -14, 31, 60); await tic(200); verif("un feu depuis la rive n'allume rien", not j.monde.est_actif("mar1"))
+
+func e77() -> void: # la course la plus lente du monde, et les Cloquettes gourmandes
+	await partie("volcan", Vector3(14, 0, -40), ["tortue", "piment", "bloc"]); await aller(14, -41.6, 0.3, 3.0); var c := meca("course_v"); await coup("agir", 10); if not h.canne: await aller(17.4, -43.6, 0.3, 3.0)
+	verif("la course est lancee", c.rang == 0 and c.temps > 30.0); var t := await enselle(18.6, -45.9, Vector2(1, 0)); verif("en selle", t != null and h.canne); var ok := await canner([Vector2(21, -46.6), Vector2(29, -47.7), Vector2(37, -45.6), Vector2(45, -47.4), Vector2(53, -46.4), Vector2(61, -48.6)], 0.9); await tic(30); verif("six anneaux avant la fin du temps (%s, reste %.1f)" % [ok, c.temps], Etat.fait("course_v"))
+	await partie("volcan", Vector3(18, 0, 17), ["piment", "bloc", "tortue"]); var b: Array = get_tree().get_nodes_in_group("ennemis"); verif("trois Cloquettes au camp (%d)" % b.size(), b.size() == 3); h.global_position = Vector3(27, 0.2, 17); await tic(5); j.monde.creer_copie("piment", Vector3(18, 0.1, 8), 0.0); await attendre(func() -> bool: return Etat.fait("camp_v"), 14.0); verif("un piment pose les rassemble et les disperse", Etat.fait("camp_v"))
+
+func e78() -> void: # les chatons, les Pattes et le grand Chat qui ouvre les yeux
+	await partie("volcan", Vector3(-28, 0, 8), ["bloc", "tortue", "piment"]); await aller(-29.4, 7.4); var t := await enselle(-32.2, 7.4, Vector2(-1, 0)); var ok := await canner([Vector2(-40, 7.0), Vector2(-46.4, 9.6), Vector2(-47.4, 14.6)], 1.0); await tic(30); await coup("liane", 6); await bondir(-45.0, 15); verif("l'ilot du chaton (%s)" % h.global_position.snappedf(0.1), h.global_position.x > -46.4 and Etat.vie == Etat.vie_max); await tourner(-44.6, 15); await coup("agir", 20); verif("chaton de l'ilot", Etat.fait("chaton_2"))
+	await partie("volcan", Vector3(62, 0, -58), ["bloc"]); await aller(65, -58, 0.3, 4.0); await coup("agir", 20); verif("chaton du bout de la Queue", Etat.fait("chaton_5"))
+	await partie("volcan", Vector3(0, 0, 58), ["bloc"], ["patte_o", "patte_e"]); await aller(0, 63.4, 0.2, 4.0); await coup("agir", 20); verif("deux Pattes : le Chat dort encore", j.monde.nom == "volcan" and not j.hud.lignes.is_empty()); await lire()
+	await partie("volcan", Vector3(0, 0, 58), ["bloc"], ["patte_o", "patte_e", "patte_s"]); await tic(120); await aller(0, 63.4, 0.2, 4.0); await coup("agir", 200); verif("trois Pattes : on entre dans le Panier (%s)" % j.monde.nom, j.monde.nom == "panier")
+	for f in ["chaton_1", "chaton_2", "chaton_3", "chaton_4", "chaton_5"]: Etat.faire(f)
+	h = j.heros; await partie("volcan", Vector3(-8, 0, -11), ["bloc"], ["chaton_1", "chaton_2", "chaton_3", "chaton_4", "chaton_5"]); await tic(60); await aller(-8.4, -10.6, 0.3, 3.0); await tourner(-7.2, -10.4); await coup("agir", 10); var dit := " ".join(j.hud.lignes.map(func(x: Variant) -> String: return str(x))); await lire(); verif("Suie remercie pour les cinq chatons (%s)" % dit.left(80), dit.length() > 10)
+
+func e79() -> void: # le Panier, salle 1 : la livreuse
+	await partie("panier", Vector3(0, 0, 40), ["bloc", "tortue", "piment"], ["patte_o", "patte_e", "patte_s"]); await aller(0, 27, 0.3, 6.0); await aller(0, 24.9, 0.12, 3.0); await tourner(0, 10); choisir("tortue"); await tic(3); await coup("peindre", 10); var t: Node3D = h.copies[-1]; verif("tortue au bord du lac", t.id == "tortue" and j.monde.brulant(t.global_position))
+	var p := await peint("piment", t.global_position.x, t.global_position.z, 6); verif("piment sur son dos (%s)" % [p.global_position.snappedf(0.1) if p else null], p != null and p.global_position.y > -0.2); await attendre(func() -> bool: return Etat.fait("bouchon_v1"), 22.0); verif("elle traverse, mange, chauffe : boum (%s)" % t.global_position.snappedf(0.1), Etat.fait("bouchon_v1")); verif("Ougo n'a pas bouge d'une flamme", Etat.vie == Etat.vie_max); await tic(70)
+	await coup("effacer", 20); await aller(0, 25.0, 0.2, 3.0); t = await peint("tortue", 0, 22.6, 10); await bondir(t.global_position.x, t.global_position.z); await tic(90 * 11); verif("elle sert de bac (%s)" % t.global_position.snappedf(0.1), t.global_position.z < 10.0 and Etat.vie == Etat.vie_max); await sauter_vers(0, 2); await aller(-0.6, 5.2, 0.4, 3.0); await aller(0, 0, 0.5, 5.0); await aller(0, -10, 0.5, 6.0); verif("la rotonde", h.global_position.z < -9.0 and Etat.vie == Etat.vie_max)
+	await partie("panier", Vector3(0, 0, 26), ["grenouille", "piment", "tambour"]); choisir("grenouille"); await aller(0, 26.6, 0.1, 2.0); await tourner(0, 0); await tic(3); await coup("peindre", 25); var g: Node3D = h.copies[-1]; p = await pimenter(g); await tic(300); verif("une grenouille ne lance pas le piment jusqu'au bout", not Etat.fait("bouchon_v1"))
+
+func e80() -> void: # salle 2 : la tortue volante
+	await partie("panier", Vector3(0, 0, -8), ["bloc", "tortue", "piment", "geyser"], ["bouchon_v1"]); await aller(1.6, -14, 0.2, 5.0); await tourner(10, -14); choisir("tortue"); await tic(3); await coup("peindre", 10); var t: Node3D = h.copies[-1]; verif("tortue au sol", t.id == "tortue" and t.global_position.y < 0.2); await tic(90 * 5); verif("elle bute au pied de la corniche (%s)" % t.global_position.snappedf(0.1), t.global_position.x > 5.4 and t.global_position.y < 0.3)
+	await aller(4.4, -11.4, 0.3, 3.0); var g := await peint("geyser", t.global_position.x, t.global_position.z, 6); verif("un geyser juste dessous (%s)" % [g.global_position.snappedf(0.1) if g else null], g != null); var haut := [0.0]; await attendre(func() -> bool: haut[0] = maxf(haut[0], t.global_position.y); return j.monde.est_actif("dv"), 26.0); verif("elle s'envole, passe la chatiere et s'endort sur la dalle (%s, %.1f)" % [t.global_position.snappedf(0.1), haut[0]], j.monde.est_actif("dv")); await tic(60); verif("la porte s'ouvre", Etat.fait("porte_v2")); await aller(-6, -14.5, 0.5, 6.0); await aller(-16, -14.5, 0.5, 6.0); verif("on passe", h.global_position.x < -15)
+	# le geyser d'abord, la tortue ensuite
+	await partie("panier", Vector3(0, 0, -8), ["bloc", "tortue", "piment", "geyser"], ["bouchon_v1"]); await aller(4.0, -14, 0.2, 5.0); g = await peint("geyser", 6.2, -14, 6); verif("geyser au pied de la corniche", g != null); await aller(1.4, -14, 0.2, 5.0); await tourner(10, -14); choisir("tortue"); await tic(3); await coup("peindre", 10); await attendre(func() -> bool: return j.monde.est_actif("dv"), 30.0); verif("dans l'autre ordre aussi", j.monde.est_actif("dv"))
+	# Ougo ne passe pas la chatiere
+	await partie("panier", Vector3(0, 0, -8), ["bloc", "tambour", "geyser"], ["bouchon_v1"]); h.global_position = Vector3(8.2, 3.8, -14); await tic(20); h.e.dir = Vector2(1, 0); await tic(120); h.e.dir = Vector2.ZERO; verif("Ougo est trop grand pour la chatiere (%.1f)" % h.global_position.x, h.global_position.x < 9.4)
+
+func e81() -> void: # salle 3 : le retardateur
+	var suite := [Vector2(-43.6, -10.6), Vector2(-45.0, -16.0), Vector2(-43.6, -21.6), Vector2(-39.6, -26.2), Vector2(-34.6, -27.4)]
+	for glace in [false, true]:
+		await partie("panier", Vector3(-22, 0, -14.5), ["bloc", "tortue", "piment", "glacon"], ["bouchon_v1", "porte_v2"]); await aller(-23.4, -8.8, 0.5, 5.0); await aller(-29, -4.8, 0.5, 5.0); await aller(-37.4, -5.6, 0.3, 5.0); await aller(-38.9, -6.6, 0.2, 4.0)
+		if glace: await peint("glacon", -40.0, -6.0, 20)
+		await tourner(-39.6, -5); var p := await peint("piment", -39.6, -6.0, 1); verif("piment entre la flamme et la croute (%s)" % [p.global_position.snappedf(0.1) if p else null], p != null); var c := meca("couvercle_v"); var haut := [0.0]
+		for q in suite: await aller(q.x, q.y, 0.7, 6.0)
+		if h.global_position.y < 0.6 and c.phase == 0: await bondir(-33, -27.2); await aller(-33, -27.2, 0.4, 1.0)
+		await attendre(func() -> bool: haut[0] = maxf(haut[0], h.global_position.y); return h.global_position.y > 6.6, 6.0)
+		if not glace: verif("sans glace, le couvercle est deja parti (%.1f, vie %d)" % [haut[0], Etat.vie], haut[0] < 3.0)
+		else: verif("la glace fait patienter le piment : le couvercle emporte Ougo (%.1f)" % haut[0], haut[0] > 6.6); verif("sans une flamme de moins", Etat.vie == Etat.vie_max)
+	await sauter_vers(-33, -33); await aller(-33, -33.4, 0.3, 4.0); await tic(60); verif("la porte d'en haut s'ouvre", Etat.fait("porte_v3")); await aller(-33, -41.0, 0.5, 6.0); await aller(-24, -41.5, 0.5, 6.0); await aller(-13.0, -41.5, 0.4, 8.0); verif("on descend chez Ronron", h.global_position.x > -14.0 and h.global_position.y < 0.6)
+
+func tourne_autour(a: float, r: float) -> void: await aller(3 + sin(a) * r, -41.5 + cos(a) * r, 0.5, 3.0)   # une position sur l'anneau de Ronron
+func e82() -> void: # le gardien : gourmand, joueur, perche
+	await partie("panier", Vector3(-10.4, 0, -41.5), ["bloc", "tortue", "piment", "geyser"], ["bouchon_v1", "porte_v2", "porte_v3", "patte_o", "patte_e", "patte_s"]); var r: Ronron = j.monde.boss; await tic(30); verif("Ronron boude", r.etat == "guette" and r.coups == 0)
+	var pris := [false]; for essai in 4: # un piment par terre, trois pas de recul
+		var v := (h.global_position - r.centre) * Vector3(1, 0, 1); var cote := Vector3(-v.z, 0, v.x).normalized(); await peint("piment", h.global_position.x + cote.x * 1.6, h.global_position.z + cote.z * 1.6, 6); var a := atan2(v.x, v.z); for i in 4: await tourne_autour(a + (i + 1) * 0.13, 13.2)
+		if await attendre(func() -> bool: return r.etat == "chaud", 5.0): pris[0] = true; break
+	verif("il bondit sur le piment et l'avale", pris[0]); var vie := Etat.vie; for i in 40:
+		if h.proche == r: break
+		await aller(h.global_position.x + (r.global_position.x - h.global_position.x) * 0.3, h.global_position.z + (r.global_position.z - h.global_position.z) * 0.3, 0.3, 0.5)
+	await coup("agir", 10); verif("premiere main : le ventre (vie %d)" % vie, r.coups == 1); await tic(130); verif("il retourne sur son ilot", r._loin_ilot() == false)
+	pris[0] = false; for essai in 4: # le piment au bout de la liane, en marchant autour de lui
+		if h != j.heros: break
+		var v := (h.global_position - r.centre) * Vector3(1, 0, 1); var a := atan2(v.x, v.z); await coup("effacer", 12); await tourner(h.global_position.x + cos(a) * 3, h.global_position.z - sin(a) * 3); await peint("piment", h.global_position.x + cos(a) * 1.6, h.global_position.z - sin(a) * 1.6, 6); await coup("liane", 6)
+		for i in 26:
+			if h != j.heros or r.etat == "chaud" or r.suite == "rapporte": break
+			await tourne_autour(a + (i + 1) * 0.16, 13.4)
+		if await attendre(func() -> bool: return r.etat == "chaud", 3.0): pris[0] = true; break
+	verif("il attrape le piment qui court (vie %d)" % Etat.vie, pris[0]); await _rejoindre(r); await coup("agir", 10); verif("deuxieme main : le dos (reste %.1f s, vie %d)" % [r.chrono, Etat.vie], r.coups == 2); await tic(120); verif("il se perche", r.global_position.y > 4.0)
+	var w := (h.global_position - r.centre) * Vector3(1, 0, 1); var ici := r.centre + w.normalized() * 4.4; await coup("effacer", 12); await aller(ici.x, ici.z, 0.4, 3.0); Etat.vie = 4; w = w.normalized(); var g: Node3D = null; var haut := [0.0]; pris[0] = false
+	for essai in 4:
+		h.tout_effacer(); await tic(10); g = await peint("geyser", h.global_position.x + w.z * 1.6 - w.x * 0.6, h.global_position.z - w.x * 1.6 - w.z * 0.6, 6); if g == null: w = -w; continue
+		await peint("piment", g.global_position.x, g.global_position.z, 6); if await attendre(func() -> bool: return r.etat == "chaud", 8.0): pris[0] = true; break
+	verif("la vapeur lui sert un piment sous le nez", pris[0]); var b := await peint("bloc", g.global_position.x, g.global_position.z, 6); await attendre(func() -> bool: return g.leve <= 0.0 and b.global_position.y < 0.4, 6.0); await bondir(b.global_position.x, b.global_position.z); await attendre(func() -> bool: haut[0] = maxf(haut[0], h.global_position.y); return h.proche == r, 8.0); verif("la vapeur porte Ougo jusqu'a son front (%.1f, reste %.1f s)" % [haut[0], r.chrono], h.proche == r); await coup("agir", 30); verif("troisieme main : la tete. Ronron est gueri", Etat.fait("ronron") and r.fini)
+	await tic(90 * 7); await lire(); await tic(90 * 4); verif("retour au volcan (%s)" % j.monde.nom, j.monde.nom == "volcan")
+func _rejoindre(r: Ronron) -> void: # passer l'anneau de lave sur la tortue, vers l'ilot
+	var v := ((h.global_position - r.centre) * Vector3(1, 0, 1)).normalized(); await coup("effacer", 8); var q := r.centre + v * 11.4; await aller(q.x, q.z, 0.15, 3.0); await tourner(r.centre.x, r.centre.z); choisir("tortue"); await tic(3); await coup("peindre", 12); if h.copies.is_empty(): return
+	var t: Node3D = h.copies[-1]; await bondir(t.global_position.x, t.global_position.z); q = t.global_position - v * 0.7; await aller(q.x, q.z, 0.15, 1.5); await sauter_vers(r.centre.x, r.centre.z); q = r.centre + v * 4.6; await aller(q.x, q.z, 0.4, 2.0)

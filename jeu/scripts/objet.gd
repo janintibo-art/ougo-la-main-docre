@@ -33,6 +33,7 @@ func _physics_process(dt: float) -> void:
 		for n in corps.get_children(): if n.name.begins_with("aile"): n.rotation.z = (sin(t * (3.0 if vol else 9.0)) * (0.15 if vol else 0.5)) * (1.0 if n.name == "aileG" else -1.0)
 		return
 	if mort or (is_instance_valid(porteur) and porteur): return
+	if m.lave and _brule(dt): return
 	if id == "luciole": _voleter(dt); return
 	if id == "filant": _filer(dt); return
 	if id == "graine" and _pousser(dt): return
@@ -47,20 +48,28 @@ func _physics_process(dt: float) -> void:
 	else:
 		velocity.x = move_toward(velocity.x, 0, 30 * dt); velocity.z = move_toward(velocity.z, 0, 30 * dt); velocity.y = maxf(velocity.y - 22.0 * dt, -20.0)
 	if flotte: # au-dessus de l'eau il se cale au niveau, meme si son bout touche la rive
-		var tire: bool = is_instance_valid(lie) and lie != null; var nage := fond < eau - 0.25 and global_position.y < eau + 0.6 and not (tire and global_position.y > eau)
+		var tire: bool = is_instance_valid(lie) and lie != null; var nage := fond < eau - 0.25 and global_position.y < eau + (0.3 if m.lave else 0.6) and not (tire and global_position.y > eau)
 		collision_mask = 0 if nage and not tire else 1
 		if nage: global_position.y = lerpf(global_position.y, eau - 0.42 + sin(t * 1.5) * 0.015, 0.2); velocity.y = 0.0; lance = Vector3.ZERO
 	if velocity.length() > 0.02: move_and_slide()
 	if fond > (eau + 0.3 if flotte else eau - 0.5) and global_position.y < fond - (0.7 if flotte else 0.35): _remonter()
 	if lance != Vector3.ZERO and (is_on_floor() or is_on_wall()): lance = Vector3.ZERO; velocity = Vector3.ZERO; Sons.jouer("dalle", global_position, 0.7); m.poussiere(global_position)
 	if global_position.y < eau - 1.3 and fond < eau - 0.5 and not flotte:
-		Sons.jouer("plouf", global_position); m.eclaboussure(Vector3(global_position.x, eau, global_position.z), Color("#9df5ee"))
+		m.plouf(global_position)
 		if copie: effacer()
 		else: global_position = depart; velocity = Vector3.ZERO
+var cuisson := 0.0
+func _brule(dt: float) -> bool: # sur la lave, les plantes brulent et la glace fond : elles ne portent jamais Ougo
+	var sort: String = Empreintes.LAVE.get(id, "coule")
+	if sort not in ["brule", "fond"] or not m.brulant(global_position) or global_position.y > m.eau + 0.3: return false
+	if cuisson == 0.0: collision_layer = 0; remove_from_group("poids"); remove_from_group("liable"); Sons.jouer("gresille", global_position); if is_instance_valid(lie) and lie: lie.lacher()
+	cuisson += dt; var k := minf(1.0, cuisson / (0.3 if sort == "fond" else 0.6)); global_position.y -= dt * 0.7; Modele.param(corps, "couleur", Color.WHITE.lerp(Color(0.25, 0.12, 0.2), k)); corps.scale = Vector3(1.0, 1.0 - 0.6 * k, 1.0)
+	if k >= 1.0: m.eclaboussure(Vector3(global_position.x, m.eau + 0.2, global_position.z), Color("#7fd4ff") if sort == "fond" else m.goutte, 12); m.heros.copies.erase(self); effacer()
+	return true
 var remontees := 0
 func _remonter() -> void: # peint a cheval sur une paroi, il est passe sous le sol : on le ramene vers Ougo
 	var v: Vector3 = (m.heros.global_position - global_position) * Vector3(1, 0, 1); var h0: float = m.heros.global_position.y; remontees += 1
-	for i in range(1, 13 if remontees < 12 else 0):
+	for i in range(remontees, 13 if remontees < 12 else 0): # un peu plus loin a chaque nouvel essai
 		var q := global_position + v.limit_length(minf(i * 0.25, maxf(0.0, v.length() - 0.9))); var y: float = m.hauteur(q.x, q.z)
 		if y < h0 + 1.2 and y > m.eau: global_position = Vector3(q.x, y + 0.05, q.z); velocity = Vector3.ZERO; lance = Vector3.ZERO; return
 	if copie: effacer()
@@ -89,13 +98,14 @@ func _filer(dt: float) -> void: # le nenuphar part tout droit des qu'on monte de
 	if m.hauteur(p0.x, p0.z) > m.eau + 0.05: attente = 0.0; vit = 0.0; global_position.y = maxf(global_position.y, m.hauteur(p0.x, p0.z) + 0.14)   # la maree l'a pose sur la vase
 func _bute(dep: Vector3, charge: Array) -> bool: var q := PhysicsTestMotionParameters3D.new(); q.from = global_transform.translated(Vector3.UP * 0.03); q.motion = dep; q.exclude_bodies = charge.map(func(c: Node3D) -> RID: return c.get_rid()); return PhysicsServer3D.body_test_motion(get_rid(), q)
 func _dessus(p: Vector3, r: float) -> bool: var v := p - global_position; return absf(v.y - 0.12) < 0.35 and Vector2(v.x, v.z).length() < r
+func mou() -> bool: return info.get("flotte", false) or get("plaque") == true or (is_instance_valid(porteur) and porteur is ObjetVolcan)   # il flotte, ou la vapeur le tient : rien ne rebondit bien dessus
 func sur_flotteur() -> bool: return flotteur_sous(get_world_3d(), global_position, [get_rid()])
-static func flotteur_sous(w: World3D, p: Vector3, sauf: Array[RID]) -> bool: # une chose qui flotte sous ce point, meme a travers un bloc ; on part d'un peu plus haut, car elle ballotte
+static func flotteur_sous(w: World3D, p: Vector3, sauf: Array[RID], volcan := false) -> bool: # une chose qui flotte sous ce point, meme a travers un bloc ; on part d'un peu plus haut, car elle ballotte
 	sauf = sauf.duplicate()
 	for i in 4:
 		var c: Dictionary = w.direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(p + Vector3.UP * 0.25, p + Vector3.DOWN * 1.2, 4, sauf))
-		if c.is_empty() or not c.collider is Objet: return false
-		if c.collider.info.get("flotte", false) or c.collider.get("plaque") == true: return true
+		if c.is_empty() or not c.collider is Objet: return not c.is_empty() and c.collider.has_meta("mou")
+		if c.collider.mou() and (not volcan or c.collider is ObjetVolcan or c.collider.porteur is ObjetVolcan): return true   # volcan : seulement la tortue et la vapeur
 		p = c.collider.global_position; sauf.append(c.collider.get_rid())
 	return false
 func _eau_libre(a: Vector3, r: float) -> bool:
@@ -106,8 +116,8 @@ func _ressort(dt: float) -> void: # la grenouille attend qu'un poids lui tombe s
 		attente += dt; if attente > 0.4: cible.lance = avant() * Heros.ELAN; cible.velocity = Vector3(0, Heros.SAUT_GRENOUILLE * (0.6 if sur_flotteur() else 1.0), 0); cible.global_position = global_position + Vector3.UP * 0.86; rebond(); cible = null; attente = 0.0
 		return
 	cible = null; attente = 0.0
-	for o in get_tree().get_nodes_in_group("poids"):
-		if o is Objet and o != self and o.id not in ["boulet", "rondin"] and o.lance == Vector3.ZERO and not (is_instance_valid(o.lie) and o.lie):
+	for o in get_tree().get_nodes_in_group("poids") + get_tree().get_nodes_in_group("piments"):
+		if o is Objet and o != self and o.id not in ["boulet", "rondin", "tortue"] and o.lance == Vector3.ZERO and not (is_instance_valid(o.lie) and o.lie):
 			var v: Vector3 = o.global_position - global_position
 			if v.y > 0.6 and v.y < 1.1 and Vector2(v.x, v.z).length() < 0.75: cible = o; corps.get_node("corps").position.y = 0.16; Sons.jouer("croa", global_position); return
 # ------------------------------------------------------------ la graine : un poids dessus, et elle pousse
@@ -125,7 +135,8 @@ func germer(h_max := 0.0) -> void: # demarre la pousse ; sur la terre noire elle
 	Sons.jouer("pousse", global_position, 1.0, 1.0 if pousse < 4.0 else 0.8); m.eclaboussure(global_position, Color("#a5ee5a"), 10)
 func _pousser(dt: float) -> bool:
 	if pousse == 0.0:
-		if is_on_floor() and velocity.length() < 0.3 and lance == Vector3.ZERO: attente = attente + dt if not _charge(0.36, 1.05).is_empty() else 0.0; if attente > 0.3: germer()
+		if is_on_floor() and velocity.length() < 0.3 and lance == Vector3.ZERO: attente = attente + dt if not _charge(0.36, 1.05).is_empty() else 0.0; if attente > 0.3: if flotteur_sous(get_world_3d(), global_position, [get_rid()], true): attente = 0.0; m.astuce("graine", "Sur ce qui flotte, la graine ne prend pas racine.")
+		if attente > 0.3: germer()
 		return pousse > 0.0
 	if haut < pousse:
 		var l := _charge(0.36 + haut, 1.25); var pas := minf(pousse - haut, dt * lerpf(7.0, 1.6, clampf(haut / pousse, 0.0, 1.0)))

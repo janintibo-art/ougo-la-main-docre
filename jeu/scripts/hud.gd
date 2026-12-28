@@ -1,7 +1,7 @@
 class_name Hud extends Control
 # Tout l'affichage dessine : vie, ocre, empreinte choisie, dialogues, menus, roue, carte. Sert aussi de panneau en VR.
 const ENCRE := Color("#2b1220"); const PEAU := Color("#ffe6bf"); const OCRE := Color("#e8501f"); const JAUNE := Color("#ffc23a")
-const TERRES := ["vallee", "marais", "foret", "toundra"]   # celles qu'on peut visiter, dans l'ordre du plan
+const TERRES := ["vallee", "marais", "foret", "toundra", "volcan"]   # celles qu'on peut visiter, dans l'ordre du plan
 const PLAN := [["Vallée des Fougères", 0.50, 0.66, "#ff9a5c"], ["Marais aux Champilampes", 0.20, 0.72, "#3ce0c8"], ["Forêt des Arbres-Dragons", 0.80, 0.72, "#2cc79b"], ["Toundra des Mammoutons", 0.50, 0.42, "#a5b8ff"], ["Volcan Ronron", 0.80, 0.30, "#ff5b3a"], ["Désert des Os qui chantent", 0.84, 0.51, "#ffd166"], ["Falaises des Ptéroplumes", 0.17, 0.50, "#ff8ab0"], ["Archipel des Coquilles", 0.50, 0.90, "#2fb4ff"], ["Plateau des Géants", 0.22, 0.27, "#b98cff"], ["Le Cœur du Blanc", 0.51, 0.14, "#ffffff"]]
 var jeu; var police: FontVariation; var icones := {}; var t := 0.0
 var lignes: Array = []; var qui := ""; var lettre := 0.0; var apres := Callable()
@@ -59,6 +59,11 @@ func but_dessin(f: String, p: Vector2, c: Color, e: float) -> void:
 		for z in [[1.0, ENCRE], [0.76, c]]:
 			for i in 7: var a := i * TAU / 7 - PI / 2; draw_circle(p + Vector2(cos(a), sin(a)) * 14 * e, 11.5 * e * z[0], z[1], true, -1, true)
 		draw_circle(p, 9 * e, ENCRE, true, -1, true); draw_circle(p, 6.5 * e, JAUNE, true, -1, true); return
+	if f == "patte": # Patte de Ronron : un coussinet et quatre doigts
+		for z in [[2.6, ENCRE], [0.0, c]]:
+			draw_circle(p + Vector2(0, 7) * e, (10.0 + z[0]) * e, z[1], true, -1, true); draw_circle(p + Vector2(-6.5, 10) * e, (6.0 + z[0]) * e, z[1], true, -1, true); draw_circle(p + Vector2(6.5, 10) * e, (6.0 + z[0]) * e, z[1], true, -1, true)
+			for q in [[-15.0, -3.0], [-6.0, -13.0], [6.0, -13.0], [15.0, -3.0]]: draw_circle(p + Vector2(q[0], q[1]) * e, (4.8 + z[0]) * e, z[1], true, -1, true)
+		return
 	if f == "cristal": # Cristal d'aurore
 		for z in [[1.0, ENCRE], [0.74, c]]:
 			for q in [[-0.42, 0.70, 7.0], [0.42, 0.72, 7.0], [0.0, 1.0, 9.5]]: var a := Vector2(sin(q[0]), -cos(q[0])); var b := Vector2(-a.y, a.x); var o := p + Vector2(0, 17) * e; var l: float = 40.0 * q[1] * e; var r: float = q[2] * e * z[0]; draw_colored_polygon(PackedVector2Array([o + b * r * 0.7 + a * 2.0, o + b * r + a * l * 0.65, o + a * (l - (1.0 - z[0]) * 14.0 * e), o - b * r + a * l * 0.65, o - b * r * 0.7 + a * 2.0]), z[1])
@@ -115,6 +120,7 @@ func _jeu(S: Vector2) -> void:
 		var ty := S.y - 192; var inv := ""
 		if h.proche and is_instance_valid(h.proche): inv = jeu.touche("agir") + "  " + h.proche.invite()
 		elif h.monture: inv = jeu.touche("saut") + ("  Sauter du scarabée" if h.monture.ecorce else "  Sauter du traîneau      Recule pour freiner")
+		elif h.canne: inv = "La tortue suit le piment : tourne la tête, et le piment tourne.      " + jeu.touche("liane") + "  Lâcher"
 		elif h.lie: inv = jeu.touche("inverse") + ("  Redevenir le guide      " if h.inverse else "  Se laisser emmener      ") + jeu.touche("liane") + "  Lâcher"
 		elif h.plane: inv = "Saute de haut en tenant " + jeu.touche("saut") + " pour planer      " + jeu.touche("peindre") + "  Lâcher"
 		elif h.cible_liane and (h.cible_liane.is_in_group("vole") or h.cible_liane.get("id") == "boulet"): inv = jeu.touche("liane") + "  Lancer la liane"
@@ -155,7 +161,7 @@ func _menu(S: Vector2) -> void:
 		peau(r, JAUNE if i == sel else PEAU, 1.0); txt(Vector2(S.x / 2, y + i * 66 + 37), s, 29, ENCRE, HORIZONTAL_ALIGNMENT_CENTER)
 		if i == sel: main_dessin(Vector2(r.position.x - 34 + sin(t * 5) * 4, r.get_center().y + 4), 23, ENCRE); main_dessin(Vector2(r.position.x - 34 + sin(t * 5) * 4, r.get_center().y + 4), 17, OCRE)
 func _roue(S: Vector2) -> void:
-	draw_rect(Rect2(Vector2.ZERO, S), Color(0.16, 0.05, 0.14, 0.4)); var n := Etat.connus.size(); var col := 4; var li := int(ceil(n / 4.0)); var w := minf(190.0, 640.0 / maxi(li, 1)); var o := Vector2(S.x / 2 - minf(n, col) * w / 2, S.y / 2 - li * w / 2 - 50)
+	draw_rect(Rect2(Vector2.ZERO, S), Color(0.16, 0.05, 0.14, 0.4)); var n := Etat.connus.size(); var col := colonnes(); var li := int(ceil(n / float(col))); var w := minf(190.0, 640.0 / maxi(li, 1)); var o := Vector2(S.x / 2 - minf(n, col) * w / 2, S.y / 2 - li * w / 2 - 50)
 	txt(Vector2(S.x / 2, o.y - 34), "Les empreintes d'Ougo", 42, Color("#fff3dc"), HORIZONTAL_ALIGNMENT_CENTER, -1, 14, ENCRE)
 	for i in n:
 		var r := Rect2(o + Vector2(i % col, i / col) * w + Vector2(10, 10), Vector2(w - 20, w - 20)); zones.append(r); peau(r, JAUNE if i == sel else PEAU, 1.4); draw_texture_rect(icones[Etat.connus[i]], r.grow(-8), false); for k in Empreintes.TOUT[Etat.connus[i]].cout: pot(r.position + Vector2(24 + k * 27, r.size.y - 20), true)
@@ -166,17 +172,18 @@ func _carte(S: Vector2) -> void:
 	if cartes.has(jeu.monde.nom):
 		draw_texture_rect(cartes[jeu.monde.nom], q, false); draw_rect(q, ENCRE, false, 4.0); var f := func(p: Vector2) -> Vector2: return q.position + (p / 160.0 + Vector2(0.5, 0.5)) * q.size
 		for l in dc.mots: txt(f.call(l[0]) + Vector2(0, 26), l[1], 17, ENCRE, HORIZONTAL_ALIGNMENT_CENTER, -1, 6)
-		for l in dc.buts: but_dessin("main" if l[0].begins_with("main_") else ("fleur" if l[0].begins_with("fleur_") else ("cristal" if l[0].begins_with("cristal_") else "lampe")), f.call(l[1]), Color(l[2]) if Etat.fait(l[0]) else Color("#d8ccd8"), 0.76)
+		for l in dc.buts: but_dessin("main" if l[0].begins_with("main_") else ("fleur" if l[0].begins_with("fleur_") else ("cristal" if l[0].begins_with("cristal_") else ("patte" if l[0].begins_with("patte_") else "lampe"))), f.call(l[1]), Color(l[2]) if Etat.fait(l[0]) else Color("#d8ccd8"), 0.76)
 		var p: Vector2 = f.call(Vector2(jeu.heros.global_position.x, jeu.heros.global_position.z)); draw_circle(p, 12 + sin(t * 6) * 2, ENCRE, true, -1, true); draw_circle(p, 8, OCRE, true, -1, true)
 	else: txt(q.get_center(), "Sous la terre, pas de carte.", 24, ENCRE, HORIZONTAL_ALIGNMENT_CENTER)
 	var m := Rect2(r.position + Vector2(710, 90), Vector2(640, 610)); txt(m.position + Vector2(0, -26), "Le monde d'Ougo", 32, OCRE)
 	for i in PLAN.size():
 		var vue: bool = i == 0 or (i < TERRES.size() and Etat.fait("vu_" + TERRES[i])); var z: Array = PLAN[i]; var p := m.position + Vector2(z[1], z[2]) * m.size; var pts := PackedVector2Array(); for k in 24: var a := k * TAU / 24; pts.append(p + Vector2(cos(a) * 72, sin(a) * 42) * (1 + sin(a * 3 + i) * 0.12 + sin(a * 7 + i * 2) * 0.05))
 		draw_colored_polygon(pts, Color(z[3]) if vue else Color("#efe6e6")); pts.append(pts[0]); draw_polyline(pts, ENCRE, 3.0 if vue else 2.0, true); txt(p + Vector2(0, 60), z[0], 15, ENCRE, HORIZONTAL_ALIGNMENT_CENTER, -1, 5, Color("#f7dcb0")); if not vue: txt(p + Vector2(0, 9), "effacé", 17, Color("#a795a5"), HORIZONTAL_ALIGNMENT_CENTER)
+func colonnes() -> int: return 4 if Etat.connus.size() <= 16 else 5
 func nav(dx: int, dy: int) -> void:
 	var n := zones.size()
 	if n == 0: return
-	sel = posmod(sel + (dy if ecran != "roue" else dx + dy * 4), n) if ecran != "roue" else clampi(sel + dx + dy * 4, 0, n - 1); Sons.jouer("mot", jeu.oreille(), 0.6)
+	sel = posmod(sel + (dy if ecran != "roue" else dx + dy * colonnes()), n) if ecran != "roue" else clampi(sel + dx + dy * colonnes(), 0, n - 1); Sons.jouer("mot", jeu.oreille(), 0.6)
 func survol(p: Vector2) -> bool:
 	for i in zones.size(): if zones[i].has_point(p): sel = i; return true
 	return false

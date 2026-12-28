@@ -13,7 +13,7 @@ func _ready() -> void:
 	g = d.g; id = d.get("id", ""); rotation.y = d.get("a", 0.0)
 	match g:
 		"source":
-			add_to_group("interactif"); portee = 2.3
+			add_to_group("interactif"); portee = 2.3 if id != "tortue" else 3.2
 			var bete: bool = id in ["raptounet", "mammouton", "ptero", "luciole", "chouette"]
 			corps = Modele.creer(id); add_child(corps); position.y += {"ptero": 0.35, "luciole": 1.1, "chouette": 0.9}.get(id, 0.0)
 			if not bete: _solide(boite(Empreintes.TOUT[id].boite), Empreintes.TOUT[id].h, 4)
@@ -23,13 +23,13 @@ func _ready() -> void:
 		"ambre": corps = Modele.creer("ambre"); add_child(corps); position.y += 0.35; if Etat.fait(id): queue_free()
 		"panneau": corps = Modele.creer("menhir"); corps.scale = Vector3.ONE * 0.55; add_child(corps); _solide(cylindre(0.35, 1.6), 0.8); add_to_group("interactif"); portee = 1.9
 		"pnj":
-			corps = Modele.creer(d.m); corps.scale = Vector3.ONE * float(d.get("s", 1.0)); add_child(corps); _solide(cylindre(0.35, 1.3), 0.65, 4); add_to_group("interactif"); portee = 2.2
+			corps = Modele.creer(d.m); corps.scale = Vector3.ONE * float(d.get("s", 1.0)); add_child(corps); _solide(cylindre(0.35, 1.3), 0.65, 4); add_to_group("interactif"); portee = 2.2; if d.has("bain") and Etat.fait("ronron"): position = d.bain; position.y = m.hauteur(position.x, position.z) + 0.05; portee = 3.6   # les bains fument de nouveau
 			for n in corps.get_children(): n.set_meta("p", n.position)
 		"dalle": corps = Modele.creer("dalle"); add_child(corps)
 		"porte": corps = Modele.creer("porte"); add_child(corps); _solide(boite(Vector3(4.2, 14, 0.6)), 7.0); if Etat.fait(id): _ouvrir(true)
-		"ronces": corps = Modele.creer("ronces"); add_child(corps); _solide(boite(Vector3(4.4, 14, 0.9)), 7.0); if Etat.fait(id): queue_free()
+		"ronces": corps = Modele.creer("ronces"); add_child(corps); add_to_group("brulables"); _solide(boite(Vector3(4.4, 14, 0.9)), 7.0); if Etat.fait(id): queue_free()
 		"fissure": corps = Modele.creer("fissure"); add_child(corps); corps.scale = Vector3(1.15, 1.1, 1.1); _solide(boite(Vector3(4.4, 14, 1.2)), 7.0); add_to_group("fissures"); if Etat.fait(id): queue_free()
-		"brasero": corps = Modele.creer("brasero"); add_child(corps); _solide(cylindre(0.5, 1.1), 0.55); _lum(Color("#ff9a4a"), 1.7, 8.0); lumiere.visible = false; corps.get_node("flamme").scale = Vector3.ONE * 0.01; if Etat.fait(d.get("fait", "cercle")): actif = true
+		"brasero": corps = Modele.creer("brasero"); add_child(corps); add_to_group("brulables"); _solide(cylindre(0.5, 1.1), 0.55); _lum(Color("#ff9a4a"), 1.7, 8.0); lumiere.visible = false; corps.get_node("flamme").scale = Vector3.ONE * 0.01; if Etat.fait(d.get("fait", "cercle")): actif = true
 		"oeil": corps = Modele.creer("oeilcristal"); add_child(corps); _solide(cylindre(0.4, 1.5), 0.75)
 		"oeuf":
 			corps = Modele.creer("oeuf"); add_child(corps); _solide(cylindre(0.55, 0.9), 0.45); add_to_group("interactif"); portee = 1.9; fini = Etat.fait(id)
@@ -162,6 +162,9 @@ func _ouvrir(vite := false) -> void:
 	actif = true; coll.collision_layer = 0
 	if not vite: Sons.jouer("porte", global_position); m.secousse(0.15)
 	create_tween().tween_property(corps.get_node("panneau"), "position:y", -3.2, 0.01 if vite else 0.9).set_trans(Tween.TRANS_QUAD)
+func bruler() -> void: # un piment vient d'eclater tout pres
+	if g == "ronces" and not fini: fini = true; Sons.jouer("feu", global_position); reste = 1.4
+	elif g == "brasero" and not actif: actif = true; reste = 22.0; Sons.jouer("feu", global_position)
 func casser() -> void:
 	if fini: return
 	fini = true; Etat.faire(id); remove_from_group("fissures"); coll.collision_layer = 0; Sons.jouer("casse", global_position)

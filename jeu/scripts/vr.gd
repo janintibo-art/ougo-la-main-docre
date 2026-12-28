@@ -33,6 +33,7 @@ func _voulu() -> Vector3:
 	var mo: Objet = jeu.heros.monture if is_instance_valid(jeu.heros.monture) else null
 	if jeu.premiere_personne: return h + Vector3.UP * 1.15 + (mo.ecorce.global_basis.z * 0.9 if mo and mo.ecorce else Vector3.ZERO)   # accroche au scarabee, on recule pour ne pas avoir le nez dessus
 	return h + Vector3(sin(cap), 0, cos(cap)) * 5.6 + Vector3.UP * (4.4 + haut)
+var voulu0 := Vector3.ZERO
 func _placer(p: Vector3) -> void: # la tete recentree doit se trouver en p, tournee vers cap
 	basis = Basis(Vector3.UP, cap - cap0); global_position = p - basis * (tete0 * world_scale)
 func _process(dt: float) -> void:
@@ -52,8 +53,10 @@ func _process(dt: float) -> void:
 	elif Etat.reglages.vr_doux: ancre = ancre.lerp(v, 1 - exp(-3.2 * dt)) if ancre.distance_to(v) < 14.0 else v
 	elif emporte: # en traineau, des sauts longs, qui se posent en avant d'Ougo : la vue ne clignote pas, et il reste sous les yeux
 		var vue := -Vector3(sin(cap), 0, cos(cap)); var e := ancre - v; var f := e.dot(vue)
-		if f > 2.2 or f < -8.0 or (e - vue * f).length() > 4.6: var s := (-e * Vector3(1, 0, 1)).normalized() * 8.0; var fs := s.dot(vue); ancre = v + vue * minf(fs, 1.5) + (s - vue * fs).limit_length(4.0); noir = 1.0
+		if f > 3.4 or f < -8.0 or (e * Vector3(1, 0, 1) - vue * f).length() > 4.6 or absf(e.y) > 4.6: # on anticipe sa course ; s'il ne fait que monter, on le rejoint
+			var u := (v - voulu0) * Vector3(1, 0, 1); var s := u.normalized() * 8.0 if u.length() > 1.5 * dt else Vector3.ZERO; var fs := s.dot(vue); ancre = v + vue * minf(fs, 1.5) + (s - vue * fs).limit_length(4.0); noir = 1.0
 	elif ancre.distance_to(v) > 3.4: ancre = v; noir = 1.0
+	voulu0 = v
 	var ac: bool = jeu.premiere_personne and is_instance_valid(h.monture) and h.monture.ecorce != null
 	if ac != accroche: accroche = ac; ancre = v; noir = 1.0   # le scarabee s'agrippe ou lache : la vue bouge d'un coup, les yeux fermes
 	_placer(ancre); noir = maxf(0.0, noir - dt * 4.0); var cache := maxf(noir, hud.voile); voile.material_override.set_shader_parameter("noir", cache); voile.material_override.set_shader_parameter("tunnel", tunnel); voile.visible = maxf(cache, tunnel) > 0.01; voile.scale = Vector3.ONE * world_scale

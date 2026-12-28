@@ -1170,5 +1170,7 @@ def virage(): # mur de glace courbe : le glacon entre par +Z (vers -Y ici) et re
     for (x, y), (dx, dy) in ((pts[0][:2], (0, -1)), (pts[-1][:2], (1, 0))): f.tube([(x + dx * .05 + dy * .28, y + dy * .05 + dx * .28, .06), (x + dx * .38, y + dy * .38, .06), (x + dx * .05 - dy * .28, y + dy * .05 - dx * .28, .06)], [(.10, .03)] * 3, '#ff6a3c', n=6, sub=1)
     return [b, p, f]
 
+import glob, os   # les terres suivantes ont chacune leur fichier : modeles_<terre>_<sujet>.py
+for f in sorted(glob.glob(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'modeles_*.py'))): exec(compile(open(f, encoding='utf8').read(), f, 'exec'))
 for nom, f in M.items():
     if not SEULS or nom in SEULS: ecrire(nom, f())

@@ -30,6 +30,7 @@ static func biseau() -> ConvexPolygonShape3D: # un cube au pied taille en biais 
 	return taille
 func _fond() -> float: return m.hauteur(global_position.x, global_position.z)
 func _glacon(dt: float) -> void:
+	if m.lave and _brule(dt): return
 	_fondre(dt)
 	if mort: return
 	if plaque: _flotter(dt); return
@@ -54,6 +55,8 @@ func pousser(n: Vector3) -> void: # n : la face touchee par Ougo ; il part dans 
 		if e.length() < 3.3 and e.normalized().dot(sens) > 0.7 and v.invite() != "":
 			if bruit <= 0.0: bruit = 1.5; Sons.jouer("non", global_position); m.hud.toast("Si près du mur courbe, il ne prend pas d'élan. Lance-le de plus loin, vers le mur.")
 			return
+		var av := e.dot(sens); var s2: Vector3 = v.sortie(sens)
+		if e.length() < 1.9 and ((s2 == Vector3.ZERO and av < 0.0) or (s2 != Vector3.ZERO and av < 0.9 and (e - sens * av).dot(s2) <= -1.0)): return   # il bute deja : inutile d'insister
 	if m.sur_glace(global_position): vit = FILE
 	else: vit = maxf(vit, 2.3)
 func _choc(k: Object, v: float) -> void:
@@ -65,7 +68,7 @@ func _choc(k: Object, v: float) -> void:
 func _tourner(v: Node3D) -> void: # un mur de glace courbe devie le glacon
 	var e: Vector3 = global_position - v.global_position; e.y = 0.0
 	if vit < 1.0 or e.length() > 1.75: return
-	var s2: Vector3 = v.sortie(sens); var av := e.dot(sens); var cote := e.dot(s2)
+	var s2: Vector3 = v.sortie(sens); var av := e.dot(sens); var cote := (e - sens * av).dot(s2)   # mesure en travers de sa course, meme lance un peu de biais
 	if s2 == Vector3.ZERO or cote <= -1.0: # de dos, ou mal vise : il bute
 		if av < 0.0: _choc(v, vit)
 	elif cote >= 1.0: # trop loin du creux : la glace l'attend au fond
@@ -80,7 +83,7 @@ func _fondre(dt: float) -> void: # pres d'un feu, il fond
 	if fonte > 2.4: m.eclaboussure(global_position, Color("#7fd4ff"), 12); m.heros.copies.erase(self); effacer()
 func _plaquer() -> void: # sur l'eau : une rondelle de glace, large et stable
 	plaque = true; vit = 0.0; velocity = Vector3.ZERO; lance = Vector3.ZERO; remove_from_group("poids"); corps.get_node("cube").visible = false; corps.get_node("plaque").visible = true; Modele.pop(corps); forme.shape = Mecanisme.cylindre(1.46, 0.3); forme.position.y = 0.15; collision_mask = 1
-	Sons.jouer("plouf", global_position, 0.7); m.eclaboussure(Vector3(global_position.x, m.eau, global_position.z), Color("#9df5ee")); global_position.y = m.eau - 0.5
+	m.plouf(global_position, 0.7); global_position.y = m.eau - 0.5
 func _flotter(dt: float) -> void:
 	t += dt; var but := Vector3.ZERO
 	if is_instance_valid(lie) and lie and not lie.inverse: but = ((lie.global_position + lie.ecart - global_position) * Vector3(1, 0, 1) * 6.0).limit_length(5.0)
@@ -152,7 +155,9 @@ func _devaler(dt: float) -> void:
 
 # ------------------------------------------------------------ la chouette
 static func depose(monde: Node3D, p: Vector3, a: Vector3) -> Vector3: # ou tombe ce qu'emporte une chouette peinte en p
-	var q := p + Vector3.UP * (1.25 + HAUT - 1.2); var fin := q + a * PORTEE; var e := monde.get_world_3d().direct_space_state; var r := e.intersect_ray(PhysicsRayQueryParameters3D.create(q, fin + a * 1.2, 1))
+	var q := p + Vector3.UP * (1.25 + HAUT - 1.2); var loin := PORTEE
+	for i in 23: if monde.brulant(p + a * (i * 0.5 + 1.2)): loin = i * 0.5; break   # elle ne survole pas la lave
+	var fin := q + a * loin; var e := monde.get_world_3d().direct_space_state; var r := e.intersect_ray(PhysicsRayQueryParameters3D.create(q, fin + a * 1.2, 1))
 	if r: fin = r.position - a * 1.3
 	r = e.intersect_ray(PhysicsRayQueryParameters3D.create(fin, fin + Vector3.DOWN * 30.0, 1 | 4)); return Vector3(fin.x, maxf(r.position.y if r else -30.0, monde.eau), fin.z)
 func _sous(o: Objet) -> bool: # une chose posee juste sous elle
@@ -173,6 +178,7 @@ func _chouette(dt: float) -> void:
 		"vole":
 			var q := global_position + Vector3.DOWN * 1.2; var r := get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(q, q + a * 1.3, 1))
 			if r or parcouru >= PORTEE: _part()
+			elif m.brulant(global_position + a * 1.2): _part(); m.astuce("chouette", "La lave roussit ses plumes : la chouette ne va pas plus loin.")
 			else: global_position += a * 4.8 * dt; parcouru += 4.8 * dt
 		"part": global_position += (a * 4.0 + Vector3.UP * 5.0) * dt; reste_vol -= dt; if reste_vol <= 0.0: h.copies.erase(self); effacer()
 	if charge is Objet: var but: Vector3 = global_position + Vector3.DOWN * (0.42 + HAUTEURS.get(charge.id, 1.22)); charge.global_position = charge.global_position.lerp(but, 1.0 - exp(-12.0 * dt))

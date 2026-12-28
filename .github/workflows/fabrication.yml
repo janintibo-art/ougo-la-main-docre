@@ -1,0 +1,155 @@
+name: Fabrication du jeu
+
+# Chaque changement du jeu est essaye puis compile. Les deux .exe se trouvent en bas de la page de la fabrication.
+# Pour publier une version : changer config/version dans jeu/project.godot et ecrire docs/notes_de_version.md.
+on:
+  push:
+    branches: [main]
+    paths: ["jeu/**", "outils/**", "docs/notes_de_version.md", ".github/workflows/fabrication.yml"]
+  workflow_dispatch:
+
+# Une fabrication commencee va au bout, pour ne jamais laisser une version publiee a moitie
+concurrency:
+  group: fabrication-${{ github.ref }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+env:
+  GODOT_VERSION: "4.8"
+  # Empreintes des fichiers officiels (page des versions de godotengine/godot-builds). A changer avec le numero.
+  MOTEUR_SHA256: df6cc1aa1dab73ae61bfe9607a4cbcd8e9d8312f1c2792bc7234c2c3bb3b8893
+  MODELES_SHA256: b8469c093e25fab3b78c8e3e12474cd962550116ba363eac7bb83adc9c730c78
+
+jobs:
+  fabriquer:
+    name: Essais et .exe
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v6
+
+      - name: Cache de Godot
+        id: cache-godot
+        uses: actions/cache@v5
+        with:
+          path: ~/godot
+          key: godot-${{ env.GODOT_VERSION }}-windows-v1
+
+      - name: Télécharger Godot et ses modèles d'export Windows
+        if: steps.cache-godot.outputs.cache-hit != 'true'
+        run: |
+          B=https://github.com/godotengine/godot-builds/releases/download/${GODOT_VERSION}-stable/Godot_v${GODOT_VERSION}-stable
+          cd "$RUNNER_TEMP"
+          curl -fsSL --retry 4 -o moteur.zip ${B}_linux.x86_64.zip &
+          curl -fsSL --retry 4 -o modeles.tpz ${B}_export_templates.tpz &
+          wait
+          echo "$MOTEUR_SHA256  moteur.zip" | sha256sum -c -
+          echo "$MODELES_SHA256  modeles.tpz" | sha256sum -c -
+          mkdir -p ~/godot/modeles
+          unzip -q -p moteur.zip Godot_v${GODOT_VERSION}-stable_linux.x86_64 > ~/godot/godot
+          chmod +x ~/godot/godot
+          unzip -q -j modeles.tpz templates/version.txt templates/windows_release_x86_64.exe templates/windows_debug_x86_64.exe -d ~/godot/modeles
+          rm moteur.zip modeles.tpz
+
+      - name: Installer Godot
+        run: |
+          D=~/.local/share/godot/export_templates; mkdir -p "$D"
+          ln -s ~/godot/modeles "$D/$(cat ~/godot/modeles/version.txt)"
+          echo "GODOT=$HOME/godot/godot" >> "$GITHUB_ENV"
+          ~/godot/godot --version
+
+      - name: Importer le projet
+        run: |
+          (cd jeu && timeout 300 "$GODOT" --headless --path . --import > /dev/null 2>&1) || true   # la premiere fois, Godot decouvre les fichiers
+          LIMITE=300 bash outils/verif.sh
+
+      - name: Résoudre toutes les énigmes
+        run: ENSEMBLE=4 LIMITE=300 bash outils/essai.sh
+
+      - name: Jouer avec un casque simulé
+        run: LIMITE=300 bash outils/simul_vr.sh sans_fenetre
+
+      - name: Fabriquer OUGO-PC.exe et OUGO-VR.exe
+        run: LIMITE=300 bash outils/exporter.sh
+
+      - uses: actions/upload-artifact@v6
+        with:
+          name: OUGO
+          path: |
+            livraison/OUGO-PC.exe
+            livraison/OUGO-VR.exe
+            livraison/LICENCES.txt
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Garder les journaux en cas d'échec
+        if: failure()
+        uses: actions/upload-artifact@v6
+        with:
+          name: journaux
+          path: |
+            outils/journaux
+            outils/import.log
+
+  essai-windows:
+    name: Lancer les .exe sous Windows
+    needs: fabriquer
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/download-artifact@v7
+        with:
+          name: OUGO
+          path: jeu
+
+      - name: Peindre un bloc, visiter la grotte et la vallée
+        shell: pwsh
+        run: |
+          $rate = $false
+          foreach ($n in 'PC', 'VR') {
+            Write-Host "== OUGO-$n.exe"
+            (Get-Item "jeu/OUGO-$n.exe").VersionInfo | Format-List ProductName, ProductVersion
+            $p = Start-Process -FilePath "jeu/OUGO-$n.exe" -ArgumentList '--headless', '--audio-driver', 'Dummy', '--', 'controle', '.' -PassThru -RedirectStandardOutput "sortie_$n.txt" -RedirectStandardError "erreurs_$n.txt"
+            $null = $p.Handle   # sans cette lecture, ExitCode reste vide
+            $fini = $p.WaitForExit(180000)
+            if (-not $fini) { $p.Kill(); $p.WaitForExit() }
+            Get-Content "sortie_$n.txt", "erreurs_$n.txt" | Select-Object -First 40
+            $attendu = if ($n -eq 'VR') { 'vr=true' } else { 'vr=false' }
+            $bon = $fini -and $p.ExitCode -eq 0 -and (Select-String -Path "sortie_$n.txt" -Pattern "CONTROLE TOUT BON.*$attendu" -Quiet) -and -not (Select-String -Path "sortie_$n.txt", "erreurs_$n.txt" -Pattern 'SCRIPT ERROR' -Quiet)
+            if (-not $bon) { Write-Host "::error::OUGO-$n.exe a rate son controle (fini : $fini, code : $($p.ExitCode))"; $rate = $true }
+          }
+          if ($rate) { exit 1 }
+
+  publier:
+    name: Publier la version
+    needs: [fabriquer, essai-windows]
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v6
+
+      - uses: actions/download-artifact@v7
+        with:
+          name: OUGO
+          path: livraison
+
+      - name: Publier si le numéro de version est nouveau
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          V=$(sed -n 's/^config\/version="\([0-9.]*\)".*/\1/p' jeu/project.godot)
+          [ -n "$V" ] || { echo "::error::pas de version dans jeu/project.godot"; exit 1; }
+          ETAT=$(gh release list --limit 200 --json tagName,isDraft --jq ".[] | select(.tagName == \"v$V\") | .isDraft")
+          if [ "$ETAT" = false ]; then
+            echo "::notice::La version $V est deja publiee. Rien de nouveau a publier : les .exe de cette fabrication sont en bas de cette page."
+            exit 0
+          fi
+          [ "$ETAT" = true ] && gh release delete "v$V" --yes   # un envoi interrompu
+          gh release create "v$V" livraison/OUGO-PC.exe livraison/OUGO-VR.exe livraison/LICENCES.txt \
+            --target "$GITHUB_SHA" --title "OUGO, la Main d'Ocre $V" --notes-file docs/notes_de_version.md --latest
+          echo "::notice::Version $V publiee"

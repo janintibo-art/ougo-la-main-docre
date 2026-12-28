@@ -27,7 +27,7 @@ func _ready() -> void:
 	Etat.apprendre("feu"); Etat.apprendre("tambour"); j.charger("vallee", Vector3(1.0, 0, 21.5)); h = j.heros; h.bloque = false; v.cap = 0.25; v.recentrer(); await images(60); viser(h.global_position + Vector3(1.5, 0, -2.5)); await images(20); await photo("vr_village")
 	await bouton("left_hand", "by_button"); incl = -0.12; _tete(); await images(60); verif("dans la peau d'Ougo : yeux a %.2f m" % (v.cam.global_position.y - h.global_position.y), j.premiere_personne and absf(v.cam.global_position.y - h.global_position.y - 1.15) < 0.1 and Vector2(v.cam.global_position.x - h.global_position.x, v.cam.global_position.z - h.global_position.z).length() < 0.2); verif("Ougo cache pour ne pas gener", not h.corps.visible); viser(h.global_position + Vector3(0, 0, -4)); await images(20); await photo("vr_premiere")
 	await bouton("left_hand", "by_button"); await images(20); Etat.reglages.vr_doux = false; var a0 := v.ancre; h.global_position += Vector3(-2, 0, 0); await images(10); verif("camera par sauts : immobile sur un petit trajet", v.ancre.distance_to(a0) < 0.3); h.global_position += Vector3(-3, 0, 0); await images(3); verif("puis elle rejoint Ougo d'un coup", v.ancre.distance_to(a0) > 4.0); Etat.reglages.vr_doux = true
-	print("== VR %s" % ("TOUT BON" if rates == 0 else "%d ECHECS" % rates)); get_tree().quit()
+	print("== VR %s" % ("TOUT BON" if rates == 0 else "%d ECHECS" % rates)); get_tree().quit(0 if rates == 0 else 1)
 func verif(q: String, ok: bool) -> void:
 	if not ok: rates += 1
 	print("   ", "ok    " if ok else "ECHEC ", q)

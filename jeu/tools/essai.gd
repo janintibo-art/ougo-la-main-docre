@@ -4,7 +4,7 @@ var j: Jeu; var h: Heros; var rates := 0; var total := 0
 func _ready() -> void:
 	Etat.fichier = "user://essai_%d.json" % OS.get_process_id(); j = load("res://jeu.tscn").instantiate(); add_child(j); await get_tree().physics_frame
 	for a in OS.get_cmdline_user_args(): print("-- essai ", a); await call("e" + a)
-	print("== %d sur %d %s" % [total - rates, total, "TOUT BON" if rates == 0 else "ECHECS"]); DirAccess.remove_absolute(ProjectSettings.globalize_path(Etat.fichier)); get_tree().quit()
+	print("== %d sur %d %s" % [total - rates, total, "TOUT BON" if rates == 0 else "ECHECS"]); DirAccess.remove_absolute(ProjectSettings.globalize_path(Etat.fichier)); get_tree().quit(0 if rates == 0 else 1)
 func verif(q: String, ok: bool) -> void:
 	total += 1; if not ok: rates += 1
 	print("   ", "ok    " if ok else "ECHEC ", q, "" if ok else "   ougo en %s, copies %d" % [h.global_position, h.copies.size()])

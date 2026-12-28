@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>OUGO, la Main d'Ocre : jeu d'aventure préhistorique gratuit, PC et VR</title>
+<meta name="description" content="Ougo touche une chose, s'en souvient et la repeint où il veut. Un jeu d'aventure et d'énigmes préhistorique, gratuit et en français, pour PC Windows et PC VR.">
+<meta name="theme-color" content="#ff9d6b">
+<link rel="canonical" href="https://janintibo-art.github.io/ougo-la-main-docre/">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="fr_FR">
+<meta property="og:title" content="OUGO, la Main d'Ocre">
+<meta property="og:description" content="Le Blanc efface le monde. Ta main peut le repeindre. Jeu gratuit pour PC et PC VR.">
+<meta property="og:url" content="https://janintibo-art.github.io/ougo-la-main-docre/">
+<meta property="og:image" content="https://janintibo-art.github.io/ougo-la-main-docre/img/partage.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" type="image/svg+xml" href="img/icone.svg">
+<link rel="apple-touch-icon" href="img/icone-192.png">
+<link rel="preload" href="polices/grandstander-latin-800-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "VideoGame", "name": "OUGO, la Main d'Ocre", "url": "https://janintibo-art.github.io/ougo-la-main-docre/", "image": "https://janintibo-art.github.io/ougo-la-main-docre/img/partage.jpg", "inLanguage": "fr", "description": "Jeu d'aventure et d'énigmes préhistorique, gratuit, pour PC et PC VR.", "gamePlatform": ["Windows", "PC VR"], "operatingSystem": "Windows", "applicationCategory": "GameApplication", "genre": ["Aventure", "Énigmes"], "offers": {"@type": "Offer", "price": "0", "priceCurrency": "EUR"}, "author": {"@type": "Person", "name": "Janintibo Art", "url": "https://janintibo-art.github.io/"}}</script>
+</head>
+<body>
+<a class="saut" href="#telecharger">Aller au téléchargement</a>
+<header class="titre">
+  <div class="tableau">
+    <picture><source media="(max-aspect-ratio: 1/1)" srcset="img/heros_haut.webp"><img src="img/heros.webp" alt="Ougo, petit homme préhistorique à la main rouge, au milieu de son village" width="1920" height="1080" fetchpriority="high"></picture>
+    <canvas id="blanc" aria-hidden="true"></canvas>
+  </div>
+  <nav aria-label="Dans la page"><a href="#empreintes">Empreintes</a><a href="#video">Vidéo</a><a href="#vr">En VR</a><a href="#telecharger">Télécharger</a></nav>
+  <h1><svg class="logo" viewBox="30 8 790 206" role="img" aria-label="OUGO"><path d="M188.0 116.0L186.7 131.2L182.8 145.8L176.5 159.3L168.1 171.2L157.8 180.9L146.0 188.1L133.3 192.5L120.0 194.0L106.7 192.5L94.0 188.1L82.2 180.9L71.9 171.2L63.5 159.3L57.2 145.8L53.3 131.2L52.0 116.0L53.3 100.8L57.2 86.1L63.5 72.7L71.9 60.8L82.2 51.1L94.0 43.9L106.7 39.5L120.0 38.0L133.3 39.5L146.0 43.9L157.8 51.1L168.1 60.8L176.5 72.7L182.8 86.1L186.7 100.8ZM794.0 104.3L792.7 119.5L788.8 134.1L782.5 147.6L774.1 159.4L763.8 169.1L752.0 176.3L739.3 180.8L726.0 182.3L712.7 180.8L700.0 176.3L688.2 169.1L677.9 159.4L669.5 147.6L663.2 134.1L659.3 119.5L658.0 104.3L659.3 89.1L663.2 74.4L669.5 60.9L677.9 49.1L688.2 39.4L700.0 32.2L712.7 27.8L726.0 26.3L739.3 27.8L752.0 32.2L763.8 39.4L774.1 49.1L782.5 60.9L788.8 74.4L792.7 89.1ZM248.0 32.0L250.0 134.0L251.1 144.9L254.4 155.4L259.8 165.1L267.0 173.6L275.8 180.6L285.8 185.7L296.7 188.9L308.0 190.0L319.3 188.9L330.2 185.7L340.2 180.6L349.0 173.6L356.2 165.1L361.6 155.4L364.9 144.9L366.0 134.0L366.0 30.0M567.8 56.8L557.3 46.3L545.2 38.5L531.9 33.6L518.1 32.0L504.2 33.6L490.9 38.4L478.8 46.3L468.3 56.7L459.9 69.5L453.9 83.9L450.6 99.4L450.2 115.3L452.5 131.1L457.6 145.9L465.3 159.3L475.1 170.5L486.8 179.3L499.7 185.1L513.4 187.8L527.3 187.3L540.8 183.5L553.4 176.6L564.5 166.9L573.6 154.9L580.4 141.0L584.6 125.7L532.0 124.0" fill="none" stroke="#2b1220" stroke-width="36" stroke-linecap="round" stroke-linejoin="round"/><path d="M188.0 116.0L186.7 131.2L182.8 145.8L176.5 159.3L168.1 171.2L157.8 180.9L146.0 188.1L133.3 192.5L120.0 194.0L106.7 192.5L94.0 188.1L82.2 180.9L71.9 171.2L63.5 159.3L57.2 145.8L53.3 131.2L52.0 116.0L53.3 100.8L57.2 86.1L63.5 72.7L71.9 60.8L82.2 51.1L94.0 43.9L106.7 39.5L120.0 38.0L133.3 39.5L146.0 43.9L157.8 51.1L168.1 60.8L176.5 72.7L182.8 86.1L186.7 100.8ZM794.0 104.3L792.7 119.5L788.8 134.1L782.5 147.6L774.1 159.4L763.8 169.1L752.0 176.3L739.3 180.8L726.0 182.3L712.7 180.8L700.0 176.3L688.2 169.1L677.9 159.4L669.5 147.6L663.2 134.1L659.3 119.5L658.0 104.3L659.3 89.1L663.2 74.4L669.5 60.9L677.9 49.1L688.2 39.4L700.0 32.2L712.7 27.8L726.0 26.3L739.3 27.8L752.0 32.2L763.8 39.4L774.1 49.1L782.5 60.9L788.8 74.4L792.7 89.1ZM248.0 32.0L250.0 134.0L251.1 144.9L254.4 155.4L259.8 165.1L267.0 173.6L275.8 180.6L285.8 185.7L296.7 188.9L308.0 190.0L319.3 188.9L330.2 185.7L340.2 180.6L349.0 173.6L356.2 165.1L361.6 155.4L364.9 144.9L366.0 134.0L366.0 30.0M567.8 56.8L557.3 46.3L545.2 38.5L531.9 33.6L518.1 32.0L504.2 33.6L490.9 38.4L478.8 46.3L468.3 56.7L459.9 69.5L453.9 83.9L450.6 99.4L450.2 115.3L452.5 131.1L457.6 145.9L465.3 159.3L475.1 170.5L486.8 179.3L499.7 185.1L513.4 187.8L527.3 187.3L540.8 183.5L553.4 176.6L564.5 166.9L573.6 154.9L580.4 141.0L584.6 125.7L532.0 124.0" fill="none" stroke="#fff3dc" stroke-width="22" stroke-linecap="round" stroke-linejoin="round"/><path d="M726 124L699.6 113.1M726 124L704.3 90.9M726 124L722.5 80.4M726 124L742.5 87.1M726 124L753.3 110.8" stroke="#2b1220" stroke-width="11.0" stroke-linecap="round"/><circle cx="726" cy="126.3" r="19.3" fill="#2b1220"/><path d="M726 124L704.8 115.2M726 124L708.6 97.4M726 124L723.2 89.0M726 124L739.3 94.3M726 124L748.0 113.4" stroke="#e8501f" stroke-width="8.9" stroke-linecap="round"/><circle cx="726" cy="125.8" r="15.5" fill="#e8501f"/></svg><span>La Main d'Ocre</span></h1>
+  <div class="affiche">
+    <p class="accroche">Le Blanc efface les couleurs du monde. Ta main peut les repeindre.</p>
+    <div class="rangee"><a class="bouton" id="principal" href="#telecharger">Télécharger le jeu</a><button class="lien" id="refaire" hidden>Effacer encore</button></div>
+    <p class="note">Gratuit et en français, pour PC Windows et PC VR</p>
+  </div>
+</header>
+
+<main>
+<section id="empreintes">
+  <div class="large">
+    <h2>Touche, souviens-toi, repeins</h2>
+    <p class="chapo">Ougo n'a ni épée ni massue. Sa main rouge se souvient de tout ce qu'elle touche, et il peut en peindre une copie où il veut, tant qu'il lui reste de l'ocre. À toi de trouver à quoi elle peut servir.</p>
+    <ul class="empreintes">
+      <li><img src="img/i_bloc.webp" alt="" width="280" height="260" loading="lazy"><h3>Bloc de pierre</h3><p>Pour grimper, ou pour peser sur une dalle.</p></li>
+      <li><img src="img/i_rondin.webp" alt="" width="280" height="260" loading="lazy"><h3>Rondin</h3><p>Il flotte. Pose-le sur l'eau pour traverser.</p></li>
+      <li><img src="img/i_tambour.webp" alt="" width="280" height="260" loading="lazy"><h3>Tambour bondissant</h3><p>Saute dessus pour rebondir très haut.</p></li>
+      <li><img src="img/i_feu.webp" alt="" width="280" height="260" loading="lazy"><h3>Feu de camp</h3><p>Il brûle les ronces et allume les vasques.</p></li>
+      <li><img src="img/i_champilampe.webp" alt="" width="280" height="260" loading="lazy"><h3>Champilampe</h3><p>Il éclaire le noir et réveille les yeux de cristal.</p></li>
+      <li><img src="img/i_raptounet.webp" alt="" width="280" height="260" loading="lazy"><h3>Raptounet</h3><p>Un petit ami qui chasse les Griffouilles.</p></li>
+      <li><img src="img/i_mammouton.webp" alt="" width="280" height="260" loading="lazy"><h3>Mammouton</h3><p>Il fonce tout droit et brise les murs fissurés.</p></li>
+      <li><img src="img/i_ptero.webp" alt="" width="280" height="260" loading="lazy"><h3>Ptéroplume</h3><p>Tiens-le et saute de haut pour planer.</p></li>
+    </ul>
+  </div>
+</section>
+
+<section class="nuit" id="video">
+  <div class="large">
+    <h2>Le jeu en vidéo</h2>
+    <p class="chapo">Tout est filmé dans le jeu, avec sa musique.</p>
+    <video class="bande" controls playsinline preload="none" poster="video/bande-annonce.jpg" width="1280" height="720"><source src="video/bande-annonce.mp4" type="video/mp4"><a href="video/bande-annonce.mp4">Télécharger la vidéo</a></video>
+  </div>
+</section>
+
+<section id="monde">
+  <div class="large">
+    <h2>Une vallée à réveiller</h2>
+    <p class="chapo">La première terre est jouable du début à la fin : dix énigmes, des perles d'ambre à dénicher, puis la Grotte des Premières Mains et son gardien.</p>
+    <div class="scenes">
+      <article><video muted loop playsinline preload="none" poster="img/riviere.webp" data-src="video/riviere.mp4" width="1280" height="720" aria-label="La rivière, filmé dans le jeu"></video><h3>La rivière</h3><p>Ougo ne sait pas nager. Mais un rondin flotte, et rien n'empêche d'en peindre trois.</p></article>
+      <article><video muted loop playsinline preload="none" poster="img/bagarre.webp" data-src="video/bagarre.mp4" width="1280" height="720" aria-label="Les Griffouilles, filmé dans le jeu"></video><h3>Les Griffouilles</h3><p>Ces boules de piques gardent leur camp. Envoie Raptounet, il adore ça.</p></article>
+      <article><video muted loop playsinline preload="none" poster="img/plane.webp" data-src="video/plane.mp4" width="1280" height="720" aria-label="Le haut plateau, filmé dans le jeu"></video><h3>Le haut plateau</h3><p>Attrape le Ptéroplume, saute dans le vide et vise l'île d'en face.</p></article>
+      <article><video muted loop playsinline preload="none" poster="img/auroch.webp" data-src="video/auroch.mp4" width="1280" height="720" aria-label="L'Auroch Blanc, filmé dans le jeu"></video><h3>L'Auroch Blanc</h3><p>Il a perdu ses couleurs. Fais-le charger dans une peinture solide pour les lui rendre.</p></article>
+    </div>
+  </div>
+</section>
+
+<section class="ocre" id="vr">
+  <div class="large">
+    <h2>En VR, choisis ta taille</h2>
+    <p class="chapo">Un bouton suffit pour passer d'une vue à l'autre, à tout moment.</p>
+    <div class="vues">
+      <figure><img src="img/vr_maquette.webp" alt="La vallée vue de haut comme une maquette, avec les deux mains du joueur" width="900" height="900" loading="lazy"><figcaption><h3>Le monde en maquette</h3><p>Tu survoles la vallée, et tu regardes Ougo courir devant toi, pas plus haut que ta main.</p></figcaption></figure>
+      <figure><img src="img/vr_premiere.webp" alt="Le village vu à hauteur d'Ougo, avec un feu de camp devant soi" width="900" height="900" loading="lazy"><figcaption><h3>Dans la peau d'Ougo</h3><p>Tu vois par ses yeux, et tu peins là où tu vises.</p></figcaption></figure>
+    </div>
+  </div>
+</section>
+
+<section id="telecharger">
+  <div class="large">
+    <h2>Télécharger</h2>
+    <p class="chapo">Le jeu est gratuit et se lance sans installation. Ces boutons donnent toujours la dernière version. <span id="etat"></span></p>
+    <div class="versions">
+      <article><h3>Sur l'écran du PC</h3><p>Au clavier et à la souris, ou à la manette.</p><a class="bouton" href="https://github.com/janintibo-art/ougo-la-main-docre/releases/latest/download/OUGO-PC.exe">Télécharger OUGO pour PC</a><p class="note" data-taille="OUGO-PC.exe">Fichier .exe, 116 Mo</p></article>
+      <article><h3>Avec un casque VR</h3><p>Le casque est relié au PC. Avec un Quest, lance d'abord Quest Link.</p><a class="bouton" href="https://github.com/janintibo-art/ougo-la-main-docre/releases/latest/download/OUGO-VR.exe">Télécharger OUGO pour PC VR</a><p class="note" data-taille="OUGO-VR.exe">Fichier .exe, 116 Mo</p></article>
+    </div>
+    <div class="infos">
+      <div><h3>Si Windows bloque le jeu</h3><p>Sur la fenêtre bleue, choisis « Informations complémentaires » puis « Exécuter quand même ». Le jeu n'a pas de signature payante, d'où ce message.</p></div>
+      <div><h3>Tu as un casque ? Raconte !</h3><p>La VR a été essayée avec un casque simulé, pas encore avec un vrai. Dis-moi comment ça se passe chez toi, sur <a href="https://www.facebook.com/janintiboart">Facebook</a> ou sur <a href="https://github.com/janintibo-art/ougo-la-main-docre/issues">GitHub</a>.</p></div>
+    </div>
+    <div class="suite"><h3>Neuf autres terres sont prévues</h3><p>Elles arriveront l'une après l'autre, avec leurs habitants, leurs empreintes et leur gardien.</p><ol class="terres"><li class=faite>Vallée des Fougères<span>Jouable</span></li><li>Marais aux Champilampes</li><li>Forêt des Arbres-Dragons</li><li>Toundra des Mammoutons</li><li>Volcan Ronron</li><li>Désert des Os qui chantent</li><li>Falaises des Ptéroplumes</li><li>Archipel des Coquilles</li><li>Plateau des Géants</li><li>Le Cœur du Blanc</li></ol></div>
+  </div>
+</section>
+</main>
+
+<footer class="nuit">
+  <div class="large">
+    <h2>D'autres jeux et applis t'attendent</h2>
+    <p>Réalité virtuelle, jeux, musique et outils, tous gratuits, sur Janintibo Art.</p>
+    <p class="rangee"><a class="bouton" href="https://janintibo-art.github.io/">Voir toutes mes applis</a><a class="lien" href="https://www.facebook.com/janintiboart">Me suivre sur Facebook</a><a class="lien" href="https://github.com/sponsors/janintibo-art">Soutenir mon travail</a></p>
+    <p class="credits">Personnages, modèles, musiques, textes et énigmes sont des créations originales de Janintibo Art. Fait avec <a href="https://godotengine.org/license">Godot Engine</a> (<a href="https://github.com/janintibo-art/ougo-la-main-docre/blob/main/livraison/LICENCES.txt">licences du moteur</a>). Polices Grandstander et Figtree, licence OFL.</p>
+  </div>
+</footer>
+<script src="site.js"></script>
+</body>
+</html>

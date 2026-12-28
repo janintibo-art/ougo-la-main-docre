@@ -10,7 +10,7 @@ const TOUT := {
 	"raptounet": {"nom": "Raptounet", "cout": 2, "d": 1.5, "bete": true, "aide": "Un petit ami qui chasse les Griffouilles."},
 	"mammouton": {"nom": "Mammouton", "cout": 3, "d": 1.8, "bete": true, "aide": "Il fonce tout droit et brise les murs fissurés."},
 	"filant": {"nom": "Nénuphar filant", "cout": 1, "d": 2.2, "boite": Vector3(2.2, 0.24, 2.2), "h": 0.0, "flotte": true, "cale": 0.12, "eau": true, "aide": "Peins-le sur l'eau et monte dessus : il file tout droit."},
-	"grenouille": {"nom": "Grenouille ressort", "cout": 2, "d": 1.5, "boite": Vector3(1.05, 0.8, 1.05), "h": 0.4, "aide": "Elle lance loin devant elle ce qui lui tombe sur le dos."},
+	"grenouille": {"nom": "Grenouille ressort", "cout": 2, "d": 1.5, "boite": Vector3(1.05, 0.8, 1.05), "h": 0.4, "aide": "Elle lance loin devant elle Ougo, ou la pierre posée sur son dos."},
 	"luciole": {"nom": "Luciole", "cout": 1, "d": 0.0, "suit": true, "aide": "Elle te suit partout et éclaire autour de toi."},
 	"ptero": {"nom": "Ptéroplume", "cout": 2, "d": 0.0, "aide": "Tiens-le et saute de haut pour planer."},
 }

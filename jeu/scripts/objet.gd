@@ -15,6 +15,7 @@ func _ready() -> void:
 	if vole: var s := SphereShape3D.new(); s.radius = 0.2; c.shape = s; collision_layer = 0; collision_mask = 0
 	add_child(c); corps = Modele.creer(id); add_child(corps)
 	if copie: Modele.param(corps, "empreinte", 1.0); Modele.pop(corps)
+	if id == "filant": collision_mask |= 32   # il bute aussi sur les tiges des dormeurs
 	if id == "rondin": collision_mask = 1   # les rondins glissent les uns contre les autres
 	if not vole: add_to_group("liable")
 	if id not in ["champilampe", "ptero", "feu", "luciole", "filant"]: add_to_group("poids")
@@ -42,7 +43,7 @@ func _physics_process(dt: float) -> void:
 	if flotte: # au-dessus de l'eau il se cale au niveau, meme si son bout touche la rive
 		var tire: bool = is_instance_valid(lie) and lie != null; var nage := fond < eau - 0.25 and global_position.y < eau + 0.6 and not (tire and global_position.y > eau)
 		collision_mask = 0 if nage and not tire else 1
-		if nage: global_position.y = lerpf(global_position.y, eau - 0.42 + sin(t * 1.5) * 0.015, 0.2); velocity.y = 0.0
+		if nage: global_position.y = lerpf(global_position.y, eau - 0.42 + sin(t * 1.5) * 0.015, 0.2); velocity.y = 0.0; lance = Vector3.ZERO
 	if velocity.length() > 0.02: move_and_slide()
 	if lance != Vector3.ZERO and (is_on_floor() or is_on_wall()): lance = Vector3.ZERO; velocity = Vector3.ZERO; Sons.jouer("dalle", global_position, 0.7); m.poussiere(global_position)
 	if global_position.y < eau - 1.3 and fond < eau - 0.5 and not flotte:
@@ -65,7 +66,8 @@ func _filer(dt: float) -> void: # le nenuphar part tout droit des qu'on monte de
 	else: vit = move_toward(vit, 5.0 if attente > 0.3 and _eau_libre(a, 1.35) else 0.0, 8.0 * dt); dep = a * vit * dt
 	if dep != Vector3.ZERO and _bute(dep, charge): dep = Vector3.ZERO; vit = 0.0
 	dep.y = (y - p0.y) * minf(1.0, dt * 8.0); global_position = p0 + dep
-	for c in charge: if c != h: c.global_position += dep   # Ougo, lui, est deja porte par move_and_slide
+	for c in charge: if c != h and not c.is_on_floor(): c.global_position += dep   # Ougo et les pierres posees sont deja portes par move_and_slide
+	if vit > 0.5 and h in charge: h.porte = 0.2
 	corps.rotation.x = lerpf(corps.rotation.x, -vit * 0.012, dt * 5.0)
 	if vit > 1.0: brule += dt; if brule > 0.22: brule = 0.0; m.eclaboussure(Vector3(p0.x, m.eau, p0.z) - a * 1.4, Color("#d8fff6"), 4)
 	if m.hauteur(p0.x, p0.z) > m.eau + 0.05: attente = 0.0; vit = 0.0; global_position.y = maxf(global_position.y, m.hauteur(p0.x, p0.z) + 0.14)   # la maree l'a pose sur la vase
@@ -80,7 +82,7 @@ func _ressort(dt: float) -> void: # la grenouille attend qu'un poids lui tombe s
 		return
 	cible = null; attente = 0.0
 	for o in get_tree().get_nodes_in_group("poids"):
-		if o is Objet and o != self and o.id != "boulet" and o.lance == Vector3.ZERO and not (is_instance_valid(o.lie) and o.lie):
+		if o is Objet and o != self and o.id not in ["boulet", "rondin"] and o.lance == Vector3.ZERO and not (is_instance_valid(o.lie) and o.lie):
 			var v: Vector3 = o.global_position - global_position
 			if v.y > 0.6 and v.y < 1.1 and Vector2(v.x, v.z).length() < 0.75: cible = o; corps.get_node("corps").position.y = 0.16; Sons.jouer("croa", global_position); return
 func rebond() -> void:

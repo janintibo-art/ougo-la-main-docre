@@ -47,6 +47,8 @@ func _sol() -> void:
 	var corps := StaticBody3D.new(); corps.collision_layer = 1; corps.collision_mask = 0; add_child(corps)
 	for a in cuit.morceaux:
 		var mi := MeshInstance3D.new(); mi.mesh = a; mi.material_override = mt; add_child(mi); var c := CollisionShape3D.new(); c.shape = a.create_trimesh_shape(); corps.add_child(c)
+	if d.get("sombre", false): # le plafond des grottes, pour Ougo seulement
+		var pl := StaticBody3D.new(); pl.collision_layer = 16; pl.collision_mask = 0; add_child(pl); var cp := CollisionShape3D.new(); var sp := BoxShape3D.new(); sp.size = Vector3(cuit.taille, 4, cuit.taille); cp.shape = sp; cp.position.y = 7.7; pl.add_child(cp)
 	var b: float = minf(d.bord + 1.5, cuit.taille / 2 - 1.0) # murs invisibles au bord du monde
 	for v in [Vector3(b, 0, 0), Vector3(-b, 0, 0), Vector3(0, 0, b), Vector3(0, 0, -b)]:
 		var c := CollisionShape3D.new(); var s := BoxShape3D.new(); s.size = Vector3(1 if v.x != 0 else 2 * b, 60, 1 if v.z != 0 else 2 * b); c.shape = s; c.position = v; corps.add_child(c)
@@ -154,5 +156,5 @@ func maree_vite(b: bool) -> void: basse = b; _niveau(d.eau_basse if b else d.eau
 
 # ------------------------------------------------------------ gardiens et habitants : chaque terre a ses textes
 func boss_fini() -> void: Sons.musique(d.get("musique_fin", d.musique)); etats["fin"] = true; region.gardien_soigne(self)
-func plus_tard(s: float, f: Callable) -> void: get_tree().create_timer(s).timeout.connect(func() -> void: if is_inside_tree(): f.call())
+func plus_tard(s: float, f: Callable) -> void: get_tree().create_timer(s, false).timeout.connect(func() -> void: if is_inside_tree(): f.call())
 func parler(x: Mecanisme) -> void: hud.parler(x.d.nom, region.parler(self, x))

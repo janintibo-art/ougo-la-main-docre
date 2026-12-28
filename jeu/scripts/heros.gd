@@ -6,7 +6,7 @@ var m                          # le monde
 var e := Entree.new()
 var corps: Node3D; var P := {}
 var bloque := false            # dialogue, menu, recompense
-var sur := Vector3.ZERO; var sur_haut := Vector3.ZERO; var t_sur := 0.0; var lance := Vector3.ZERO; var anneau: MeshInstance3D
+var sur := Vector3.ZERO; var sur_haut := Vector3.ZERO; var t_sur := 0.0; var lance := Vector3.ZERO; var porte := 0.0; var anneau: MeshInstance3D
 var invincible := 0.0; var t := 0.0; var marche := 0.0; var geste := 0.0
 var copies: Array = []         # empreintes peintes en ce moment
 var lie: Node3D = null; var ecart := Vector3.ZERO; var inverse := false
@@ -16,7 +16,7 @@ var liane: MeshInstance3D; var cible_liane: Node3D; var proche: Node3D
 var au_sol := false; var t_air := 0.0; var chute := 0.0; var pas_t := 0.0
 
 func _ready() -> void:
-	collision_layer = 2; collision_mask = 1 | 4; floor_max_angle = deg_to_rad(52); floor_snap_length = 0.35; safe_margin = 0.02
+	collision_layer = 2; collision_mask = 1 | 4 | 16; floor_max_angle = deg_to_rad(52); floor_snap_length = 0.35; safe_margin = 0.02
 	var c := CollisionShape3D.new(); var s := CapsuleShape3D.new(); s.radius = 0.34; s.height = 1.3; c.shape = s; c.position.y = 0.65; add_child(c)
 	corps = Modele.creer("ougo", 0.0, 0.02); add_child(corps)
 	Modele.param(corps, "vif", 1.0)
@@ -26,7 +26,7 @@ func _ready() -> void:
 	anneau = MeshInstance3D.new(); anneau.top_level = true; var to := TorusMesh.new(); to.inner_radius = 0.62; to.outer_radius = 0.80; anneau.mesh = to; var ma := mt.duplicate(); ma.albedo_color = Color("#ffe45e"); anneau.material_override = ma; anneau.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; anneau.visible = false; add_child(anneau)
 
 func _physics_process(dt: float) -> void:
-	t += dt; invincible = maxf(0, invincible - dt); geste = maxf(0, geste - dt); t_air = 0.0 if au_sol else t_air + dt
+	t += dt; porte = maxf(0, porte - dt); invincible = maxf(0, invincible - dt); geste = maxf(0, geste - dt); t_air = 0.0 if au_sol else t_air + dt
 	copies = copies.filter(func(c): return is_instance_valid(c) and not c.is_queued_for_deletion())
 	if not is_instance_valid(lie) or (lie and lie.is_queued_for_deletion()): lie = null; inverse = false
 	if not is_instance_valid(plane): plane = null
@@ -161,7 +161,7 @@ func tout_effacer() -> void:
 func _cherche_liane() -> Node3D:
 	var mieux: Node3D = null; var s := 1e9
 	for o in get_tree().get_nodes_in_group("liable"):
-		if o.is_queued_for_deletion(): continue
+		if o.is_queued_for_deletion() or (o is Objet and o.id == "filant" and o._dessus(global_position, 1.45)): continue   # jamais la feuille ou l'on se tient
 		var v: Vector3 = o.global_position - global_position; var l := Vector2(v.x, v.z).length(); var vol: bool = o.is_in_group("vole")
 		if l > (8.0 if vol else 6.5) or absf(v.y) > (6.0 if vol else 3.5): continue
 		var angle := devant().angle_to(Vector3(v.x, 0, v.z).normalized()) if l > 0.2 else 0.0

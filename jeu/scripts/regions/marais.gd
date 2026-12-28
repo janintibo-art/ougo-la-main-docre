@@ -21,13 +21,13 @@ static func donnees() -> Dictionary:
 		# le grand etang : une chaussee noyee mene a la gueule de pierre
 		["plateau", V.call(-8, -3.5), 7.5, 3.0], ["couloir", V.call(7, 14), V.call(-8, 13), 2.3, -1.25], ["couloir", V.call(-8, 13), V.call(-8, 0.5), 2.5, -1.25],
 		# la mangrove : le Grand Champilampe du nord et l'ilot secret
-		["plateau", V.call(3, -61), 6.5, 2.4], ["plateau", V.call(-5.5, -38.5), 3.2, 0.7],
+		["lac", V.call(3, -62), 11.5, -3.4], ["plateau", V.call(3, -61), 6.5, 2.4], ["plateau", V.call(-5.5, -38.5), 3.2, 0.7],
 		# les bassins de l'ouest
 		["plateau", V.call(-37, 4), 9.0, 0.0], ["rampe", V.call(-41, -3), 0.0, V.call(-42.5, -9.5), -1.25, 1.8], ["rampe", V.call(-30, 8), 0.0, V.call(-24.5, 12), -1.25, 1.8], ["fosse", V.call(-40.5, -15), 3.6, -1.25],
-		["boite", V.call(-67, -14), V.call(10, 21), 6.5], ["fosse", V.call(-65.5, -16), 6.8, 0.55], ["couloir", V.call(-64, -16), V.call(-54.6, -16), 1.9, 0.55], ["couloir", V.call(-37, 18), V.call(-37, 9), 1.7, -1.25],
+		["boite", V.call(-67, -14), V.call(10, 21), 8.5], ["fosse", V.call(-65.5, -16), 6.8, 0.55], ["couloir", V.call(-64, -16), V.call(-54.6, -16), 1.9, 0.55], ["couloir", V.call(-37, 18), V.call(-37, 9), 1.7, -1.25],
 		# le val des grenouilles
 		["plateau", V.call(-1, 36), 8.0, 0.0], ["rampe", V.call(5, 32), 0.0, V.call(10.5, 29), -1.25, 1.8], ["plateau", V.call(-17.5, 42), 4.5, 2.2], ["plateau", V.call(-31, 47.5), 5.2, 2.2], ["plateau", V.call(-31, 61.6), 2.7, 2.2],
-		["boite", V.call(-61, 50), V.call(13, 14), 7.5], ["plateau", V.call(-45.5, 49), 3.2, 2.2], ["couloir", V.call(-46, 49), V.call(-56, 49.5), 2.1, 2.2], ["fosse", V.call(-60, 50), 7.6, 2.2],
+		["boite", V.call(-61, 50), V.call(13, 14), 9.5], ["plateau", V.call(-45.5, 49), 3.2, 2.2], ["couloir", V.call(-46, 49), V.call(-56, 49.5), 2.1, 2.2], ["fosse", V.call(-60, 50), 7.6, 2.2],
 		# la chorale, la tour, le camp, les trois yeux
 		["plateau", V.call(-44, -54), 8.5, 0.0], ["rampe", V.call(-42, -47), 0.0, V.call(-40.5, -40.5), -1.25, 1.8], ["plateau", V.call(-24, -47), 4.5, 0.0],
 		["plateau", V.call(62.5, -37.5), 7.8, 0.0], ["plateau", TOUR, 5.0, 6.8], ["plateau", V.call(33, -62), 4.5, 1.6],
@@ -72,10 +72,10 @@ static func donnees() -> Dictionary:
 		{"g": "oeuf", "id": "oeuf_tour", "don": "ocre", "p": V.call(62, -55.5), "a": 0.0}, {"g": "oeuf", "id": "oeuf_loin", "don": "ambres", "p": V.call(33, -62.5), "a": 0.8}, {"g": "panneau", "p": V.call(65.5, -33), "a": -0.6, "txt": ["Un escalier de dormeurs entoure la tour. Sans lumière, il reste fermé.", "De tout en haut, un Ptéroplume irait loin vers l'ouest…"]},
 		{"g": "camp", "id": "camp_m", "p": V.call(57, 51), "n": 4, "r": 11.0}, {"g": "oeuf", "id": "oeuf_camp", "don": "ambres", "p": V.call(57, 51), "cond": ["camp_m"]}, {"g": "rainette", "id": "rainette_5", "p": V.call(63.5, 56)}, {"g": "decor", "m": "cotes", "p": V.call(60, 44), "a": 0.7, "r": 0.0},
 		{"g": "oeil", "id": "oy1", "fait": "yeux_m", "p": V.call(15.5, 49), "a": 0.8}, {"g": "oeil", "id": "oy2", "fait": "yeux_m", "p": V.call(28.5, 49), "a": -0.8}, {"g": "oeil", "id": "oy3", "fait": "yeux_m", "p": V.call(22, 59), "a": PI},
-		{"g": "oeuf", "id": "oeuf_yeux", "don": "ocre", "p": V.call(22, 52), "cond": ["oy1", "oy2", "oy3"]}, {"g": "panneau", "p": V.call(24.5, 45.6), "a": 0.1, "txt": ["Trois yeux dorment. Ils ne s'ouvrent qu'ensemble.", "Champilampe, feu, luciole : toute lumière est bonne."]},
+		{"g": "oeuf", "id": "oeuf_yeux", "don": "ocre", "p": V.call(22, 52), "cond": ["oy1", "oy2", "oy3"]}, {"g": "panneau", "p": V.call(24.5, 45.6), "a": 0.1, "txt": ["Trois yeux dorment. Il faut les éclairer tous les trois en même temps.", "Champilampe, feu, luciole : toute lumière est bonne."]},
 		{"g": "ambre", "p": V.call(-14, 13)}, {"g": "ambre", "p": V.call(8, 27)}, {"g": "ambre", "p": V.call(41, 44)}, {"g": "ambre", "p": V.call(62, -34)}, {"g": "ambre", "p": V.call(-24, 12)},
 		# la gueule de pierre
-		{"g": "decor", "m": "gueule", "p": V.call(-8, -1.6), "a": 0.0, "h": -1.25, "r": 0.0}, {"g": "passage", "id": "gueule", "p": V.call(-8, -0.6), "a": 0.0, "s": 1.0, "vers": "ventre", "mains": 0, "cond": ["lampe_n", "lampe_s", "lampe_o"], "entrer": "Entrer dans le Ventre du Marais", "sans": ["La grande gueule reste fermée. Trois champignons de pierre sont gravés dessus.", "Il faut réveiller les trois Grands Champilampes : au nord, au sud et à l'ouest."]},
+		{"g": "decor", "m": "gueule", "p": V.call(-8, -1.6), "a": 0.0, "h": -1.25, "r": 0.0}, {"g": "passage", "id": "gueule", "p": V.call(-8, -0.6), "a": 0.0, "s": 1.0, "vers": "ventre", "mains": 0, "cond": ["lampe_n", "lampe_s", "lampe_o"], "entrer": "Entrer dans le Ventre du Marais", "noye": ["Le bas de la porte est sous l'eau.", "Il faut faire descendre le marais. L'ammonite de Roseaubourg est réveillée !"], "sans": ["La grande gueule reste fermée. Elle attend que le marais se rallume.", "Il faut réveiller les trois Grands Champilampes : au nord, au sud et à l'ouest."]},
 	]}
 	for e in [[18.6, -36.6, 0.05], [15.4, -39.0, 0.35], [12.0, -41.2, 0.7], [9.6, -44.2, 1.05], [7.6, -47.6, 1.45], [5.8, -51.0, 1.85], [4.6, -53.4, 2.2], [8.6, -39.6, 0.75], [4.9, -39.0, 0.75], [1.2, -39.2, 0.75]]: r.objets.append({"g": "dormeur", "p": Vector2(e[0], e[1]), "h": e[2]})
 	for i in 7: var a := 0.45 - i * 0.50; r.objets.append({"g": "dormeur", "p": TOUR + Vector2(sin(a), cos(a)) * 7.2, "h": 0.8 + i * 0.95})
@@ -97,7 +97,7 @@ static func parler(_m: Monde, x: Mecanisme) -> Array:
 			elif not Etat.fait("vu_goutte"): Etat.faire("vu_goutte"); l = ["Un visiteur ! Avec une main d'ocre, en plus. Je suis Tata Goutte.", "Le Blanc a endormi nos trois Grands Champilampes : au nord, à l'ouest et au sud. Depuis, le marais a froid.", "Réveille-les avec ta main. Alors la gueule de pierre du grand étang s'ouvrira.", "Mais elle est sous l'eau ! À l'ouest, une grande ammonite fait descendre le marais quand on souffle dedans."]
 			elif lampes() < 3:
 				l = ["Il reste %d Grand(s) Champilampe(s) à réveiller." % (3 - lampes())]
-				if not Etat.fait("lampe_n"): l.append("Au nord, dans la mangrove, il fait noir. Suis la luciole : les dormeurs s'ouvrent devant elle.")
+				if not Etat.fait("lampe_n"): l.append("Au nord, il fait noir. Touche la luciole des petits îlots, puis peins-la : elle te suivra, et les dormeurs s'ouvriront.")
 				elif not Etat.fait("lampe_s"): l.append("Au sud, demande à Floc. Ses grenouilles sautent mieux que nous.")
 				else: l.append("À l'ouest, il faut l'eau basse, puis l'eau haute. La dalle est au fond du bassin.")
 			else: l = ["Les trois brillent ! Notre ammonite s'est réveillée, là, tout près.", "Souffle dedans : l'eau baissera, et la chaussée mènera droit à la gueule de pierre."]
@@ -108,5 +108,5 @@ static func parler(_m: Monde, x: Mecanisme) -> Array:
 			var n := 0; for f in Etat.faits: n += int(str(f).begins_with("rainette_"))
 			if n >= 5 and not Etat.fait("merci_floc"): Etat.faire("merci_floc"); Etat.ocre_max += 1; Etat.change.emit(); Sons.jouer("gagne", x.global_position); l = ["Mes cinq rainettes ! Elles sont toutes là !", "Tiens, j'ai trouvé ce pot d'ocre au fond d'une mare. Il est pour toi."]
 			elif Etat.fait("merci_floc"): l = ["Croâ ! Ça veut dire merci."]
-			else: l = ["Croâ ! Pardon, je parle grenouille.", "La grenouille ressort lance neuf pas devant elle. Toi, une pierre, n'importe quoi !", "J'ai perdu mes cinq rainettes roses dans le marais. Tu les as vues ? (%d sur 5)" % n]
+			else: l = ["Croâ ! Pardon, je parle grenouille.", "La grenouille ressort lance neuf pas devant elle. Toi, une pierre, un tambour… Pas un rondin, ça glisse !", "J'ai perdu mes cinq rainettes roses dans le marais. Tu les as vues ? (%d sur 5)" % n]
 	return l

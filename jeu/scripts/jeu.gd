@@ -23,10 +23,10 @@ func _controle() -> void: # verifie un .exe tout juste fabrique : -- controle do
 	await im.call(60); await _photo(ou + "/exe_titre.jpg")
 	nouvelle(); var texte := not hud.lignes.is_empty(); hud.lignes = []; heros.bloque = false; for id in Empreintes.TOUT: Etat.apprendre(id)
 	Etat.choisi = 0; await im.call(30); heros.e.coup("peindre"); await im.call(60); var bon := heros.copies.size() == 1; var pose: bool = heros.au_sol
-	charger("grotte"); await im.call(60); var grotte: bool = monde.cuit != null and monde.boss != null; charger("vallee", Vector3(1.5, 0, 21)); heros.bloque = false; lacet = 0.3; tangage = -0.45; await im.call(90); await _photo(ou + "/exe_village.jpg")
+	charger("grotte"); await im.call(60); var grotte: bool = monde.cuit != null and monde.boss != null; charger("ventre"); await im.call(30); grotte = grotte and monde.cuit != null and monde.boss != null; charger("marais", Vector3(22, 0, 12.5)); await im.call(60); var marais: bool = monde.cuit != null and heros.au_sol and Sons.flux("m_marais") != null; lacet = 0.35; tangage = -0.35; await im.call(60); await _photo(ou + "/exe_marais.jpg"); charger("vallee", Vector3(1.5, 0, 21)); heros.bloque = false; lacet = 0.3; tangage = -0.45; await im.call(90); await _photo(ou + "/exe_village.jpg")
 	pose = pose and heros.au_sol and monde.cuit != null; var son := Sons.flux("m_vallee") != null
-	var vrai_vr := OS.has_feature("vr"); var openxr := bool(ProjectSettings.get_setting_with_override("xr/openxr/enabled")); var v := str(ProjectSettings.get_setting("application/config/version")); var tout := bon and pose and son and texte and grotte and openxr == vrai_vr
-	print("CONTROLE %s version=%s vr=%s openxr=%s peindre=%s sol=%s son=%s texte=%s grotte=%s images/s=%d vr_actif=%s" % ["TOUT BON" if tout else "ECHEC", v, vrai_vr, openxr, bon, pose, son, texte, grotte, Engine.get_frames_per_second(), get_viewport().use_xr]); get_tree().quit(0 if tout else 1)
+	var vrai_vr := OS.has_feature("vr"); var openxr := bool(ProjectSettings.get_setting_with_override("xr/openxr/enabled")); var v := str(ProjectSettings.get_setting("application/config/version")); var tout := bon and pose and son and texte and grotte and marais and openxr == vrai_vr
+	print("CONTROLE %s version=%s vr=%s openxr=%s peindre=%s sol=%s son=%s texte=%s grotte=%s marais=%s images/s=%d vr_actif=%s" % ["TOUT BON" if tout else "ECHEC", v, vrai_vr, openxr, bon, pose, son, texte, grotte, marais, Engine.get_frames_per_second(), get_viewport().use_xr]); get_tree().quit(0 if tout else 1)
 func _photo(f: String) -> void:
 	if DisplayServer.get_name() != "headless": await RenderingServer.frame_post_draw; get_viewport().get_texture().get_image().save_jpg(f, 0.9)
 func oreille() -> Vector3: return get_viewport().get_camera_3d().global_position if get_viewport().get_camera_3d() else Vector3.ZERO
@@ -38,7 +38,7 @@ func charger(n: String, ou: Variant = null) -> void:
 	heros = Heros.new(); heros.m = monde; monde.heros = heros; monde.construire(n)
 	var p: Vector3 = ou if ou != null else monde.d.depart
 	if monde.d.has("eau_basse") and monde.hauteur(p.x, p.z) < monde.d.eau - 0.3 and p.y < monde.d.eau: monde.maree_vite(true)   # on arrive au fond : l'eau est basse
-	p.y = maxf(p.y, monde.hauteur(p.x, p.z) + 0.05); heros.position = p; heros.sur = p; heros.sur_haut = p if not monde.basse else Vector3.ZERO; monde.add_child(heros); heros.corps.rotation.y = PI
+	p.y = maxf(p.y, monde.hauteur(p.x, p.z) + 0.05); heros.position = p; heros.sur = p; heros.sur_haut = p if not monde.basse and monde.hauteur(p.x, p.z) > monde.eau else Vector3.ZERO; monde.add_child(heros); heros.corps.rotation.y = PI
 	pivot = p + Vector3.UP; lacet = 0.0; Etat.region = n; Sons.musique(monde.d.musique)
 	if vr: vr.recentrer()
 func aller(n: String, ou: Variant = null, cap := PI) -> void:
@@ -48,9 +48,13 @@ func aller(n: String, ou: Variant = null, cap := PI) -> void:
 	if vr: vr.cap = lacet; vr.recentrer()
 	w = create_tween(); w.tween_property(hud, "voile", 0.0, 0.7); occupe = false
 func garder() -> void:
-	if heros and not auto: Etat.region = monde.nom; Etat.pos = heros.sur; Etat.sauver()
+	if heros == null or auto: return
+	Etat.region = monde.nom; Etat.pos = heros.sur; _abri(monde.d); Etat.sauver(); Etat.region = monde.nom
+func _abri(d: Dictionary) -> void: # chez un gardien deja soigne, on reprendra dehors
+	var a: Array = d.get("abri", [])
+	if not a.is_empty() and Etat.fait(a[0]) and Vector2(Etat.pos.x, Etat.pos.z).distance_to(a[1]) < a[2]: Etat.region = a[3]; Etat.pos = a[4]
 func titre() -> void:
-	joue = false; get_tree().paused = false; charger("vallee", Vector3(-0.6, 0, 20.5)); heros.corps.rotation.y = 0.1; heros.bloque = true; heros.visible = true; var l := [["Nouvelle partie", nouvelle]]
+	hud.lignes = []; hud.apres = Callable(); joue = false; get_tree().paused = false; charger("vallee", Vector3(-0.6, 0, 20.5)); heros.corps.rotation.y = 0.1; heros.bloque = true; heros.visible = true; var l := [["Nouvelle partie", nouvelle]]
 	if Etat.existe(): l.push_front(["Continuer", continuer])
 	l.append(["Commandes", commandes]); if vr == null: l.append(["Plein écran", plein])
 	l.append(["Quitter", quitter]); hud.ouvrir_menu("", l, "titre"); Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
@@ -58,7 +62,7 @@ func nouvelle() -> void:
 	Etat.neuf(); charger("vallee"); fermer(); joue = true
 	hud.parler("Ougo", ["Aïe, ma tête… J'ai dormi au fond de mon trou, moi ?", "Tiens, ma main droite est toute rouge. De l'ocre ? Et elle brille !", "Ce bloc de pierre a une main dessinée dessus. Et si je le touchais ?"])
 func continuer() -> void:
-	if Etat.charger(): charger(Etat.region, Etat.pos); fermer(); joue = true
+	if Etat.charger(): _abri(Monde.donnees(Etat.region)); charger(Etat.region, Etat.pos); fermer(); joue = true
 	else: nouvelle()
 func fermer() -> void:
 	hud.ecran = ""; get_tree().paused = false; heros.bloque = false; heros.e.coups.clear(); if vr == null and not auto: Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
@@ -88,7 +92,9 @@ func _retour() -> void:
 func evanoui() -> void:
 	if occupe: return
 	occupe = true; heros.bloque = true; var w := create_tween(); w.tween_property(hud, "voile", 1.0, 0.8); await w.finished
-	Etat.vie = Etat.vie_max; charger(monde.nom, heros.sur if monde.d.bord < 500.0 else null); hud.toast("Ougo se réveille, un peu sonné."); w = create_tween(); w.tween_property(hud, "voile", 0.0, 0.8); occupe = false
+	var ou: Variant = heros.sur if monde.d.bord < 500.0 else null
+	for r in monde.d.get("reprises", []): if Etat.fait(r[0]): ou = r[1]   # dans une grotte, on reprend pres de la derniere porte ouverte
+	Etat.vie = Etat.vie_max; charger(monde.nom, ou); hud.toast("Ougo se réveille, un peu sonné."); w = create_tween(); w.tween_property(hud, "voile", 0.0, 0.8); occupe = false
 func objectif() -> String: return monde.region.objectif(monde)
 
 # ------------------------------------------------------------ commandes

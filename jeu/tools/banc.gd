@@ -5,7 +5,7 @@ func _ready() -> void:
 	var j: Jeu = load("res://jeu.tscn").instantiate(); add_child(j); j.hud.ecran = ""; j.joue = true
 	var sv := SubViewport.new(); sv.size = Vector2i(4128, 2208); sv.msaa_3d = Viewport.MSAA_4X; sv.render_target_update_mode = SubViewport.UPDATE_ALWAYS; sv.world_3d = get_viewport().world_3d; add_child(sv); var c := Camera3D.new(); c.fov = 95; c.far = 500; sv.add_child(c); get_viewport().disable_3d = true
 	var r := sv.get_viewport_rid(); RenderingServer.viewport_set_measure_render_time(r, true)
-	for v in [["vallee", Vector3(1.5, 0, 21), 0.3], ["vallee", Vector3(-2, 0, -4), 0.5], ["vallee", Vector3(26, 0, -45), 0.2], ["grotte", Vector3(0, 0, -34), 0.0]]:
+	for v in [["vallee", Vector3(1.5, 0, 21), 0.3], ["vallee", Vector3(-2, 0, -4), 0.5], ["vallee", Vector3(26, 0, -45), 0.2], ["grotte", Vector3(0, 0, -34), 0.0], ["marais", Vector3(22, 0, 12), 0.3], ["marais", Vector3(50, 0, 8), 1.3], ["marais", Vector3(9, 0, -34), 0.0], ["ventre", Vector3(37, 0, 14), 0.2]]:
 		j.charger(v[0], v[1]); c.position = j.heros.position + Vector3(sin(v[2]) * 5.6, 4.4, cos(v[2]) * 5.6); c.look_at(j.heros.position)
 		for i in 60: await get_tree().process_frame
 		var g := 0.0; var p := 0.0

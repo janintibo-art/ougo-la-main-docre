@@ -1,7 +1,8 @@
 extends Node
 # Joue au vrai jeu et resout les enigmes avec les commandes du joueur : -- 1 2 3 ... (numeros des essais)
-var j: Jeu; var h: Heros; var rates := 0; var total := 0
+var j: Jeu; var h: Heros; var rates := 0; var total := 0; var hz := 90.0; var reste_tic := 0.0
 func _ready() -> void:
+	if OS.has_environment("HZ"): hz = float(OS.get_environment("HZ")); Engine.physics_ticks_per_second = int(hz)
 	Etat.fichier = "user://essai_%d.json" % OS.get_process_id(); j = load("res://jeu.tscn").instantiate(); add_child(j); await get_tree().physics_frame
 	if OS.has_environment("TRACE"): var v := [0]; Etat.change.connect(func() -> void: if Etat.vie < v[0]: print("      aie : vie ", Etat.vie, " en ", j.heros.global_position); v[0] = Etat.vie)
 	for a in OS.get_cmdline_user_args(): print("-- essai ", a); await call("e" + a)
@@ -13,7 +14,9 @@ func partie(reg: String, p: Vector3, connus: Array, faits := []) -> void:
 	Etat.neuf(); for f in faits: Etat.faire(f)
 	for c in connus: Etat.apprendre(c)
 	j.charger(reg, p); j.hud.ecran = ""; j.hud.lignes = []; j.joue = true; h = j.heros; h.bloque = false; h.corps.rotation.y = PI; await tic(20)
-func tic(n: int) -> void: for i in n: await get_tree().physics_frame
+func tic(n: int) -> void: # n quatre-vingt-dixiemes de seconde ; HZ=72 ou 120 essaie la cadence d'un autre casque
+	reste_tic += n * hz / 90.0
+	while reste_tic >= 1.0: reste_tic -= 1.0; await get_tree().physics_frame
 func choisir(id: String) -> void: Etat.choisi = Etat.connus.find(id)
 func coup(n: String, att := 6) -> void: h.e.coup(n); await tic(att)
 func aller(x: float, z: float, tol := 0.35, max_s := 12.0) -> bool:
@@ -65,7 +68,8 @@ func e3() -> void: # deux dalles
 	await aller(35, 28); await aller(37, 34); await tic(20); verif("porte ouverte", Etat.fait("p1")); await tic(90); await aller(40, 30); await aller(55.4, 30); await coup("agir", 20); verif("Main rouge trouvee", Etat.fait("main_rouge"))
 func e4() -> void: # ronces
 	await partie("vallee", Vector3(41, 0, 10), ["feu"]); await tourner(50, 10); h.e.dir = Vector2(1, 0); await tic(150); h.e.dir = Vector2.ZERO; verif("ronces infranchissables", h.global_position.x < 46.4); await aller(43.5, 10); await tourner(50, 10); await coup("peindre", 200); verif("ronces brulees", Etat.fait("r1")); await coup("effacer", 30)
-	await aller(55.4, 10); await coup("agir", 20); verif("quatrieme pot d'ocre", Etat.ocre_max == 4)
+	await aller(55.7, 10); if OS.has_environment("TRACE"): print("      proche ", h.proche, " ", h.global_position, " lignes ", j.hud.lignes, " bloque ", h.bloque)
+	await coup("agir", 20); verif("quatrieme pot d'ocre", Etat.ocre_max == 4)
 func e5() -> void: # boulet et liane
 	await partie("vallee", Vector3(-40, 0, 32), []); await tourner(-46, 32); h.e.dir = Vector2(-1, 0); await tic(120); h.e.dir = Vector2.ZERO; verif("boulet infranchissable", h.global_position.x > -44.6); await aller(-41.5, 32); await tourner(-46, 32); await coup("liane"); verif("liane accrochee", h.lie != null)
 	await aller(-35, 32); await aller(-34, 36); await coup("liane"); await aller(-37, 30.2); await aller(-44, 32); await aller(-55.4, 32); await coup("agir", 20); verif("cinquieme flamme de vie", Etat.vie_max == 5)
@@ -171,16 +175,17 @@ func e20() -> void: # la chorale
 func e21() -> void: # la gueule de pierre
 	await partie("marais", Vector3(14.6, 0, 9.9), ["bloc"]); await aller(14.7, 10.6, 0.3, 2.0); await tourner(14.4, 12.2); await coup("agir", 20); verif("ammonite du village endormie", not j.monde.basse); await lire(); Etat.faire("lampe_n"); Etat.faire("lampe_s"); Etat.faire("lampe_o"); await tic(200); await coup("agir", 300); verif("eau basse", j.monde.basse)
 	await aller(12.5, 10.4, 0.4, 3.0); await aller(11.8, 12.6, 0.4, 3.0); await aller(5, 14, 0.5, 5.0); await aller(-7.4, 13, 0.5, 6.0); await aller(-8, 1.6, 0.4, 6.0); verif("devant la gueule (%.1f)" % h.global_position.y, pres(-8, 1.6, 0.8)); await coup("agir", 160); h = j.heros; verif("entree dans le Ventre du Marais", j.monde.nom == "ventre"); await tic(40)
-	await aller(0, 51.0, 0.4, 4.0); await coup("agir", 160); h = j.heros; verif("ressorti au fond du marais, eau basse", j.monde.nom == "marais" and j.monde.basse and pres(-8, 6, 2.0) and h.global_position.y < -1.0)
+	await aller(0, 51.0, 0.4, 4.0); await coup("agir", 160); h = j.heros; verif("ressorti au fond du marais, eau basse", j.monde.nom == "marais" and j.monde.basse and pres(-8, 11, 2.0) and h.global_position.y < -1.0)
 func e22() -> void: # le Ventre : basse mer pour le tunnel, haute mer pour le quai
 	await partie("ventre", Vector3(0, 0, 48), ["bloc", "filant"]); await aller(0, 30, 0.5, 6.0); await aller(3.6, 27.6, 0.4, 4.0); await tourner(4.6, 28.6); await coup("agir", 300); verif("bassin vide", j.monde.basse and j.monde.eau < -1.9); await aller(0.5, 24.8, 0.6, 4.0); await aller(0, 14, 0.5, 5.0); await aller(0, 1.5, 0.5, 5.0); verif("tunnel franchi", h.global_position.z < 3)
 	await aller(-3, 1, 0.5, 3.0); await aller(-7.6, -2.2, 0.5, 4.0); await aller(-9.0, -3.8, 0.4, 3.0); verif("sur la rive haute", h.global_position.y > -0.3); await tourner(-10.4, -4.6); await coup("agir", 300); verif("bassin plein", not j.monde.basse and j.monde.eau > -0.5 and Etat.vie == Etat.vie_max); await aller(-6.0, -5.6, 0.4, 3.0)
 	var ok := await filer(-0.6, -15.4, func() -> bool: return h.global_position.z < -12.0); verif("nenuphar jusqu'au quai du nord", ok); await tic(40); await sauter_vers(0, -20); await aller(0, -22, 0.5, 5.0); verif("sur le quai", h.global_position.y > 0.3 and h.global_position.z < -20)
 func e23() -> void: # la salle noire
-	await partie("ventre", Vector3(9, 0.6, -36), ["bloc", "grenouille", "luciole"], ["grim_v"]); await tic(120); verif("il fait noir (%.2f)" % j.monde.noir, j.monde.noir > 0.5); await aller(13.0, -36.6, 0.3, 5.0); await tourner(23.2, -41); choisir("grenouille"); await coup("peindre", 25); choisir("bloc"); await tourner(23.2, -41); await coup("peindre", 200); verif("pierre sur la dalle du pilier", j.monde.est_actif("dv")); verif("la dalle seule ne suffit pas", not meca("porte_v").actif); await aller(13.2, -32.6, 0.4, 5.0); choisir("luciole"); await coup("peindre", 90); verif("l'oeil voit la luciole, la pierre est restee", j.monde.est_actif("ov") and j.monde.est_actif("dv")); verif("porte ouverte", meca("porte_v").actif)
+	await partie("ventre", Vector3(9, 0.6, -36), ["bloc", "grenouille", "luciole"], ["grim_v"]); await tic(120); verif("il fait noir (%.2f)" % j.monde.noir, j.monde.noir > 0.5); await aller(14.2, -37.1, 0.3, 5.0); await tourner(23.2, -41); choisir("grenouille"); await coup("peindre", 25); choisir("bloc"); await tourner(23.2, -41); await coup("peindre", 200); verif("pierre sur la dalle du pilier", j.monde.est_actif("dv")); verif("la dalle seule ne suffit pas", not meca("porte_v").actif); await aller(13.2, -32.6, 0.4, 5.0); choisir("luciole"); await coup("peindre", 90); verif("l'oeil voit la luciole, la pierre est restee", j.monde.est_actif("ov") and j.monde.est_actif("dv")); verif("porte ouverte", meca("porte_v").actif)
 	await aller(22, -30.4, 0.5, 5.0); await aller(28.8, -22, 0.5, 5.0); await aller(33, -17, 0.5, 5.0); await aller(36, -12.4, 0.5, 5.0); verif("arrivee dans l'arene", h.global_position.z > -14 and h.global_position.y < 0.4)
 func e24() -> void: # la Grande Salamandre
 	await partie("ventre", Vector3(37, 0, -11), ["bloc", "champilampe"], ["porte_v"]); Etat.vie_max = 14; Etat.vie = 14; var b: Salamandre = j.monde.boss; var am := [meca("am_a1"), meca("am_a2"), meca("am_a3")]; await aller(38, -10.6, 0.5, 3.0); await tic(30); verif("la Salamandre se reveille", b.etat != "dort"); var tours := 0
+	h.blesser(99); await tic(250); h = j.heros; b = j.monde.boss; am = [meca("am_a1"), meca("am_a2"), meca("am_a3")]; verif("apres une chute, on reprend devant l'arene", h.global_position.distance_to(b.centre) < 19.0 and not h.bloque); Etat.vie = 14; await aller(37, -10.8, 0.5, 4.0); await tic(30)
 	while b.coups < 3 and tours < 9:
 		tours += 1; var a: Mecanisme = null
 		for x: Mecanisme in am: if not x.fini and (a == null or x.global_position.distance_to(h.global_position) < a.global_position.distance_to(h.global_position)): a = x
@@ -206,7 +211,9 @@ func e26() -> void: # les trois yeux et les tresors du fond
 	verif("les trois yeux sont ouverts", meca("oy1").actif and meca("oy2").actif and meca("oy3").actif); await aller(22, 53.4, 0.4, 3.0); await tourner(22, 52); await coup("agir", 20); verif("pot d'ocre des trois yeux", Etat.ocre_max == 4)
 	await partie("marais", Vector3(-31, 0, 7), ["bloc"]); j.monde.maree_vite(true); await tic(20); await aller(-24.6, 12, 0.5, 5.0); await aller(-30, 16.6, 0.6, 5.0); await aller(-37, 17, 0.6, 5.0); await aller(-37, 10.9, 0.4, 5.0); await tourner(-37, 9.4); await coup("agir", 20); verif("pot d'ocre cache sous la vase", Etat.ocre_max == 4)
 	h.blesser(99); await tic(250); h = j.heros; verif("Ougo se reveille au sec dans le marais", Etat.vie == Etat.vie_max and not h.bloque and h.global_position.y > j.monde.eau - 0.3)
-	await partie("marais", Vector3(8.6, 0.9, -39.6), ["luciole"]); choisir("luciole"); await coup("peindre", 40); for p in [[8.6, -39.6], [4.9, -39.0], [1.2, -39.2], [-3.4, -38.8]]: await sauter_vers(p[0], p[1]); await aller(p[0], p[1], 0.35, 2.0)
+	await partie("marais", Vector3(24, 0, -29.5), ["luciole"]); choisir("luciole"); await coup("peindre", 40)
+	for i in 60: h.global_position = Vector3(8.6, 1.2, -39.6); h.velocity = Vector3.ZERO; await tic(1)   # le temps que la luciole ouvre le dormeur
+	await tic(20); for p in [[4.9, -39.0], [1.2, -39.2], [-3.4, -38.8]]: await sauter_vers(p[0], p[1]); await aller(p[0], p[1], 0.35, 2.0)
 	verif("ilot secret (%.1f)" % h.global_position.y, pres(-3.4, -38.8, 1.2)); await aller(-4.6, -38.6, 0.4, 2.0); await tourner(-6, -38.5); await coup("agir", 20); verif("flamme de vie de l'ilot", Etat.vie_max == 5)
 func e27() -> void: # les cinq rainettes de Floc, les Grimouches, la maree qui surprend
 	await partie("marais", Vector3(1.8, 0, 37.4), ["bloc", "filant", "luciole"]); for i in 4: Etat.faire("rainette_%d" % (i + 1))
@@ -214,3 +221,35 @@ func e27() -> void: # les cinq rainettes de Floc, les Grimouches, la maree qui s
 	j.charger("marais", Vector3(1.8, 0, 37.4)); j.hud.lignes = []; h = j.heros; h.bloque = false; await tic(20); await tourner(3.2, 38.5); await coup("agir", 10); verif("Floc offre un pot d'ocre", Etat.ocre_max == 4); await lire()
 	await partie("marais", Vector3(-33, 0, 6), ["filant"]); j.monde.maree_vite(true); await aller(-30.4, 7.8, 0.4, 3.0); await aller(-24, 12.4, 0.5, 5.0); await aller(-26, 22, 0.5, 5.0); verif("Ougo au fond (%.1f)" % h.global_position.y, h.global_position.y < -1.0); j.monde.maree(false); await tic(300); verif("la maree qui monte ramene Ougo au sec (%.2f)" % h.global_position.y, h.global_position.y > j.monde.eau - 0.1 and Etat.vie >= Etat.vie_max - 1)
 	await partie("marais", Vector3(20, 0, -34), ["luciole"]); choisir("luciole"); await coup("peindre", 30); var g: Array = j.monde.get_children().filter(func(x): return x is Bete and x.id == "grimouche"); verif("trois Grimouches", g.size() == 3); if g.size(): g[0].global_position = h.global_position + Vector3(2, 1, 0); await tic(150); verif("la luciole les fait eclater", not is_instance_valid(g[0]) or g[0].mort)
+func e28() -> void: # les raccourcis fermes : portes, dalle, dormeurs, plafond des grottes
+	await partie("marais", Vector3(-55.6, 0.6, -16), ["tambour"]); await tourner(-60, -16); await coup("peindre", 30); await bondir(h.copies[0].global_position.x, h.copies[0].global_position.z); h.e.tenir_saut = true; h.e.dir = Vector2(-1, 0); await tic(200); h.e.dir = Vector2.ZERO; h.e.tenir_saut = false; verif("un tambour ne passe pas par-dessus la porte du quai", h.global_position.x > -58.9)
+	await partie("marais", Vector3(-41, 0, -2.5), ["rondin"]); j.monde.creer_copie("rondin", Vector3(-40.5, j.monde.eau, -15), 0.0); await tic(120); verif("un rondin qui flotte ne pese pas sur la dalle du fond", not j.monde.est_actif("dalle_fond") and not Etat.fait("porte_quai"))
+	await partie("marais", Vector3(24, 0, -29.5), ["bloc"]); h.global_position = Vector3(18.6, 0.8, -36.6); await tic(70); verif("un dormeur ferme ne porte pas Ougo", Etat.vie == Etat.vie_max - 1)
+	await partie("ventre", Vector3(5.0, 0, 43), ["bloc", "tambour"]); var g: Node3D = j.monde.creer_copie("bloc", Vector3(4.6, 0.1, 41.6), 0.0); await tic(30); j.monde.creer_copie("tambour", g.global_position + Vector3.UP * 1.25, 0.0); await tic(30); h.global_position = g.global_position + Vector3.UP * 2.6; h.e.tenir_saut = true; var haut := 0.0
+	for i in 420:
+		if i == 170: h.e.dir = Vector2(1, 0.1)
+		await tic(1); haut = maxf(haut, h.global_position.y)
+	h.e.tenir_saut = false; h.e.dir = Vector2.ZERO; verif("impossible de monter sur le toit de la grotte (%.1f m)" % haut, haut > 3.0 and haut < 4.6 and h.global_position.y < 3.0)
+	j.monde.maree_vite(true); var tenir := {}; var file: Array[Vector2i] = [Vector2i(-16, -8)]; var vus := {file[0]: true}   # ou peut-on aller a pied et en sautant, eau basse ?
+	for x in range(-24, 25): for z in range(-36, 5):
+		var y: float = j.monde.hauteur(x * 0.5, z * 0.5); var pente := maxf(absf(j.monde.hauteur(x * 0.5 + 0.3, z * 0.5) - j.monde.hauteur(x * 0.5 - 0.3, z * 0.5)), absf(j.monde.hauteur(x * 0.5, z * 0.5 + 0.3) - j.monde.hauteur(x * 0.5, z * 0.5 - 0.3))) / 0.6
+		if y > -2.4 and y < 1.5 and pente < 1.28: tenir[Vector2i(x, z)] = y
+	while not file.is_empty():
+		var c: Vector2i = file.pop_back()
+		for i in range(-9, 10): for k in range(-9, 10):
+			var n := c + Vector2i(i, k)
+			if i * i + k * k <= 81 and tenir.has(n) and not vus.has(n) and tenir[n] - tenir[c] < 2.4: vus[n] = true; file.append(n)
+	verif("a eau basse, on n'atteint pas le quai du Ventre en sautant, meme depuis un bloc (%d points)" % vus.size(), vus.size() > 100 and vus.keys().all(func(q: Vector2i) -> bool: return q.y > -26 or tenir[q] < 0.4))
+func e29() -> void: # ce que portent les empreintes du marais
+	await partie("marais", Vector3(34, 0, 9), ["filant"]); var f: Objet = j.monde.creer_copie("filant", Vector3(39, j.monde.eau, 14), PI / 2 + 0.0); await tic(5); var b: Node3D = j.monde.creer_copie("bloc", Vector3(39, j.monde.eau + 0.3, 14), 0.0); await tic(12); var x0 := f.global_position.x; await tic(110)
+	verif("la pierre voyage bien au milieu de la feuille (%.1f m, ecart %.2f)" % [f.global_position.x - x0, Vector2(b.global_position.x - f.global_position.x, b.global_position.z - f.global_position.z).length()], f.global_position.x - x0 > 2.5 and Vector2(b.global_position.x - f.global_position.x, b.global_position.z - f.global_position.z).length() < 0.35)
+	await partie("marais", Vector3(-41, 0, -2.5), ["bloc"]); var r: Objet = j.monde.creer_copie("rondin", Vector3(-40.5, j.monde.eau + 1.2, -7.5), 0.0); r.lance = Vector3(0, 0, -9); r.velocity = Vector3(0, 3, 0); await tic(120); var z0 := r.global_position.z; await tic(60); verif("un rondin lance s'arrete sur l'eau", absf(r.global_position.z - z0) < 0.2 and r.lance == Vector3.ZERO)
+	await partie("marais", Vector3(34, 0, 9), ["filant"]); f = j.monde.creer_copie("filant", Vector3(43, j.monde.eau, 14), 0.0); h.global_position = Vector3(43, j.monde.eau + 0.3, 14); await tic(10); verif("la liane ne prend pas la feuille ou l'on se tient", h._cherche_liane() != f)
+	await partie("marais", Vector3(34, 0, 9), ["filant"], ["lampe_n", "lampe_s", "lampe_o"]); j.monde.creer_copie("filant", Vector3(-8, j.monde.eau, 2), PI); h.global_position = Vector3(-8, j.monde.eau + 0.3, 2); await tic(200); await coup("agir", 10); verif("la gueule noyee ne s'ouvre pas a maree haute", j.monde.nom == "marais" and not j.hud.lignes.is_empty()); await lire()
+func e30() -> void: # quitter et reprendre pres de la gardienne
+	await partie("ventre", Vector3(40, -1.2, 8), ["bloc"], ["porte_v"]); await tic(260); var b: Salamandre = j.monde.boss; var l := Vector2(h.global_position.x - b.centre.x, h.global_position.z - b.centre.z).length(); verif("Ougo est ramene sur la rive (%.1f m du centre, vie %d)" % [l, Etat.vie], l > 10.0 and l < 15.5 and Etat.vie >= Etat.vie_max - 1 and h.global_position.y > -0.3)
+	Etat.faire("salamandre"); h.sur = Vector3(40, -1.2, 5); j.auto = false; j.garder(); j.auto = true; Etat.neuf(); verif("apres la victoire, on reprend dehors", Etat.charger() and Etat.region == "marais" and Etat.fait("salamandre")); j.charger(Etat.region, Etat.pos); h = j.heros; await tic(60); verif("devant la gueule, a maree basse", j.monde.basse and pres(-8, 11, 1.0))
+	await partie("ventre", Vector3(40, 0, 13.6), ["bloc"], ["salamandre", "porte_v"]); await tourner(40, 15.6); await coup("agir", 10); verif("la gardienne soignee se repose", not j.hud.lignes.is_empty() and not j.monde.basse); await lire()
+	await partie("grotte", Vector3(0, 0, -21), ["bloc"], ["auroch", "pg1"]); await tic(60); await aller(0, -13, 0.6, 5.0); verif("l'Auroch soigne, la porte de son antre reste ouverte", h.global_position.z > -14.5)
+	h.sur = Vector3(0, 0, -21); j.auto = false; j.garder(); j.auto = true; Etat.neuf(); verif("sauve chez l'Auroch soigne, on reprend dehors", Etat.charger() and Etat.region == "vallee")
+	Etat.region = "grotte"; Etat.pos = Vector3(0, 0, -30); Etat.sauver(); j.continuer(); h = j.heros; await tic(20); verif("une vieille partie sauvee la aussi", j.monde.nom == "vallee" and pres(10, -66, 1.5))

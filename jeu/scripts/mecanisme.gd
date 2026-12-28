@@ -26,7 +26,7 @@ func _ready() -> void:
 			corps = Modele.creer(d.m); corps.scale = Vector3.ONE * float(d.get("s", 1.0)); add_child(corps); _solide(cylindre(0.35, 1.3), 0.65, 4); add_to_group("interactif"); portee = 2.2
 			for n in corps.get_children(): n.set_meta("p", n.position)
 		"dalle": corps = Modele.creer("dalle"); add_child(corps)
-		"porte": corps = Modele.creer("porte"); add_child(corps); _solide(boite(Vector3(4.2, 5, 0.6)), 2.5); if Etat.fait(id): _ouvrir(true)
+		"porte": corps = Modele.creer("porte"); add_child(corps); _solide(boite(Vector3(4.2, 14, 0.6)), 7.0); if Etat.fait(id): _ouvrir(true)
 		"ronces": corps = Modele.creer("ronces"); add_child(corps); _solide(boite(Vector3(4.4, 5, 0.9)), 2.5); if Etat.fait(id): queue_free()
 		"fissure": corps = Modele.creer("fissure"); add_child(corps); corps.scale = Vector3(1.15, 1.1, 1.1); _solide(boite(Vector3(4.4, 5, 1.2)), 2.5); add_to_group("fissures"); if Etat.fait(id): queue_free()
 		"brasero": corps = Modele.creer("brasero"); add_child(corps); _solide(cylindre(0.5, 1.1), 0.55); _lum(Color("#ff9a4a"), 1.7, 8.0); lumiere.visible = false; corps.get_node("flamme").scale = Vector3.ONE * 0.01; if Etat.fait(d.get("fait", "cercle")): actif = true
@@ -49,7 +49,7 @@ func _ready() -> void:
 		"ammonite": corps = Modele.creer("ammonite"); add_child(corps); _solide(cylindre(0.6, 1.7), 0.85); add_to_group("interactif"); portee = 2.1; _lum(Color("#ffb38a"), 1.5, 4.0)
 		"dormeur":
 			corps = Modele.creer("dormeur"); add_child(corps); var c := CylinderShape3D.new(); c.radius = 1.34; c.height = 0.24; _solide(c, -0.12); coll.collision_layer = 0; corps.get_node("chapeau").scale = Vector3(0.05, 0.3, 0.05); corps.get_node("chapeau").visible = false
-			var tige := CollisionShape3D.new(); tige.shape = cylindre(0.2, 4.0); tige.position.y = -2.7; var st := StaticBody3D.new(); st.collision_layer = 1; st.collision_mask = 0; st.add_child(tige); add_child(st)
+			var tige := CollisionShape3D.new(); tige.shape = cylindre(0.2, 4.0); tige.position.y = -2.7; var st := StaticBody3D.new(); st.collision_layer = 32; st.collision_mask = 0; st.add_child(tige); add_child(st)
 		"lampe":
 			corps = Modele.creer("grandlampe", 0.0, 0.03); add_child(corps); _solide(cylindre(1.0, 6.0), 3.0); add_to_group("interactif"); portee = 3.6; actif = Etat.fait(id)
 			for n in ["chapeau"]: Modele.param(corps.get_node(n), "couleur", Color(d.c))
@@ -87,7 +87,7 @@ func invite() -> String:
 		"panneau": return "Lire la pierre"
 		"oeuf": return "" if fini or not visible else "Ouvrir l'œuf"
 		"passage": return (d.entrer if _conditions() else "Regarder la porte") if d.mains == 0 else ("Entrer dans la grotte" if Etat.mains() >= d.mains else "Regarder les trois mains")
-		"ammonite": return "" if fini else "Souffler dans l'ammonite"
+		"ammonite": return "Écouter la coquille" if fini or _gardienne_calme() else "Souffler dans l'ammonite"
 		"lampe": return "" if actif else "Réveiller le Grand Champilampe"
 		"rainette": return "" if fini else "Prendre la rainette perdue"
 		"chanteuse": return "" if chef.fini or chef.air.size() > 0 else "Faire chanter"
@@ -103,11 +103,14 @@ func agir(h: Heros) -> void:
 		"oeuf": _oeuf(h)
 		"passage":
 			if d.mains == 0:
-				if _conditions(): m.jeu.aller(d.vers, d.get("arrive"), d.get("cap", PI))
+				if _conditions() and d.has("noye") and m.eau > global_position.y + 0.3: m.hud.parler("Ougo", d.noye)
+				elif _conditions(): m.jeu.aller(d.vers, d.get("arrive"), d.get("cap", PI))
 				else: m.hud.parler("Ougo", d.sans)
 			elif Etat.mains() >= d.mains: Etat.faire("grotte_ouverte"); m.jeu.aller(d.vers)
 			else: m.hud.parler("Ougo", ["Trois mains sans couleur… Il m'en faut encore %d." % (3 - Etat.mains()), "Mémé Silex disait qu'elles sont cachées dans de gros œufs."])
 		"ammonite":
+			if _gardienne_calme(): m.hud.parler("Ougo", ["Chut… La Salamandre se repose."]); return
+			if fini: m.hud.parler("Ougo", ["Elle est toute penchée, elle n'a plus de souffle.", "Essayons une autre coquille."]); return
 			if not _reveillee(): m.hud.parler("Ougo", d.get("sans", ["Fff… Rien. Elle dort."])); return
 			h.geste = 0.8; Sons.jouer("corne", global_position); reste = 1.2; m.eclaboussure(global_position + Vector3.UP * 1.6, Color("#ffd8c0"))
 			if d.has("arene"): m.boss.souffle(self)
@@ -130,6 +133,7 @@ func note(i: int) -> void:
 	k += 1.0
 	if int(k) >= MELODIE.size(): fini = true; Etat.faire(id); get_tree().create_timer(0.6).timeout.connect(func() -> void: Sons.jouer("gagne", global_position)); for c in choeur: c.chante = 1.6
 func chanter() -> void: chante = 0.55; Sons.jouer("note", global_position, 1.0, [1.0, 1.1892, 1.4983, 1.7818][d.n]); m.eclaboussure(global_position + Vector3.UP * 1.6, CHOEUR[d.n], 5)
+func _gardienne_calme() -> bool: return d.has("arene") and m.boss.fini
 func _reveillee() -> bool:
 	if not _conditions(): return false
 	if d.has("arene") and m.boss.coups > 0 and not _eclairee(3.4): return false
@@ -185,12 +189,13 @@ func _physics_process(dt: float) -> void:
 			if d.m == "pip": corps.position.y = absf(sin(t * 4.0)) * (0.12 if Etat.fait("boulette") else 0.03)
 		"dalle":
 			var ok := h.au_sol and _sur(h.global_position)
-			if not ok: for o in get_tree().get_nodes_in_group("poids"): if _sur(o.global_position): ok = true; break
+			if not ok: for o in get_tree().get_nodes_in_group("poids"): if _sur(o.global_position) and (global_position.y > m.eau - 0.3 or absf(o.global_position.y - global_position.y) < 0.3): ok = true; break   # sous l'eau, ce qui flotte au-dessus ne pese pas
 			if ok != actif: actif = ok; m.etats[id] = ok; Sons.jouer("dalle", global_position, 1.0 if ok else 0.6)
 			var p: Node3D = corps.get_node("plateau"); p.position.y = lerpf(p.position.y, -0.13 if actif else 0.0, dt * 14.0)
 		"porte":
-			if actif and not d.get("tenue", true) and not _conditions() and absf((h.global_position - global_position).dot(global_transform.basis.z)) > 1.2: actif = false; coll.collision_layer = 1; Sons.jouer("porte", global_position); create_tween().tween_property(corps.get_node("panneau"), "position:y", 0.0, 0.4)
-			elif not actif and _conditions(): _ouvrir(); if d.get("tenue", true): Etat.faire(id); Sons.jouer("resolu", global_position)
+			var ouvre := _conditions() or Etat.fait(d.get("libre", ""))
+			if actif and not d.get("tenue", true) and not ouvre and absf((h.global_position - global_position).dot(global_transform.basis.z)) > 1.2: actif = false; coll.collision_layer = 1; Sons.jouer("porte", global_position); create_tween().tween_property(corps.get_node("panneau"), "position:y", 0.0, 0.4)
+			elif not actif and ouvre: _ouvrir(); if d.get("tenue", true): Etat.faire(id); Sons.jouer("resolu", global_position)
 		"ronces":
 			if not fini:
 				for f in get_tree().get_nodes_in_group("chaud"): if f.global_position.distance_to(global_position) < 2.9 and absf((f.global_position - global_position).dot(global_transform.basis.x)) < 2.4: fini = true
@@ -215,6 +220,8 @@ func _physics_process(dt: float) -> void:
 			if not fini and visible: corps.rotation.z = sin(t * 14.0) * 0.05 * maxf(0.0, sin(t * 1.3))
 		"ammonite":
 			reste = maxf(0.0, reste - dt); var su := _reveillee() and not fini; k = lerpf(k, 1.0 if su else 0.0, dt * 4.0); lumiere.light_energy = 1.4 * k; Modele.param(corps.get_node("coquille"), "pale", 0.85 * (1.0 - k)); Modele.param(corps.get_node("coquille"), "allume", 0.12 * k + 0.5 * reste)
+			corps.rotation.z = lerpf(corps.rotation.z, 0.85 if fini else 0.0, dt * 4.0); if fini: Modele.param(corps.get_node("coquille"), "couleur", Color("#8d84a8"))
+			else: Modele.param(corps.get_node("coquille"), "couleur", Color.WHITE)
 			var e := 1.0 + sin(reste * 24.0) * 0.12 * reste + sin(t * 2.0) * 0.015; corps.get_node("coquille").scale = Vector3(e, 2.0 - e, e)
 		"dormeur":
 			var ok := _eclairee(d.get("lum", 4.4))

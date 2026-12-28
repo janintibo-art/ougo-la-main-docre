@@ -1,11 +1,11 @@
 # Plan du monde d'Ougo
 
-Le Blanc a effacé dix terres. Chaque terre retrouvée ajoute des couleurs, des habitants, des empreintes et un gardien à soigner. La version 0.1.0 contient la première.
+Le Blanc a effacé dix terres. Chaque terre retrouvée ajoute des couleurs, des habitants, des empreintes et un gardien à soigner. La version 0.2.0 contient les deux premières.
 
 | Terre | Ambiance | Nouvelles empreintes (idées) | Énigmes de la terre | Gardien |
 |---|---|---|---|---|
 | 1. Vallée des Fougères (faite) | prairie ocre, rivière | bloc, rondin, tambour, feu, champilampe, Raptounet, Mammouton, Ptéroplume | poids, pont, rebond, vol plané | l'Auroch Blanc |
-| 2. Marais aux Champilampes | brume turquoise, nuit douce | nénuphar porteur, grenouille à ressort, luciole | lumière, eau qui monte et descend | la Grande Salamandre |
+| 2. Marais aux Champilampes (faite) | soir turquoise, champignons lumineux | nénuphar filant, grenouille ressort, luciole | lumière, eau qui monte et descend, lancers | la Grande Salamandre |
 | 3. Forêt des Arbres-Dragons | arbres géants, passerelles | liane-pont, scarabée porteur, graine qui pousse | hauteur, plantes qui grandissent | le Cerf aux Mille Bois |
 | 4. Toundra des Mammoutons | neige bleue, aurores | glaçon, traîneau, chouette | glisse, glace et feu | le Mammouth Endormi |
 | 5. Volcan Ronron | lave rose, vapeur | tortue de basalte, geyser, piment | chaleur, plates-formes, explosions | le Volcan lui-même |
@@ -28,5 +28,5 @@ Ce sont des buts, pas des promesses de date. Chaque terre sera jouable avant de 
 
 1. Créer `jeu/scripts/regions/<nom>.gd` sur le modèle de `vallee.gd` : relief, chemins, décor, objets et énigmes.
 2. Ajouter les nouvelles empreintes dans `jeu/scripts/empreintes.gd` et leurs modèles dans `source_3d/modeles.py`.
-3. Ajouter le nom dans `jeu/tools/cuire.gd` et fabriquer le relief.
+3. Ajouter le nom et ses couleurs de carte dans `jeu/tools/cuire.gd`, puis lancer `outils/cuire.sh <nom>`.
 4. Ajouter un essai automatique par énigme dans `jeu/tools/essai.gd`.

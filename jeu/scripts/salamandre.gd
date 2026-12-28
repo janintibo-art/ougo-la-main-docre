@@ -1,7 +1,7 @@
 class_name Salamandre extends CharacterBody3D
 # La Grande Salamandre : elle nage dans son bassin et crache des bulles de Blanc. Quand l'eau baisse, elle s'echoue : Ougo descend la peindre.
 var m; var d: Dictionary; var id := "salamandre"; var portee := 3.6
-var corps: Node3D; var t := 0.0; var etat := "dort"; var chrono := 0.0; var coups := 0; var centre := Vector3.ZERO; var fini := false; var etoiles: Node3D; var angle := 0.0; var pas := 0.0; var salve := 0; var shell: Mecanisme
+var corps: Node3D; var t := 0.0; var etat := "dort"; var chrono := 0.0; var coups := 0; var centre := Vector3.ZERO; var fini := false; var etoiles: Node3D; var angle := 0.0; var pas := 0.0; var salve := 0; var shell: Mecanisme; var dit := false
 const RAYON := 5.2; const RIVE := 12.8
 func _ready() -> void:
 	collision_layer = 8; collision_mask = 0; centre = global_position; add_to_group("interactif"); fini = Etat.fait("salamandre"); coups = 3 if fini else 0
@@ -17,7 +17,7 @@ func invite() -> String: return "Poser la main d'ocre !" if etat == "echouee" el
 func agir(h: Heros) -> void:
 	if fini: Sons.jouer("croa", global_position, 1.0, 0.5); m.eclaboussure(global_position + Vector3.UP * 2.5, Color("#ff7aa0")); return
 	if etat != "echouee": return
-	coups += 1; h.geste = 0.8; Sons.jouer("memoriser", global_position); for i in 4: m.eclaboussure(global_position + Vector3(randf_range(-1, 1), 1.2 + randf(), randf_range(-1, 1)))
+	coups += 1; dit = true; h.geste = 0.8; Sons.jouer("memoriser", global_position); for i in 4: m.eclaboussure(global_position + Vector3(randf_range(-1, 1), 1.2 + randf(), randf_range(-1, 1)))
 	_couleur(); etoiles.visible = false; if shell: shell.fini = true; shell = null
 	if coups >= 3: fini = true; etat = "libre"; m.penombre = 0.0; Etat.faire("salamandre"); m.jeu.garder(); Sons.jouer("gagne", global_position); m.boss_fini()
 	else: etat = "fouette"; chrono = 0.5; Sons.jouer("boss", global_position, 0.8, 1.3)
@@ -28,10 +28,10 @@ func _physics_process(dt: float) -> void:
 	t += dt; chrono -= dt; var h: Heros = m.heros; var vers := h.global_position - global_position; vers.y = 0; var loin := Vector2(h.global_position.x - centre.x, h.global_position.z - centre.z).length(); var nage := 0.0
 	match etat:
 		"dort":
-			if not fini and loin < 15.5: etat = "nage"; chrono = 2.5; m.maree_vite(false); Sons.jouer("boss", global_position, 1.0, 1.25); Sons.musique("boss"); m.hud.toast("La Salamandre est toute blanche ! Dans l'eau, impossible de l'attraper…")
+			if not fini and loin < 15.5: etat = "nage"; chrono = 2.5; Sons.jouer("boss", global_position, 1.0, 1.25); Sons.musique("boss"); m.hud.toast("La Salamandre est toute blanche ! Dans l'eau, impossible de l'attraper…"); if m.basse: _remonter(h)
 		"nage":
 			nage = 1.0; angle += dt * (0.55 + 0.14 * coups); _placer(dt); corps.rotation.y = lerp_angle(corps.rotation.y, angle + PI / 2, dt * 5.0)
-			if chrono <= 0.0: etat = "vise"; chrono = 0.9; Sons.jouer("croa", global_position, 1.0, 0.6)
+			if chrono <= 0.0 and loin < 16.6: etat = "vise"; chrono = 0.9; Sons.jouer("croa", global_position, 1.0, 0.6)
 		"vise":
 			corps.rotation.y = lerp_angle(corps.rotation.y, atan2(vers.x, vers.z), dt * 7.0); corps.get_node("tete").rotation.x = lerpf(corps.get_node("tete").rotation.x, -0.5, dt * 6.0)
 			if chrono <= 0.0: _cracher(h); etat = "crache"; chrono = 0.6
@@ -42,9 +42,10 @@ func _physics_process(dt: float) -> void:
 			if chrono <= 0.0: etat = "nage"; chrono = 2.5; etoiles.visible = false; _remonter(h)
 		"fouette":
 			corps.rotation.y += dt * 11.0
-			if chrono <= 0.0: etat = "nage"; chrono = 2.5; _remonter(h); m.penombre = 0.8; m.hud.toast("Il fait noir : les ammonites dorment. Approche une lumière de l'une d'elles.")
+			if chrono <= 0.0: etat = "nage"; chrono = 2.5; _remonter(h); m.penombre = 0.8; m.hud.toast("Il fait noir : les ammonites dorment. Approche une lumière d'une autre coquille.")
 	if etat != "echouee": corps.rotation.z = lerpf(corps.rotation.z, 0.0, dt * 5.0)
 	if not fini and etat != "dort" and loin > 21.0: etat = "dort"; coups = 0; _couleur(); m.penombre = 0.0; m.maree_vite(false); etoiles.visible = false; Sons.musique(m.d.musique); for x in m.get_children(): if x is Mecanisme and x.d.has("arene"): x.fini = false
+	if not fini and etat == "dort" and loin > 21.0 and dit: dit = false; m.hud.toast("La Salamandre replonge et reblanchit. Il faudra recommencer.")
 	global_position.y = lerpf(global_position.y, _fond() + (sin(t * 2.0) * 0.05 if nage > 0.0 else 0.0), minf(1.0, dt * 8.0)); pas += dt * (3.0 + nage * 3.0)
 	for n in corps.get_children():
 		if n.name == "queueA": n.rotation.y = sin(pas) * 0.28

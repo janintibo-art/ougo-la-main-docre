@@ -77,7 +77,7 @@ func _draw() -> void:
 	if ecran == "menu" or ecran == "titre": _menu(S)
 	elif ecran == "roue": _roue(S)
 	elif ecran == "carte": _carte(S)
-	if voile > 0.0: draw_rect(Rect2(Vector2.ZERO, S), Color(0.97, 0.93, 0.95, voile))
+	if voile > 0.0 and not vr: draw_rect(Rect2(Vector2.ZERO, S), Color(0.97, 0.93, 0.95, voile))
 
 func _jeu(S: Vector2) -> void:
 	var h: Heros = jeu.heros

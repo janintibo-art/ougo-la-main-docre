@@ -8,6 +8,8 @@ Jeu d'aventure et d'énigmes pour PC Windows et PC VR. Ougo est un petit homme p
 |---|---|
 | ![La rivière](captures/riviere.jpg) | ![Le Blanc](captures/blanc.jpg) |
 | ![Les Griffouilles](captures/camp.jpg) | ![La grotte](captures/g_entree.jpg) |
+| ![Roseaubourg, le village du marais](captures/m_village.jpg) | ![Un Grand Champilampe](captures/m_lampe.jpg) |
+| ![La gueule de pierre, à marée basse](captures/m_gueule.jpg) | ![La salle noire](captures/v_noir.jpg) |
 
 ## Télécharger
 
@@ -18,9 +20,11 @@ Chaque fichier pèse 116 Mo et se lance sans installation. Le jeu n'a pas de sig
 
 ## Contenu actuel
 
-- Une première région, la Vallée des Fougères : dix énigmes et des perles d'ambre à trouver.
+- La Vallée des Fougères : dix énigmes et des perles d'ambre à trouver.
 - La Grotte des Premières Mains, avec son gardien, l'Auroch Blanc.
-- Huit empreintes : bloc, rondin, tambour bondissant, feu de camp, champilampe, Raptounet, Mammouton, Ptéroplume.
+- Le Marais aux Champilampes : une marée que l'on commande, trois Grands Champilampes à réveiller, un village sur pilotis et des trésors cachés sous l'eau.
+- Le Ventre du Marais, avec sa gardienne, la Grande Salamandre.
+- Onze empreintes : bloc, rondin, tambour bondissant, feu de camp, champilampe, Raptounet, Mammouton, Ptéroplume, nénuphar filant, grenouille ressort, luciole.
 - Une liane pour tirer les choses, ou pour se laisser emmener.
 - Deux vues en VR : le monde comme une maquette, ou dans la peau d'Ougo.
 
@@ -60,6 +64,7 @@ Il faut Godot 4.8 avec ses modèles d'export Windows, à placer dans `outils/god
 - `outils/verif.sh` importe le projet et montre les erreurs.
 - `outils/essai.sh` résout toutes les énigmes automatiquement, sans fenêtre.
 - `outils/simul_vr.sh` joue avec un casque simulé.
+- `outils/cuire.sh` fabrique le relief et la carte de chaque terre.
 - `outils/photo.sh village riviere` fait des captures.
 - `outils/exporter.sh` fabrique `OUGO-PC.exe` et `OUGO-VR.exe`.
 - `source_3d/modeles.py` fabrique tous les modèles, `outils/sons.py` tous les sons.

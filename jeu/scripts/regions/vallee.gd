@@ -23,7 +23,7 @@ static func donnees() -> Dictionary:
 		# falaise du nord, ou s'ouvre la grotte
 		["boite", V.call(12, -80), V.call(34, 8), 7.0], ["couloir", V.call(10, -62), V.call(10, -72.5), 2.6, 0.0],
 		# porte de l'ouest, vers le marais
-		["boite", V.call(-77, -21), V.call(6.5, 9), 6.5], ["couloir", V.call(-62, -21), V.call(-71.4, -21), 2.6, 0.0],
+		["boite", V.call(-77, -21), V.call(6.5, 9), 6.5], ["couloir", V.call(-62, -21), V.call(-69.4, -21), 2.6, 0.0],
 		["riviere", [V.call(-82, -6), V.call(-52, -12), V.call(-26, -5), V.call(0, -9), V.call(26, -3), V.call(54, -11), V.call(82, -8)], 4.4, -2.8],
 		["chemin", [V.call(2, 45), V.call(2, 34), V.call(0, 18), V.call(-2, 2), V.call(-2, -2)], 1.5], ["place", V.call(0, 17), 8.0],
 		["chemin", [V.call(0, 18), V.call(-20, 24), V.call(-46, 32)], 1.2], ["chemin", [V.call(-20, 24), V.call(-30, 14), V.call(-46, 13)], 1.2],
@@ -74,7 +74,7 @@ static func donnees() -> Dictionary:
 		# la grotte
 		{"g": "passage", "id": "grotte", "p": V.call(10, -72.3), "vers": "grotte", "mains": 3},
 		# la porte du marais, apres l'Auroch
-		{"g": "passage", "id": "porte_marais", "p": V.call(-71, -21), "a": PI / 2, "vers": "marais", "mains": 0, "cond": ["auroch"], "entrer": "Aller au Marais aux Champilampes", "sans": ["Le Blanc a scellé cette porte. Je sens une grande tristesse, tout au nord…", "Il faut d'abord soigner le gardien de la vallée."]},
+		{"g": "passage", "id": "porte_marais", "p": V.call(-71, -21), "a": PI / 2, "vers": "marais", "mains": 0, "cond": ["auroch"], "entrer": "Aller au Marais aux Champilampes", "arrive": Vector3(62.5, 0, 8), "cap": -PI / 2, "sans": ["Le Blanc a scellé cette porte. Je sens une grande tristesse, tout au nord…", "Il faut d'abord soigner le gardien de la vallée."]},
 		{"g": "panneau", "p": V.call(-63.5, -17.6), "a": 1.9, "txt": ["Derrière cette porte dort le Marais aux Champilampes.", "« Quand le gardien de la vallée retrouvera ses couleurs, la porte s'ouvrira. »"]},
 	]}
 

@@ -1,0 +1,61 @@
+config_version=5
+
+[application]
+
+config/name="OUGO, la Main d'Ocre"
+config/version="0.1.0"
+run/main_scene="res://jeu.tscn"
+config/features=PackedStringArray("4.8", "Forward Plus")
+config/icon="res://images/icone.svg"
+config/use_custom_user_dir=true
+config/custom_user_dir_name="OugoMainDOcre"
+boot_splash/bg_color=Color(0.98, 0.78, 0.55, 1)
+boot_splash/show_image=false
+
+[autoload]
+
+Etat="*res://scripts/etat.gd"
+Sons="*res://scripts/sons.gd"
+
+[display]
+
+window/size/viewport_width=1600
+window/size/viewport_height=900
+window/stretch/mode="canvas_items"
+window/stretch/aspect="expand"
+
+[physics]
+
+common/physics_ticks_per_second=90
+3d/physics_engine="Jolt Physics"
+
+[rendering]
+
+renderer/rendering_method="forward_plus"
+anti_aliasing/quality/msaa_3d=2
+lights_and_shadows/directional_shadow/size=4096
+lights_and_shadows/directional_shadow/soft_shadow_filter_quality=2
+textures/vram_compression/import_etc2_astc=false
+
+[xr]
+
+openxr/enabled=false
+openxr/enabled.vr=true
+openxr/startup_alert=false
+openxr/default_action_map="res://openxr_action_map.tres"
+shaders/enabled=true
+
+[shader_globals]
+
+blanc_a={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
+}
+blanc_b={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
+}
+bord_monde={
+"type": "float",
+"value": 1000.0
+}

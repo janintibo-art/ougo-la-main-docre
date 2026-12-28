@@ -1,0 +1,14 @@
+extends Node
+# Mesure le temps de la carte graphique a la taille d'un casque (deux yeux cote a cote)
+func _ready() -> void:
+	Etat.fichier = "user://essai.json"; AudioServer.set_bus_mute(0, true); DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)
+	var j: Jeu = load("res://jeu.tscn").instantiate(); add_child(j); j.hud.ecran = ""; j.joue = true
+	var sv := SubViewport.new(); sv.size = Vector2i(4128, 2208); sv.msaa_3d = Viewport.MSAA_4X; sv.render_target_update_mode = SubViewport.UPDATE_ALWAYS; sv.world_3d = get_viewport().world_3d; add_child(sv); var c := Camera3D.new(); c.fov = 95; c.far = 500; sv.add_child(c); get_viewport().disable_3d = true
+	var r := sv.get_viewport_rid(); RenderingServer.viewport_set_measure_render_time(r, true)
+	for v in [["vallee", Vector3(1.5, 0, 21), 0.3], ["vallee", Vector3(-2, 0, -4), 0.5], ["vallee", Vector3(26, 0, -45), 0.2], ["grotte", Vector3(0, 0, -34), 0.0]]:
+		j.charger(v[0], v[1]); c.position = j.heros.position + Vector3(sin(v[2]) * 5.6, 4.4, cos(v[2]) * 5.6); c.look_at(j.heros.position)
+		for i in 60: await get_tree().process_frame
+		var g := 0.0; var p := 0.0
+		for i in 60: await get_tree().process_frame; g += RenderingServer.viewport_get_measured_render_time_gpu(r); p += RenderingServer.viewport_get_measured_render_time_cpu(r)
+		print("BANC %s %s carte %.1f ms, processeur %.1f ms, %d objets, %d k triangles" % [v[0], v[1], g / 60, p / 60, RenderingServer.viewport_get_render_info(r, 0, 1), RenderingServer.viewport_get_render_info(r, 0, 0) / 1000])
+	get_tree().quit()

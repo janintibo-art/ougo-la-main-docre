@@ -1,0 +1,150 @@
+class_name Monde extends Node3D
+# Construit une region entiere a partir de ses donnees, et rend service a tout ce qui y vit.
+var jeu; var hud; var heros: Heros; var nom := ""; var d: Dictionary; var cuit: TerrainCuit; var eau := -0.45
+var etats := {}; var camps := {}; var env: Environment; var soleil: DirectionalLight3D; var noir := 0.0; var blanc_r: Array = []; var boss: Boss
+var amb := 0.0; var ens := 0.0
+static func donnees(n: String) -> Dictionary: return load("res://scripts/regions/%s.gd" % n).donnees()
+
+func construire(n: String) -> void:
+	nom = n; d = donnees(n); eau = d.eau; cuit = load("res://mondes/%s.res" % n)
+	_ciel(); _sol(); _decor()
+	var i := 0
+	for o in d.objets:
+		var p := Vector3(o.p.x, 0, o.p.y) if o.has("p") else Vector3.ZERO; p.y = float(o.h) + (0.0 if o.g in ["fresque"] or cuit.hauteur(p.x, p.z) > eau else 0.0) if o.has("h") else cuit.hauteur(p.x, p.z)
+		match o.g:
+			"fresque": p.y = 0.0
+			"camp": _camp(o, p); continue
+			"boulet": 
+				if Etat.fait(o.id): p += Vector3(5.5, 0, 3.0); p.y = cuit.hauteur(p.x, p.z)
+				var b := Objet.new(); b.m = self; b.id = "boulet"; b.copie = false; b.position = p + Vector3.UP * 1.15; add_child(b); continue
+			"boss": boss = Boss.new(); boss.m = self; boss.d = o; boss.position = p; add_child(boss); continue
+		if o.g == "ambre": o.id = "ambre_%s_%d" % [n, i]; i += 1
+		var x := Mecanisme.new(); x.m = self; x.d = o; x.position = p; add_child(x)
+	blanc_r = []
+	for k in 2:
+		var b: Array = d.get("blancs", []); var z := Vector4.ZERO
+		if k < b.size(): var r: float = 0.0 if Etat.fait(b[k][2]) else b[k][1]; z = Vector4(b[k][0].x, 0, b[k][0].y, r); blanc_r.append(r)
+		RenderingServer.global_shader_parameter_set(["blanc_a", "blanc_b"][k], z)
+	RenderingServer.global_shader_parameter_set("bord_monde", d.bord)
+
+func _ciel() -> void:
+	var sombre: bool = d.get("sombre", false); var we := WorldEnvironment.new(); env = Environment.new(); var sm := ShaderMaterial.new(); sm.shader = preload("res://shaders/ciel.gdshader"); sm.set_shader_parameter("traits", preload("res://images/traits.png")); sm.set_shader_parameter("nuit", 1.0 if sombre else 0.0)
+	var s := Sky.new(); s.sky_material = sm; s.radiance_size = Sky.RADIANCE_SIZE_128; s.process_mode = Sky.PROCESS_MODE_QUALITY; env.sky = s; env.background_mode = Environment.BG_SKY
+	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR; env.ambient_light_color = Color("#b3a2ea") if not sombre else Color("#7a62c8"); env.ambient_light_energy = 0.68 if not sombre else 0.55
+	env.tonemap_mode = Environment.TONE_MAPPER_LINEAR; env.adjustment_enabled = true; env.adjustment_saturation = 1.08; env.adjustment_contrast = 1.03
+	env.fog_enabled = true; env.fog_mode = Environment.FOG_MODE_DEPTH; env.fog_light_color = Color("#ffc7a0") if not sombre else Color("#2a1548"); env.fog_depth_begin = 40.0 if not sombre else 22.0; env.fog_depth_end = 190.0 if not sombre else 70.0; env.fog_density = 0.55 if not sombre else 0.9; env.fog_sky_affect = 0.0
+	we.environment = env; add_child(we)
+	soleil = DirectionalLight3D.new(); soleil.rotation_degrees = Vector3(-46, -38 if not sombre else 30, 0); soleil.light_color = Color("#fff0cc") if not sombre else Color("#c9b8ff"); soleil.light_energy = 0.86 if not sombre else 0.62; soleil.shadow_enabled = true; soleil.directional_shadow_max_distance = 70.0; soleil.shadow_blur = 0.6; soleil.shadow_bias = 0.04; soleil.shadow_normal_bias = 1.2; add_child(soleil)
+	amb = env.ambient_light_energy; ens = soleil.light_energy
+
+func _sol() -> void:
+	var mt := ShaderMaterial.new(); mt.shader = preload("res://shaders/terrain.gdshader"); mt.set_shader_parameter("traits", preload("res://images/traits.png"))
+	if d.get("sombre", false):
+		for k in {"pre_a": "#8a6fd8", "pre_b": "#6a58c0", "pre_c": "#3fa3a8", "terre": "#c79ae0", "sable": "#d8b4ee", "roche_a": "#5a3f8c", "roche_b": "#7b58b0", "roche_c": "#35215e"}: mt.set_shader_parameter(k, Color({"pre_a": "#8a6fd8", "pre_b": "#6a58c0", "pre_c": "#3fa3a8", "terre": "#c79ae0", "sable": "#d8b4ee", "roche_a": "#5a3f8c", "roche_b": "#7b58b0", "roche_c": "#35215e"}[k]))
+	var corps := StaticBody3D.new(); corps.collision_layer = 1; corps.collision_mask = 0; add_child(corps)
+	for a in cuit.morceaux:
+		var mi := MeshInstance3D.new(); mi.mesh = a; mi.material_override = mt; add_child(mi); var c := CollisionShape3D.new(); c.shape = a.create_trimesh_shape(); corps.add_child(c)
+	var b: float = minf(d.bord + 1.5, cuit.taille / 2 - 1.0) # murs invisibles au bord du monde
+	for v in [Vector3(b, 0, 0), Vector3(-b, 0, 0), Vector3(0, 0, b), Vector3(0, 0, -b)]:
+		var c := CollisionShape3D.new(); var s := BoxShape3D.new(); s.size = Vector3(1 if v.x != 0 else 2 * b, 60, 1 if v.z != 0 else 2 * b); c.shape = s; c.position = v; corps.add_child(c)
+	var e := MeshInstance3D.new(); var pm := PlaneMesh.new(); pm.size = Vector2.ONE * cuit.taille; e.mesh = pm; e.position.y = eau; var me := ShaderMaterial.new(); me.shader = preload("res://shaders/eau.gdshader"); me.set_shader_parameter("traits", preload("res://images/traits.png")); me.set_shader_parameter("hauteurs", cuit.texture()); me.set_shader_parameter("taille", cuit.taille); me.set_shader_parameter("niveau", eau); e.material_override = me; add_child(e)
+	if d.get("sombre", false): me.set_shader_parameter("clair", Color("#4a6fe0")); me.set_shader_parameter("fonce", Color("#2a2a86"))
+	if d.bord < 500.0: # au-dela du bord, une page blanche
+		var f := MeshInstance3D.new(); var q := PlaneMesh.new(); q.size = Vector2.ONE * 900; f.mesh = q; f.position.y = eau - 3.2; var mf := StandardMaterial3D.new(); mf.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED; mf.albedo_color = Color("#efe8f2"); f.material_override = mf; add_child(f)
+
+func _libre(p: Vector2, r: float) -> bool:
+	for l in d.libre: if p.distance_to(l[0]) < l[1] + r: return false
+	return true
+func _decor() -> void:
+	var r := RandomNumberGenerator.new(); r.seed = 7; var T: float = cuit.taille; var lim: float = minf(d.bord + 4.0, T / 2 - 1)
+	var solides := StaticBody3D.new(); solides.collision_layer = 1; solides.collision_mask = 0; add_child(solides); var occ: Array[Vector3] = []
+	for n in d.decor:
+		var grand: bool = n in ["arbre_boule", "arbre_dragon", "menhir", "rocher", "stalagmite"]; var rayon: float = {"arbre_boule": 1.5, "arbre_dragon": 1.5, "menhir": 0.9, "rocher": 1.1, "stalagmite": 0.6}.get(n, 0.2)
+		var lots := {}; var pose := 0; var essai := 0
+		while pose < d.decor[n] and essai < d.decor[n] * 12:
+			essai += 1; var p := Vector2(r.randf_range(-lim, lim), r.randf_range(-lim, lim)); var h := cuit.hauteur(p.x, p.y)
+			if n == "nenuphar":
+				if h > eau - 0.6 or not _libre(p, 0): continue
+				h = eau + 0.02
+			else:
+				if h < eau + 0.35: continue
+				var c := cuit.teinte(p.x, p.y)
+				if c.r > (0.35 if grand else 0.6) or (c.g > 0.5 and n != "rocher"): continue
+				if cuit.pente(p.x, p.y) > (0.55 if grand else 0.75) or not _libre(p, rayon if grand else -1.5 if n in ["herbe", "fleur"] else 0.0): continue
+				if d.get("sombre", false) and h > 3.0 and n != "stalagmite": continue
+				if n.begins_with("arbre"): 
+					var plat := true
+					for a in 8: if absf(cuit.hauteur(p.x + cos(a * 0.785) * 2.6, p.y + sin(a * 0.785) * 2.6) - h) > 1.0: plat = false
+					if not plat: continue
+				if grand:
+					var ok := true
+					for q in occ: if Vector2(q.x, q.y).distance_to(p) < q.z + rayon: ok = false; break
+					if not ok: continue
+					occ.append(Vector3(p.x, p.y, rayon))
+			var s := r.randf_range(0.75, 1.3) if n != "herbe" else r.randf_range(0.8, 1.5); pose += 1
+			var tr := Transform3D(Basis(Vector3.UP, r.randf() * TAU).scaled(Vector3.ONE * s), Vector3(p.x, h, p.y)); var cle := Vector2i(floori(p.x / 32.0), floori(p.y / 32.0))
+			if not lots.has(cle): lots[cle] = []
+			lots[cle].append(tr)
+			if grand:
+				var c := CollisionShape3D.new()
+				if n == "rocher": var f := SphereShape3D.new(); f.radius = 1.0 * s; c.shape = f; c.position = tr.origin + Vector3.UP * 0.2
+				else: c.shape = Mecanisme.cylindre({"menhir": 0.55, "stalagmite": 0.4}.get(n, 0.35) * s, 3.0); c.position = tr.origin + Vector3.UP * 1.5
+				solides.add_child(c)
+		var ma: Mesh = Modele.maillage(n); var vent: float = {"herbe": 0.05, "fougere": 0.025, "fleur": 0.05, "arbre_boule": 0.012, "arbre_dragon": 0.008}.get(n, 0.0); var petit: bool = n in ["herbe", "fleur", "nenuphar"]
+		for cle in lots:
+			var mm := MultiMesh.new(); mm.transform_format = MultiMesh.TRANSFORM_3D; mm.mesh = ma; mm.instance_count = lots[cle].size()
+			for i in lots[cle].size(): mm.set_instance_transform(i, lots[cle][i])
+			var mi := MultiMeshInstance3D.new(); mi.multimesh = mm; mi.material_override = Modele.mat(vent, 0.0, 0.0 if petit else 0.022); add_child(mi)
+			if petit: mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; mi.visibility_range_end = 62.0; mi.visibility_range_end_margin = 6.0
+
+func _camp(o: Dictionary, p: Vector3) -> void:
+	if Etat.fait(o.id): return
+	camps[o.id] = o.n
+	for i in o.n:
+		var b := Bete.new(); b.m = self; b.id = "griffouille"; b.ami = false; b.copie = false; b.camp = o.id; b.garde = o.get("r", 12.0); var a: float = i * TAU / float(o.n) + 0.5; b.position = p + Vector3(cos(a), 0, sin(a)) * ((2.6 if not o.has("r") else 1.0) if o.n > 1 else 0.0); b.position.y = cuit.hauteur(b.position.x, b.position.z) + 0.2; add_child(b)
+func vaincue(b: Bete) -> void:
+	camps[b.camp] -= 1
+	if camps[b.camp] <= 0: Etat.faire(b.camp); Sons.jouer("resolu", b.global_position)
+	if randf() < 0.5 and Etat.vie < Etat.vie_max: Etat.vie += 1; Etat.change.emit()
+func est_actif(i: String) -> bool: return etats.get(i, false) or Etat.fait(i)
+func hauteur(x: float, z: float) -> float: return cuit.hauteur(x, z)
+func secousse(f: float) -> void: jeu.secousse = maxf(jeu.secousse, f)
+func creer_copie(id: String, p: Vector3, a: float) -> Node3D:
+	var o: Node3D
+	if Empreintes.TOUT[id].get("bete", false): o = Bete.new()
+	else: o = Objet.new()
+	o.m = self; o.id = id; o.position = p + Vector3.UP * 0.03; o.rotation.y = a; add_child(o); return o
+func poussiere(p: Vector3) -> void: eclaboussure(p, Color("#ffe0b0"), 6)
+func eclaboussure(p: Vector3, c := Color("#ff6a20"), n := 14) -> void:
+	var g := CPUParticles3D.new(); g.amount = n; g.one_shot = true; g.explosiveness = 0.95; g.lifetime = 0.7; g.direction = Vector3.UP; g.spread = 75; g.initial_velocity_min = 2.0; g.initial_velocity_max = 5.0; g.gravity = Vector3(0, -11, 0); g.scale_amount_min = 0.5; g.scale_amount_max = 1.4
+	var k := Curve.new(); k.add_point(Vector2(0, 1)); k.add_point(Vector2(1, 0)); g.scale_amount_curve = k; var s := SphereMesh.new(); s.radius = 0.08; s.height = 0.16; s.radial_segments = 8; s.rings = 4; var mt := StandardMaterial3D.new(); mt.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED; mt.albedo_color = c; s.material = mt; g.mesh = s
+	add_child(g); g.global_position = p; g.emitting = true; g.finished.connect(g.queue_free)
+
+func _process(dt: float) -> void:
+	if heros == null: return
+	var v := 0.0; var p := Vector2(heros.global_position.x, heros.global_position.z)
+	for z in d.get("noirs", []): v = maxf(v, 1.0 - smoothstep(z[1] - 2.5, z[1] + 1.0, p.distance_to(z[0])))
+	if est_actif("pg1"): v *= 0.4
+	noir = lerpf(noir, v, minf(1.0, dt * 3.0)); env.ambient_light_energy = amb * (1.0 - noir * 0.86); soleil.light_energy = ens * (1.0 - noir * 0.93)
+	for k in blanc_r.size():
+		var b: Array = d.blancs[k]
+		if Etat.fait(b[2]) and blanc_r[k] > 0.0: blanc_r[k] = maxf(0.0, blanc_r[k] - dt * 5.0); RenderingServer.global_shader_parameter_set(["blanc_a", "blanc_b"][k], Vector4(b[0].x, 0, b[0].y, blanc_r[k]))
+
+func boss_fini() -> void:
+	Sons.musique("vallee"); etats["fin"] = true
+	hud.gain("L'Auroch a retrouvé ses couleurs !", "Dehors, le Blanc recule. La vallée est sauvée.")
+	get_tree().create_timer(5.0).timeout.connect(func() -> void: if is_inside_tree(): jeu.fin())
+func parler(x: Mecanisme) -> void:
+	var l: Array = []
+	match x.id:
+		"meme":
+			if Etat.fait("auroch"): l = ["Tu l'as fait, petit poilu ! La vallée a retrouvé ses couleurs.", "Mais au-delà des collines, tout est encore blanc. D'autres terres attendent ta main."]
+			elif Etat.ambres >= 8 and not Etat.fait("troc"): Etat.ambres -= 8; Etat.ocre_max += 1; Etat.faire("troc"); Sons.jouer("gagne", x.global_position); l = ["Oh, huit perles d'ambre ! Donne, donne !", "Tiens, un pot d'ocre bien rempli. Tu pourras peindre davantage."]
+			elif not Etat.fait("vu_meme"): Etat.faire("vu_meme"); l = ["Ougo ! Regarde au nord : le Blanc a tout effacé autour de la grotte.", "Ta main d'ocre se souvient de ce qu'elle touche. Touche, puis repeins. C'est ça, ton pouvoir.", "Trouve les trois Mains de couleur, cachées dans de gros œufs : à l'est, à l'ouest, et sur l'île du lac.", "Et si tu trouves huit perles d'ambre, je te ferai un beau troc."]
+			else: l = ["Il te manque %d Main(s) de couleur." % (3 - Etat.mains())] if Etat.mains() < 3 else ["Tu as les trois Mains ! File à la grotte, tout au nord."]; l.append(["À l'est, deux dalles veulent être pesées en même temps.", "À l'ouest, un mur fissuré attend une grosse tête.", "Le Ptéroplume vit au plus haut du plateau, au nord-ouest."][int(x.t) % 3])
+		"pip":
+			if Etat.fait("boulette") and not Etat.fait("merci_pip"): Etat.faire("merci_pip"); Etat.ambres += 3; Etat.change.emit(); Sons.jouer("gagne", x.global_position); l = ["Tu as sauvé Boulette ! Mon mammouton à moi !", "Il va rester jouer là-bas, il adore cet endroit. Tiens, trois perles d'ambre !"]
+			elif Etat.fait("boulette"): l = ["Boulette adore foncer dans les murs. Surtout les murs fissurés !"]
+			else: l = ["Mon mammouton Boulette a disparu ! Il est parti au nord-est, de l'autre côté de la rivière.", "Il y a plein de Griffouilles là-bas. Moi, je ne peux pas y aller…"]
+		"boum": l = ["Moi, Grand Boum, je ne sais pas nager. Toi non plus.", "Mais un rondin, ça flotte ! Pose-en un, monte dessus, et pose le suivant."] if not Etat.connus.has("rondin") else ["Un rondin devant l'autre, et hop ! Quand tu n'as plus d'ocre, le plus vieux s'efface."]
+	hud.parler(x.d.nom, l)

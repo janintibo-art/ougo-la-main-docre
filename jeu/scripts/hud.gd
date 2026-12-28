@@ -1,0 +1,166 @@
+class_name Hud extends Control
+# Tout l'affichage dessine : vie, ocre, empreinte choisie, dialogues, menus, roue, carte. Sert aussi de panneau en VR.
+const ENCRE := Color("#2b1220"); const PEAU := Color("#ffe6bf"); const OCRE := Color("#e8501f"); const JAUNE := Color("#ffc23a")
+const PLAN := [["Vallée des Fougères", 0.50, 0.66, "#ff9a5c"], ["Marais aux Champilampes", 0.20, 0.72, "#3ce0c8"], ["Forêt des Arbres-Dragons", 0.80, 0.72, "#2cc79b"], ["Toundra des Mammoutons", 0.50, 0.42, "#a5b8ff"], ["Volcan Ronron", 0.80, 0.30, "#ff5b3a"], ["Désert des Os qui chantent", 0.84, 0.51, "#ffd166"], ["Falaises des Ptéroplumes", 0.17, 0.50, "#ff8ab0"], ["Archipel des Coquilles", 0.50, 0.90, "#2fb4ff"], ["Plateau des Géants", 0.22, 0.27, "#b98cff"], ["Le Cœur du Blanc", 0.51, 0.14, "#ffffff"]]
+var jeu; var police: FontVariation; var icones := {}; var t := 0.0
+var lignes: Array = []; var qui := ""; var lettre := 0.0; var apres := Callable()
+var avis := ""; var avis_t := 0.0; var g1 := ""; var g2 := ""; var g_t := 0.0; var g_id := ""
+var menu := {}; var sel := 0; var zones: Array = []; var ecran := ""   # "", menu, roue, carte
+var voile := 0.0; var carte: Texture2D; var vr := false
+
+func _ready() -> void:
+	set_anchors_preset(PRESET_FULL_RECT); process_mode = PROCESS_MODE_ALWAYS; mouse_filter = MOUSE_FILTER_IGNORE
+	police = FontVariation.new(); police.base_font = ThemeDB.fallback_font; police.variation_embolden = 0.75; police.spacing_glyph = 1
+	if ResourceLoader.exists("res://images/carte_vallee.png"): carte = load("res://images/carte_vallee.png")
+	for id in Empreintes.TOUT: _icone(id)
+func _icone(id: String) -> void: # photo du modele, prise une seule fois
+	var v := SubViewport.new(); v.size = Vector2i(192, 192); v.transparent_bg = true; v.own_world_3d = true; v.msaa_3d = Viewport.MSAA_4X; v.render_target_update_mode = SubViewport.UPDATE_ONCE; add_child(v)
+	var o := Modele.creer(id, 0.0, 0.03); v.add_child(o); o.rotation.y = 0.55 if id != "rondin" else 1.0
+	var b := AABB(); var un := true
+	for m in Modele.maillages(o): var a := o.transform * m.transform * m.get_aabb(); b = a if un else b.merge(a); un = false
+	var c := Camera3D.new(); c.projection = Camera3D.PROJECTION_ORTHOGONAL; c.size = b.size.length() * 0.80; v.add_child(c); c.position = b.get_center() + Vector3(0, 3.0, 6.0); c.look_at_from_position(c.position, b.get_center())
+	var l := DirectionalLight3D.new(); l.rotation_degrees = Vector3(-40, 30, 0); l.light_energy = 0.9; v.add_child(l); var w := WorldEnvironment.new(); var e := Environment.new(); e.background_mode = Environment.BG_COLOR; e.background_color = Color(0, 0, 0, 0); e.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR; e.ambient_light_color = Color("#b0a4f0"); e.ambient_light_energy = 0.7; w.environment = e; v.add_child(w); icones[id] = v.get_texture()
+
+func _process(dt: float) -> void:
+	size = get_viewport_rect().size; t += dt; avis_t = maxf(0, avis_t - dt); g_t = maxf(0, g_t - dt)
+	if not lignes.is_empty(): 
+		var av := int(lettre); lettre += dt * 48.0
+		if int(lettre) / 5 != av / 5 and lettre < str(lignes[0]).length(): Sons.jouer("mot", jeu.oreille(), 0.5)
+	queue_redraw()
+func toast(s: String) -> void: avis = s; avis_t = 4.5
+func gain(a: String, b: String) -> void: g1 = a; g2 = b; g_t = 4.0; g_id = ""
+func carte_empreinte(id: String) -> void: g1 = "Empreinte apprise : " + Empreintes.TOUT[id].nom; g2 = Empreintes.TOUT[id].aide; g_t = 5.0; g_id = id
+func parler(n: String, l: Array, f := Callable()) -> void: qui = n; lignes = l.duplicate(); lettre = 0.0; apres = f; jeu.heros.bloque = true
+func suite() -> void:
+	if lignes.is_empty(): return
+	if lettre < str(lignes[0]).length(): lettre = 9999.0; return
+	lignes.pop_front(); lettre = 0.0
+	if lignes.is_empty(): jeu.heros.bloque = false; if apres.is_valid(): apres.call()
+
+# ------------------------------------------------------------ outils de dessin
+func txt(p: Vector2, s: String, n: int, c := ENCRE, al := HORIZONTAL_ALIGNMENT_LEFT, l := -1.0, bord := 0, cb := PEAU) -> void:
+	if al == HORIZONTAL_ALIGNMENT_CENTER and l < 0: l = 1200.0; p.x -= 600.0
+	if bord > 0: draw_string_outline(police, p, s, al, l, n, bord, cb)
+	draw_string(police, p, s, al, l, n, c)
+func peau(r: Rect2, c := PEAU, g := 1.0, bord := ENCRE) -> void: # morceau de peau tendue, bords irreguliers
+	var pts := PackedVector2Array(); var n := 36; var ce := r.get_center(); var h := r.size / 2
+	for i in n:
+		var a := i * TAU / n; var q := Vector2(signf(cos(a)) * pow(absf(cos(a)), minf(0.38, 0.38 * h.y / h.x * 1.6)), signf(sin(a)) * pow(absf(sin(a)), minf(0.38, 0.38 * h.x / h.y)))
+		pts.append(ce + q * h + q.normalized() * (sin(a * 5 + r.size.x) * 2.2 + sin(a * 11 + r.size.y) * 1.5) * g)
+	var om := PackedVector2Array(); for p in pts: om.append(p + Vector2(4, 7))
+	draw_colored_polygon(om, Color(0.1, 0.02, 0.08, 0.28)); draw_colored_polygon(pts, c); pts.append(pts[0]); draw_polyline(pts, bord, 4.5, true)
+func main_dessin(p: Vector2, s: float, c: Color) -> void:
+	for a in [[-2.75, 0.62], [-2.15, 0.86], [-1.65, 0.95], [-1.15, 0.88], [-0.45, 0.66]]: draw_line(p, p + Vector2(cos(a[0]), sin(a[0])) * s * a[1], c, s * 0.24, true); draw_circle(p + Vector2(cos(a[0]), sin(a[0])) * s * a[1], s * 0.12, c, true, -1.0, true)
+	draw_circle(p + Vector2(0, s * 0.05), s * 0.42, c, true, -1.0, true)
+func flamme(p: Vector2, s: float, plein: bool) -> void:
+	var f := sin(t * 7.0 + p.x) * 0.06 if plein else 0.0
+	for k in [[1.0, OCRE if plein else Color("#7d6a78")], [0.6, JAUNE if plein else Color("#9a8894")]]:
+		var pts := PackedVector2Array(); var z: float = s * k[0]
+		for i in 20: var a := i * TAU / 20; var y := -cos(a); var x := sin(a) * (0.62 if y > 0 else 0.62 * (1.0 + y * 0.95)); pts.append(p + Vector2(x * z + (f * s if y < -0.5 else 0.0), y * z * (1.0 if y > 0 else 1.35) * (0.62 if y > 0 else 1.0) + s * 0.25 * (1 - k[0])))
+		draw_colored_polygon(pts, k[1]); if k[0] == 1.0: pts.append(pts[0]); draw_polyline(pts, ENCRE, 3.5, true)
+func pot(p: Vector2, plein: bool) -> void:
+	draw_circle(p, 15, ENCRE, true, -1.0, true); draw_circle(p, 11.5, OCRE if plein else Color("#a08a86"), true, -1.0, true); if plein: draw_circle(p + Vector2(-3.5, -4), 3.2, Color("#ffd9a8"), true, -1.0, true)
+
+func _draw() -> void:
+	var S := size; zones.clear()
+	if jeu == null: return
+	if ecran == "titre": _titre(S)
+	elif jeu.heros and jeu.joue and ecran != "carte": _jeu(S)
+	if ecran == "menu" or ecran == "titre": _menu(S)
+	elif ecran == "roue": _roue(S)
+	elif ecran == "carte": _carte(S)
+	if voile > 0.0: draw_rect(Rect2(Vector2.ZERO, S), Color(0.97, 0.93, 0.95, voile))
+
+func _jeu(S: Vector2) -> void:
+	var h: Heros = jeu.heros
+	# vie et ocre
+	for i in Etat.vie_max: flamme(Vector2(56 + i * 44, 62), 21, i < Etat.vie)
+	var pris := h.cout_total()
+	for i in Etat.ocre_max: pot(Vector2(54 + i * 36, 112), i < Etat.ocre_max - pris)
+	# mains et ambre
+	var x := S.x - 60
+	draw_circle(Vector2(x, 56), 17, ENCRE, true, -1, true); draw_circle(Vector2(x, 56), 13, JAUNE, true, -1, true); draw_circle(Vector2(x - 4, 51), 4, Color.WHITE, true, -1, true); txt(Vector2(x - 130, 68), str(Etat.ambres), 32, ENCRE, HORIZONTAL_ALIGNMENT_RIGHT, 100, 9)
+	var i2 := 0
+	for c in ["rouge", "jaune", "bleue"]: var p := Vector2(x - 190 - i2 * 46, 60); main_dessin(p, 25, ENCRE); main_dessin(p, 19, Mecanisme.COULEURS[c] if Etat.fait("main_" + c) else Color("#cfc3cf")); i2 += 1
+	if ecran != "" : return
+	# empreinte choisie
+	var id := Etat.courant(); var b := Vector2(S.x / 2, S.y - 92)
+	if id != "":
+		var n := Etat.connus.size()
+		if n > 1:
+			for k in [-1, 1]:
+				if n == 2 and k == -1: continue
+				var o: String = Etat.connus[posmod(Etat.choisi + k, n)]; var r := Rect2(b + Vector2(k * 112 - 36, -26), Vector2(72, 72)); peau(r, Color("#f0cfa0")); draw_texture_rect(icones[o], r.grow(-3), false, Color(1, 1, 1, 0.75))
+		var r2 := Rect2(b - Vector2(62, 66), Vector2(124, 124)); peau(r2, PEAU, 1.4); draw_texture_rect(icones[id], r2.grow(-5), false)
+		for k in Empreintes.TOUT[id].cout: pot(b + Vector2(-46 + k * 26, 48), true)
+		txt(Vector2(S.x / 2, S.y - 12), Empreintes.TOUT[id].nom, 22, ENCRE, HORIZONTAL_ALIGNMENT_CENTER, -1, 8)
+	if lignes.is_empty():
+		var ty := S.y - 192; var inv := ""
+		if h.proche and is_instance_valid(h.proche): inv = jeu.touche("agir") + "  " + h.proche.invite()
+		elif h.lie: inv = jeu.touche("inverse") + ("  Redevenir le guide      " if h.inverse else "  Se laisser emmener      ") + jeu.touche("liane") + "  Lâcher"
+		elif h.plane: inv = "Saute de haut en tenant " + jeu.touche("saut") + " pour planer      " + jeu.touche("peindre") + "  Lâcher"
+		elif h.cible_liane and (h.cible_liane.is_in_group("vole") or h.cible_liane.get("id") == "boulet"): inv = jeu.touche("liane") + "  Lancer la liane"
+		if inv != "": var w := police.get_string_size(inv, 0, -1, 25).x; peau(Rect2(S.x / 2 - w / 2 - 28, ty - 34, w + 56, 52), Color("#fff3dc")); txt(Vector2(S.x / 2, ty + 1), inv, 25, ENCRE, HORIZONTAL_ALIGNMENT_CENTER)
+	else: _dialogue(S)
+	if g_t > 0.0:
+		var a := minf(1.0, minf(g_t, (5.0 - g_t) * 5.0 + 0.2)); var w := maxf(police.get_string_size(g1, 0, -1, 36).x, police.get_string_size(g2, 0, -1, 23).x) + (150 if g_id != "" else 0); var r := Rect2(S.x / 2 - w / 2 - 44, 108 - (1 - a) * 40, w + 88, 124); peau(r, PEAU, 1.6)
+		var dx := 0.0
+		if g_id != "": draw_texture_rect(icones[g_id], Rect2(r.position + Vector2(18, 4), Vector2(116, 116)), false); dx = 60.0
+		txt(Vector2(S.x / 2 + dx, r.position.y + 54), g1, 36, OCRE, HORIZONTAL_ALIGNMENT_CENTER); txt(Vector2(S.x / 2 + dx, r.position.y + 94), g2, 23, ENCRE, HORIZONTAL_ALIGNMENT_CENTER)
+	elif avis_t > 0.0: var w := police.get_string_size(avis, 0, -1, 24).x; peau(Rect2(S.x / 2 - w / 2 - 30, 100, w + 60, 56), Color("#fff3dc")); txt(Vector2(S.x / 2, 137), avis, 24, ENCRE, HORIZONTAL_ALIGNMENT_CENTER)
+	elif jeu.objectif() != "" and lignes.is_empty(): txt(Vector2(S.x / 2, 66), jeu.objectif(), 23, ENCRE, HORIZONTAL_ALIGNMENT_CENTER, -1, 9)
+func _dialogue(S: Vector2) -> void:
+	var r := Rect2(S.x / 2 - 520, S.y - 262, 1040, 196); peau(r, Color("#fff3dc"), 2.0); var w := police.get_string_size(qui, 0, -1, 27).x; peau(Rect2(r.position + Vector2(36, -30), Vector2(w + 48, 52)), JAUNE); txt(r.position + Vector2(60, 5), qui, 27)
+	draw_multiline_string(police, r.position + Vector2(52, 72), str(lignes[0]).left(int(lettre)), HORIZONTAL_ALIGNMENT_LEFT, 930, 30, 4, ENCRE)
+	if lettre >= str(lignes[0]).length(): main_dessin(r.end - Vector2(54, 40 + sin(t * 6) * 5), 20, OCRE)
+func _titre(S: Vector2) -> void: # OUGO, trace a la main
+	var c := Vector2(S.x * 0.5, S.y * 0.27); var e := 1.0
+	for q in [[34.0, ENCRE], [22.0, Color("#fff3dc")]]:
+		var l: float = q[0]; var k: Color = q[1]
+		for x in [-300.0, 306.0]:
+			var p := PackedVector2Array()
+			for i in 33: var a := i * TAU / 32; p.append(c + Vector2(x + cos(a) * 68, sin(a) * 78 + sin(x) * 6))
+			draw_polyline(p, k, l, true)
+		var u := PackedVector2Array([c + Vector2(-172, -78)]); for i in 17: var a := PI - i * PI / 16; u.append(c + Vector2(-112 + cos(a) * 58, 24 + sin(a) * 56)); 
+		u.append(c + Vector2(-54, -80)); draw_polyline(u, k, l, true); draw_circle(u[0], l / 2, k, true, -1, true); draw_circle(u[-1], l / 2, k, true, -1, true)
+		var g := PackedVector2Array(); for i in 27: var a := -0.75 - i * 0.205; g.append(c + Vector2(98 + cos(a) * 68, sin(a) * 78)); 
+		g.append(c + Vector2(112, 14)); draw_polyline(g, k, l, true); draw_circle(g[0], l / 2, k, true, -1, true); draw_circle(g[-1], l / 2, k, true, -1, true)
+	main_dessin(c + Vector2(306, 14), 46, ENCRE); main_dessin(c + Vector2(306, 14), 37, OCRE); e = 1.0
+	txt(c + Vector2(0, 158), "La Main d'Ocre", 54, OCRE, HORIZONTAL_ALIGNMENT_CENTER, -1, 16, Color("#fff3dc"))
+func ouvrir_menu(titre: String, l: Array, genre := "menu") -> void: menu = {"titre": titre, "l": l}; sel = 0; ecran = genre
+func _menu(S: Vector2) -> void:
+	var l: Array = menu.l; var n := l.size(); var y := S.y * (0.53 if ecran == "titre" else 0.5) - (0.0 if ecran == "titre" else n * 33.0)
+	if ecran == "menu": draw_rect(Rect2(Vector2.ZERO, S), Color(0.16, 0.05, 0.14, 0.45)); txt(Vector2(S.x / 2, y - 46), menu.titre, 46, Color("#fff3dc"), HORIZONTAL_ALIGNMENT_CENTER, -1, 14, ENCRE)
+	for i in n:
+		var s: String = l[i][0].call() if l[i][0] is Callable else l[i][0]; var w := maxf(330.0, police.get_string_size(s, 0, -1, 29).x + 70); var r := Rect2(S.x / 2 - w / 2, y + i * 66, w, 54); zones.append(r)
+		peau(r, JAUNE if i == sel else PEAU, 1.0); txt(Vector2(S.x / 2, y + i * 66 + 37), s, 29, ENCRE, HORIZONTAL_ALIGNMENT_CENTER)
+		if i == sel: main_dessin(Vector2(r.position.x - 34 + sin(t * 5) * 4, r.get_center().y + 4), 23, ENCRE); main_dessin(Vector2(r.position.x - 34 + sin(t * 5) * 4, r.get_center().y + 4), 17, OCRE)
+func _roue(S: Vector2) -> void:
+	draw_rect(Rect2(Vector2.ZERO, S), Color(0.16, 0.05, 0.14, 0.4)); var n := Etat.connus.size(); var col := 4; var li := int(ceil(n / 4.0)); var w := 190.0; var o := Vector2(S.x / 2 - minf(n, col) * w / 2, S.y / 2 - li * w / 2 - 50)
+	txt(Vector2(S.x / 2, o.y - 34), "Les empreintes d'Ougo", 42, Color("#fff3dc"), HORIZONTAL_ALIGNMENT_CENTER, -1, 14, ENCRE)
+	for i in n:
+		var r := Rect2(o + Vector2(i % col, i / col) * w + Vector2(10, 10), Vector2(w - 20, w - 20)); zones.append(r); peau(r, JAUNE if i == sel else PEAU, 1.4); draw_texture_rect(icones[Etat.connus[i]], r.grow(-8), false); for k in Empreintes.TOUT[Etat.connus[i]].cout: pot(r.position + Vector2(24 + k * 27, r.size.y - 20), true)
+	if n > 0: var q: Dictionary = Empreintes.TOUT[Etat.connus[clampi(sel, 0, n - 1)]]; var y := o.y + li * w + 24; peau(Rect2(S.x / 2 - 400, y, 800, 96), PEAU); txt(Vector2(S.x / 2, y + 41), q.nom, 31, OCRE, HORIZONTAL_ALIGNMENT_CENTER); txt(Vector2(S.x / 2, y + 76), q.aide, 23, ENCRE, HORIZONTAL_ALIGNMENT_CENTER)
+func _carte(S: Vector2) -> void:
+	var r := Rect2(S / 2 - Vector2(700, 380), Vector2(1400, 760)); peau(r, Color("#f7dcb0"), 3.0); var q := Rect2(r.position + Vector2(50, 90), Vector2(610, 610)); txt(q.position + Vector2(40, -26), jeu.monde.d.nom, 32, OCRE)
+	if carte and jeu.monde.nom == "vallee":
+		draw_texture_rect(carte, q, false); draw_rect(q, ENCRE, false, 4.0); var f := func(p: Vector2) -> Vector2: return q.position + (p / 160.0 + Vector2(0.5, 0.5)) * q.size
+		for l in [[Vector2(0, 17), "Village"], [Vector2(10, -70), "Grotte"], [Vector2(38, -30), "Griffouilles"], [Vector2(26, -52), "Cercle de feu"]]: txt(f.call(l[0]) + Vector2(0, 26), l[1], 17, ENCRE, HORIZONTAL_ALIGNMENT_CENTER, -1, 6)
+		for l in [["main_rouge", Vector2(57, 30), "rouge"], ["main_bleue", Vector2(-57, 13), "bleue"], ["main_jaune", Vector2(-13, -50), "jaune"]]: main_dessin(f.call(l[1]), 19, ENCRE); main_dessin(f.call(l[1]), 14, Mecanisme.COULEURS[l[2]] if Etat.fait(l[0]) else Color("#d8ccd8"))
+		var p: Vector2 = f.call(Vector2(jeu.heros.global_position.x, jeu.heros.global_position.z)); draw_circle(p, 12 + sin(t * 6) * 2, ENCRE, true, -1, true); draw_circle(p, 8, OCRE, true, -1, true)
+	else: txt(q.get_center(), "La grotte n'est pas sur la carte.", 24, ENCRE, HORIZONTAL_ALIGNMENT_CENTER)
+	var m := Rect2(r.position + Vector2(710, 90), Vector2(640, 610)); txt(m.position + Vector2(0, -26), "Le monde d'Ougo", 32, OCRE)
+	for i in PLAN.size():
+		var z: Array = PLAN[i]; var p := m.position + Vector2(z[1], z[2]) * m.size; var pts := PackedVector2Array(); for k in 24: var a := k * TAU / 24; pts.append(p + Vector2(cos(a) * 72, sin(a) * 42) * (1 + sin(a * 3 + i) * 0.12 + sin(a * 7 + i * 2) * 0.05))
+		draw_colored_polygon(pts, Color(z[3]) if i == 0 else Color("#efe6e6")); pts.append(pts[0]); draw_polyline(pts, ENCRE, 3.0 if i == 0 else 2.0, true); txt(p + Vector2(0, 60), z[0], 15, ENCRE, HORIZONTAL_ALIGNMENT_CENTER, -1, 5, Color("#f7dcb0")); if i > 0: txt(p + Vector2(0, 9), "effacé", 17, Color("#a795a5"), HORIZONTAL_ALIGNMENT_CENTER)
+func nav(dx: int, dy: int) -> void:
+	var n := zones.size()
+	if n == 0: return
+	sel = posmod(sel + (dy if ecran != "roue" else dx + dy * 4), n) if ecran != "roue" else clampi(sel + dx + dy * 4, 0, n - 1); Sons.jouer("mot", jeu.oreille(), 0.6)
+func survol(p: Vector2) -> bool:
+	for i in zones.size(): if zones[i].has_point(p): sel = i; return true
+	return false
+func valider() -> void:
+	if ecran in ["menu", "titre"] and sel < menu.l.size(): Sons.jouer("dalle", jeu.oreille(), 0.5); menu.l[sel][1].call()
+	elif ecran == "roue": Etat.choisi = sel; Etat.change.emit(); jeu.fermer()
+	elif ecran == "carte": jeu.fermer()

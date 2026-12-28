@@ -1,0 +1,32 @@
+# Plan du monde d'Ougo
+
+Le Blanc a effacé dix terres. Chaque terre retrouvée ajoute des couleurs, des habitants, des empreintes et un gardien à soigner. La version 0.1.0 contient la première.
+
+| Terre | Ambiance | Nouvelles empreintes (idées) | Énigmes de la terre | Gardien |
+|---|---|---|---|---|
+| 1. Vallée des Fougères (faite) | prairie ocre, rivière | bloc, rondin, tambour, feu, champilampe, Raptounet, Mammouton, Ptéroplume | poids, pont, rebond, vol plané | l'Auroch Blanc |
+| 2. Marais aux Champilampes | brume turquoise, nuit douce | nénuphar porteur, grenouille à ressort, luciole | lumière, eau qui monte et descend | la Grande Salamandre |
+| 3. Forêt des Arbres-Dragons | arbres géants, passerelles | liane-pont, scarabée porteur, graine qui pousse | hauteur, plantes qui grandissent | le Cerf aux Mille Bois |
+| 4. Toundra des Mammoutons | neige bleue, aurores | glaçon, traîneau, chouette | glisse, glace et feu | le Mammouth Endormi |
+| 5. Volcan Ronron | lave rose, vapeur | tortue de basalte, geyser, piment | chaleur, plates-formes, explosions | le Volcan lui-même |
+| 6. Désert des Os qui chantent | dunes, squelettes géants | os-flûte, taupe, tourbillon de sable | sons, chemins sous le sable | la Reine Scorpion |
+| 7. Falaises des Ptéroplumes | vents, nids | éventail, nuage, œuf-ballon | courants d'air | le Vieux Ptéro |
+| 8. Archipel des Coquilles | lagon, marées | coquille-bateau, crabe, bulle | plongée, courants | la Baleine Pâle |
+| 9. Plateau des Géants | menhirs, éclairs | menhir marcheur, pierre d'orage | miroirs, électricité, poids lourds | les Trois Géants |
+| 10. Le Cœur du Blanc | monde de papier | toutes | mélange de tout | le Blanc |
+
+## Objectif de la version finale
+
+- 10 terres reliées, chacune de 160 mètres de côté ou plus.
+- 9 grottes à énigmes et une grotte finale.
+- Environ 120 empreintes, dont les créatures.
+- Plus de 100 énigmes, une cinquantaine de petites quêtes, des trésors cachés partout.
+
+Ce sont des buts, pas des promesses de date. Chaque terre sera jouable avant de commencer la suivante.
+
+## Ajouter une terre
+
+1. Créer `jeu/scripts/regions/<nom>.gd` sur le modèle de `vallee.gd` : relief, chemins, décor, objets et énigmes.
+2. Ajouter les nouvelles empreintes dans `jeu/scripts/empreintes.gd` et leurs modèles dans `source_3d/modeles.py`.
+3. Ajouter le nom dans `jeu/tools/cuire.gd` et fabriquer le relief.
+4. Ajouter un essai automatique par énigme dans `jeu/tools/essai.gd`.

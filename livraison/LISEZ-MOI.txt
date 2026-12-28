@@ -1,0 +1,9 @@
+OUGO, la Main d'Ocre - version 0.1.0
+
+OUGO-PC.exe : pour jouer a l'ecran, clavier et souris ou manette.
+OUGO-VR.exe : pour le casque. Brancher le Quest avec Quest Link d'abord, puis lancer.
+              Sans casque, il s'ouvre a l'ecran.
+
+Si Windows affiche un ecran bleu : "Informations complementaires", puis "Executer quand meme".
+La liste des commandes est dans le menu "Commandes".
+La sauvegarde est automatique a chaque oeuf ouvert, a chaque changement de lieu et en quittant par le menu.

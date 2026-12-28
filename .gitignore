@@ -1,0 +1,6 @@
+jeu/.godot/
+outils/godot/
+outils/journaux/
+outils/*.log
+livraison/*.exe
+*.tmp

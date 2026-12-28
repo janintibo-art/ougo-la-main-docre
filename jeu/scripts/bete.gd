@@ -1,0 +1,82 @@
+class_name Bete extends CharacterBody3D
+# Creature qui marche : amie peinte (raptounet, mammouton) ou Griffouille ennemie.
+var m; var id := ""; var ami := true; var copie := true
+var corps: Node3D; var t := 0.0; var pas := 0.0; var pv := 3; var mort := false; var gel := 0.0; var cible: Node3D; var elan := 0.0; var repos := 0.0; var maison := Vector3.ZERO; var but := Vector3.ZERO; var camp := ""; var garde := 12.0
+var dirc := Vector3.FORWARD; var attaque := 0.0; var eveil := 0.0
+func _ready() -> void:
+	collision_layer = 8; collision_mask = 1 | 4; floor_max_angle = deg_to_rad(52); floor_snap_length = 0.4; t = randf() * 5.0; maison = global_position; but = maison
+	var c := CollisionShape3D.new(); var s := CapsuleShape3D.new(); s.radius = 0.55 if id == "mammouton" else 0.32; s.height = 1.4 if id == "mammouton" else 1.0; c.shape = s; c.position.y = s.height / 2; add_child(c)
+	corps = Modele.creer(id); add_child(corps); pv = 2 if id == "griffouille" else 4
+	for n in corps.get_children(): n.set_meta("p", n.position)
+	if ami: add_to_group("amis"); add_to_group("liable")
+	else: add_to_group("ennemis")
+	if id == "mammouton": add_to_group("poids"); elan = 1.15
+	if copie: Modele.param(corps, "empreinte", 1.0)
+	Modele.pop(corps); dirc = Vector3(sin(rotation.y), 0, cos(rotation.y)); corps.rotation.y = rotation.y; rotation.y = 0
+func _physics_process(dt: float) -> void:
+	if mort: return
+	t += dt; gel = maxf(0, gel - dt); attaque = maxf(0, attaque - dt); repos = maxf(0, repos - dt)
+	var v := Vector3.ZERO
+	if gel <= 0.0: v = _amie(dt) if ami else _ennemie(dt)
+	var h := Vector3(velocity.x, 0, velocity.z)
+	if gel <= 0.0: h = h.move_toward(v, 30 * dt)
+	else: h = h.move_toward(Vector3.ZERO, 14 * dt)
+	velocity = Vector3(h.x, velocity.y - 22 * dt, h.z); move_and_slide()
+	if v.length() > 0.3: corps.rotation.y = lerp_angle(corps.rotation.y, atan2(v.x, v.z), 1 - exp(-10 * dt))
+	pas += h.length() * dt * 3.2; var k := clampf(h.length() / 3.0, 0, 1)
+	for n in corps.get_children():
+		if n.name.begins_with("jambe"): n.rotation.x = sin(pas + (0.0 if n.name in ["jambeG", "jambeAG", "jambeRD"] else PI)) * 0.8 * k
+		else: n.position = n.get_meta("p") + Vector3(0, absf(sin(pas)) * 0.08 * k + sin(t * 3) * 0.015, 0)
+	if id == "griffouille": corps.get_node("corps").rotation.z = sin(t * 7) * 0.08
+	if global_position.y < m.eau - 1.0 and m.hauteur(global_position.x, global_position.z) < m.eau - 0.5:
+		m.eclaboussure(global_position, Color("#9df5ee")); if ami: effacer() 
+		else: global_position = maison
+func _plus_pres(g: String, r: float) -> Node3D:
+	var b: Node3D = null
+	for o in get_tree().get_nodes_in_group(g):
+		var d := global_position.distance_to(o.global_position)
+		if d < r and absf(o.global_position.y - global_position.y) < 3.0: r = d; b = o
+	return b
+func _vers(p: Vector3, v: float) -> Vector3: var d := p - global_position; d.y = 0; return d.normalized() * v if d.length() > 0.1 else Vector3.ZERO
+func _amie(dt: float) -> Vector3:
+	var h: Heros = m.heros
+	if h.lie == self and not h.inverse: return ((h.global_position + h.ecart - global_position) * Vector3(6, 0, 6)).limit_length(6.0)
+	if id == "mammouton":
+		var mur := _plus_pres("fissures", 11.0)
+		if elan <= 0.0 and mur and repos <= 0.0: elan = 1.3; dirc = _vers(mur.global_position, 1.0)
+		if elan > 0.0:
+			elan -= dt
+			for f in get_tree().get_nodes_in_group("fissures"): if f.global_position.distance_to(global_position) < 2.3: f.casser(); elan = 0.0; repos = 1.5; m.secousse(0.4)
+			var g := _plus_pres("ennemis", 1.3)
+			if g: g.toucher(2, global_position)
+			if elan <= 0.0: repos = 2.0
+			return dirc * 8.0
+		return _suivre(h, 3.5, 3.0)
+	cible = _plus_pres("ennemis", 13.0)
+	if cible:
+		if global_position.distance_to(cible.global_position) < 1.25 and attaque <= 0.0:
+			attaque = 0.9; cible.toucher(1, global_position); Sons.jouer("croc", global_position); velocity.y = 4.0
+		return _vers(cible.global_position, 5.2 if attaque <= 0.35 else 1.0)
+	return _suivre(h, 2.6, 4.8)
+func _suivre(h: Heros, r: float, v: float) -> Vector3: return _vers(h.global_position, v) if global_position.distance_to(h.global_position) > r else Vector3.ZERO
+func _ennemie(_dt: float) -> Vector3:
+	var h: Heros = m.heros; var d := global_position.distance_to(h.global_position); var a := _plus_pres("amis", 4.0)
+	if a and attaque <= 0.0 and global_position.distance_to(a.global_position) < 1.1: attaque = 1.4; a.toucher(1, global_position)
+	for f in get_tree().get_nodes_in_group("chaud"): if f.global_position.distance_to(global_position) < 1.2: toucher(1, f.global_position)
+	if maison.distance_to(h.global_position) < garde and d < 9.0 and not h.bloque and absf(h.global_position.y - global_position.y) < 2.5:
+		if eveil <= 0.0: eveil = 1.0; velocity.y = 5.0; Sons.jouer("griffouille", global_position)
+		if d < 0.95 and attaque <= 0.0: attaque = 1.3; h.blesser(1, global_position)
+		return _vers(a.global_position if a else h.global_position, 3.3)
+	eveil = 0.0
+	if global_position.distance_to(but) < 0.8 or repos <= 0.0: but = maison + Vector3(randf_range(-1, 1), 0, randf_range(-1, 1)) * minf(4.0, garde * 0.3); repos = 4.0
+	return _vers(but, 1.4)
+func toucher(n: int, de: Vector3) -> void:
+	if mort or gel > 0.25: return
+	pv -= n; gel = 0.5; var v := global_position - de; v.y = 0; velocity = v.normalized() * 6 + Vector3.UP * 4; Modele.param(corps, "eclat", 1.0); Sons.jouer("coup", global_position)
+	create_tween().tween_callback(Modele.param.bind(corps, "eclat", 0.0)).set_delay(0.1)
+	if pv <= 0: effacer()
+func effacer() -> void:
+	if mort: return
+	mort = true; collision_layer = 0; for g in get_groups(): remove_from_group(g)
+	if not ami: m.vaincue(self); Sons.jouer("pouf", global_position)
+	m.eclaboussure(global_position + Vector3.UP * 0.5, Color("#ff7a30") if ami else Color("#5a3f9c")); var w := create_tween(); w.tween_property(corps, "scale", Vector3.ONE * 0.02, 0.2); w.tween_callback(queue_free)

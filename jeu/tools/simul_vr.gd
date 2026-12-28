@@ -1,0 +1,49 @@
+extends Node
+# Joue avec un faux casque et de fausses manettes : res://tools/simul_vr.tscn -- faux_casque
+var j: Jeu; var v: Vr; var tr := {}; var rates := 0; var tete := Vector3(0.2, 1.62, 0.3); var regard := 0.5; var incl := -0.45; var photos := false
+func _ready() -> void:
+	Etat.fichier = "user://essai_vr.json"; photos = DisplayServer.get_name() != "headless"; AudioServer.set_bus_mute(0, true)
+	for n in [["head", XRServer.TRACKER_HEAD], ["left_hand", XRServer.TRACKER_CONTROLLER], ["right_hand", XRServer.TRACKER_CONTROLLER]]:
+		var t: XRPositionalTracker = XRPositionalTracker.new() if n[0] == "head" else XRControllerTracker.new(); t.name = n[0]; t.type = n[1]; XRServer.add_tracker(t); tr[n[0]] = t
+	_tete(); _mains(Vector3(0, -0.3, -1)); j = load("res://jeu.tscn").instantiate(); add_child(j); v = j.vr; await images(30)
+	verif("casque pris en compte, menu titre", v != null and j.hud.ecran == "titre"); await photo("vr_titre")
+	await cliquer(0); await images(20); verif("Nouvelle partie au laser", j.joue and j.hud.ecran == "")
+	while not j.hud.lignes.is_empty(): await bouton("right_hand", "ax_button"); await images(2)
+	var h := j.heros; await images(40); var d := v.cam.global_position - h.global_position; verif("tete au-dessus de la maquette (%.1f m derriere, %.1f m plus haut)" % [Vector2(d.x, d.z).length(), d.y], absf(Vector2(d.x, d.z).length() - 5.6) < 0.8 and d.y > 3.8)
+	var cote := (h.global_position - v.cam.global_position); verif("Ougo est bien en face", (-v.cam.global_basis.z * Vector3(1, 0, 1)).angle_to(cote * Vector3(1, 0, 1)) < 0.15)
+	await photo("vr_maquette")
+	# marcher vers le bloc : le stick suit le regard
+	for i in 240:
+		var w := Vector2(1.9, 61.9) - Vector2(h.global_position.x, h.global_position.z)
+		if w.length() < 0.35: break
+		var b: float = v.cam.global_basis.get_euler().y; var s := w.normalized().rotated(b); entree("left_hand", "primary", Vector2(s.x, -s.y) * 0.8); await images(1)
+	entree("left_hand", "primary", Vector2.ZERO); await images(10); h.corps.rotation.y = atan2(2.8 - h.global_position.x, 60.2 - h.global_position.z); await images(5)
+	await bouton("right_hand", "by_button"); await images(6); verif("bloc memorise au bouton B", Etat.connus.has("bloc"))
+	var but := h.global_position + Vector3(-2.4, 0, -1.4); but.y = 0; viser(but); await images(12); verif("laser au sol, a %.2f m de la cible" % (h.e.vise.distance_to(but) if h.e.vise else 99.0), h.e.vise != null and h.e.vise.distance_to(but) < 0.4)
+	entree("right_hand", "trigger", 1.0); await images(4); entree("right_hand", "trigger", 0.0); await images(20); verif("bloc peint a l'endroit vise", h.copies.size() == 1 and Vector2(h.copies[0].global_position.x - but.x, h.copies[0].global_position.z - but.z).length() < 0.5); await photo("vr_peindre")
+	var c0 := v.cap; entree("right_hand", "primary", Vector2(1, 0)); await images(8); entree("right_hand", "primary", Vector2.ZERO); await images(8); verif("rotation par cran de 30 degres", absf(absf(v.cap - c0) - PI / 6) < 0.01)
+	await bouton("left_hand", "ax_button"); await images(4); verif("choix des empreintes", j.hud.ecran == "roue" and get_tree().paused); await bouton("left_hand", "ax_button"); await images(4); verif("choix referme", j.hud.ecran == "" and not get_tree().paused)
+	await bouton("left_hand", "menu_button"); await images(20); verif("pause", j.hud.ecran == "menu"); await photo("vr_pause"); await bouton("right_hand", "by_button"); await images(5); verif("reprise", not get_tree().paused)
+	Etat.apprendre("feu"); Etat.apprendre("tambour"); j.charger("vallee", Vector3(1.0, 0, 21.5)); h = j.heros; h.bloque = false; v.cap = 0.25; v.recentrer(); await images(60); viser(h.global_position + Vector3(1.5, 0, -2.5)); await images(20); await photo("vr_village")
+	await bouton("left_hand", "by_button"); incl = -0.12; _tete(); await images(60); verif("dans la peau d'Ougo : yeux a %.2f m" % (v.cam.global_position.y - h.global_position.y), j.premiere_personne and absf(v.cam.global_position.y - h.global_position.y - 1.15) < 0.1 and Vector2(v.cam.global_position.x - h.global_position.x, v.cam.global_position.z - h.global_position.z).length() < 0.2); verif("Ougo cache pour ne pas gener", not h.corps.visible); viser(h.global_position + Vector3(0, 0, -4)); await images(20); await photo("vr_premiere")
+	await bouton("left_hand", "by_button"); await images(20); Etat.reglages.vr_doux = false; var a0 := v.ancre; h.global_position += Vector3(-2, 0, 0); await images(10); verif("camera par sauts : immobile sur un petit trajet", v.ancre.distance_to(a0) < 0.3); h.global_position += Vector3(-3, 0, 0); await images(3); verif("puis elle rejoint Ougo d'un coup", v.ancre.distance_to(a0) > 4.0); Etat.reglages.vr_doux = true
+	print("== VR %s" % ("TOUT BON" if rates == 0 else "%d ECHECS" % rates)); get_tree().quit()
+func verif(q: String, ok: bool) -> void:
+	if not ok: rates += 1
+	print("   ", "ok    " if ok else "ECHEC ", q)
+func images(n: int) -> void: for i in n: await get_tree().process_frame; await get_tree().physics_frame
+func photo(n: String) -> void:
+	if photos: await RenderingServer.frame_post_draw; get_viewport().get_texture().get_image().save_jpg("res://../captures/%s.jpg" % n, 0.9)
+var poses := {}   # comme un vrai casque : les positions sont redonnees a chaque image
+func _process(_dt: float) -> void: for n in poses: tr[n].set_pose(poses[n][0], poses[n][1], Vector3.ZERO, Vector3.ZERO, XRPose.XR_TRACKING_CONFIDENCE_HIGH)
+func _poser(n: String, p: String, t: Transform3D) -> void: poses[n] = [p, t]; tr[n].set_pose(p, t, Vector3.ZERO, Vector3.ZERO, XRPose.XR_TRACKING_CONFIDENCE_HIGH)
+func _tete() -> void: _poser("head", "default", Transform3D(Basis(Vector3.UP, regard) * Basis(Vector3.RIGHT, incl), tete))
+func _mains(dir: Vector3) -> void:
+	for n in [["left_hand", -0.22], ["right_hand", 0.22]]: var p := tete + Basis(Vector3.UP, regard) * Vector3(n[1], -0.42, -0.35); _poser(n[0], "aim", Transform3D(Basis.looking_at(Basis(Vector3.UP, regard) * dir), p))
+func viser(p: Vector3) -> void: # tourne la manette droite vers un point du monde
+	var l: Vector3 = v.global_transform.affine_inverse() * p / v.world_scale; var o := tete + Basis(Vector3.UP, regard) * Vector3(0.22, -0.42, -0.35); _poser("right_hand", "aim", Transform3D(Basis.looking_at(l - o), o))
+func entree(n: String, a: String, x: Variant) -> void: tr[n].set_input(a, x)
+func bouton(n: String, a: String) -> void: entree(n, a, true); await images(3); entree(n, a, false); await images(3)
+func cliquer(i: int) -> void:
+	for k in 40: var r: Rect2 = j.hud.zones[i]; var c := r.get_center(); viser(v.ecran.global_transform * Vector3((c.x / 1600 - 0.5) * 1.6, (0.5 - c.y / 900) * 0.9, 0)); await images(1)
+	verif("laser sur le bouton", j.hud.sel == i); entree("right_hand", "trigger", 1.0); await images(3); entree("right_hand", "trigger", 0.0); await images(3)

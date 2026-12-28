@@ -1,0 +1,73 @@
+extends RefCounted
+# Region 1 : la Vallee des Fougeres. x vers l'est, y (Vector2) vers le sud, en metres.
+static func donnees() -> Dictionary:
+	var V := func(a: float, b: float) -> Vector2: return Vector2(a, b)
+	return {
+	"nom": "Vallée des Fougères", "taille": 160.0, "pas": 0.5, "eau": -0.45, "depart": Vector3(0, 0, 63), "musique": "vallee", "bord": 73.0,
+	"blancs": [[Vector2(10, -62), 23.0, "auroch"]],
+	"formes": [
+		# nid de depart, sur sa butte
+		["plateau", V.call(0, 60), 17.0, 2.1], ["fosse", V.call(0, 62), 6.0, 0.0], ["rampe", V.call(2, 46), 2.1, V.call(2, 35), 0.0, 3.0],
+		# massifs de l'ouest et de l'est, avec leurs alcoves
+		["boite", V.call(-61, 22), V.call(16, 24), 5.6], ["boite", V.call(61, 20), V.call(16, 26), 5.6],
+		["couloir", V.call(-40, 32), V.call(-52, 32), 1.7, 0.0], ["fosse", V.call(-56, 32), 5.0, 0.0],
+		["couloir", V.call(-40, 13), V.call(-52, 13), 1.8, 0.0], ["fosse", V.call(-56, 13), 5.0, 0.0],
+		["couloir", V.call(40, 30), V.call(52, 30), 1.8, 0.0], ["fosse", V.call(56, 30), 5.0, 0.0],
+		["couloir", V.call(40, 10), V.call(52, 10), 1.8, 0.0], ["fosse", V.call(56, 10), 5.0, 0.0],
+		# nord-ouest : haut plateau et aiguille pour planer
+		["plateau", V.call(-46, -34), 14.0, 4.0], ["plateau", V.call(-38, -38), 5.0, 8.2], ["rampe", V.call(-51, -41), 4.0, V.call(-41, -39.5), 8.2, 1.7],
+		["lac", V.call(-13, -50), 14.5, -2.8], ["fosse", V.call(-13, -50), 4.6, 4.6],
+		# nord-est : camp des Griffouilles et colonne de la libellule
+		["plateau", V.call(60, -56), 6.0, 9.0], ["plateau", V.call(38, -30), 15.0, 1.0],
+		# falaise du nord, ou s'ouvre la grotte
+		["boite", V.call(12, -80), V.call(34, 8), 7.0], ["couloir", V.call(10, -62), V.call(10, -72.5), 2.6, 0.0],
+		["riviere", [V.call(-82, -6), V.call(-52, -12), V.call(-26, -5), V.call(0, -9), V.call(26, -3), V.call(54, -11), V.call(82, -8)], 4.4, -2.8],
+		["chemin", [V.call(2, 45), V.call(2, 34), V.call(0, 18), V.call(-2, 2), V.call(-2, -2)], 1.5], ["place", V.call(0, 17), 8.0],
+		["chemin", [V.call(0, 18), V.call(-20, 24), V.call(-46, 32)], 1.2], ["chemin", [V.call(-20, 24), V.call(-30, 14), V.call(-46, 13)], 1.2],
+		["chemin", [V.call(0, 18), V.call(22, 24), V.call(48, 30)], 1.2], ["chemin", [V.call(22, 24), V.call(30, 12), V.call(48, 10)], 1.2],
+		["chemin", [V.call(-2, -14), V.call(6, -30), V.call(10, -50), V.call(10, -72)], 1.5], ["chemin", [V.call(6, -30), V.call(24, -30), V.call(38, -30)], 1.2], ["chemin", [V.call(6, -30), V.call(-14, -28), V.call(-32, -27)], 1.2],
+		["place", V.call(26, -52), 5.5], ["place", V.call(38, -30), 7.0],
+	],
+	"decor": {"arbre_boule": 62, "arbre_dragon": 44, "fougere": 330, "rocher": 60, "champignon": 80, "fleur": 420, "herbe": 9000, "nenuphar": 55, "cotes": 0, "menhir": 9},
+	# rayon sans decor autour de chaque point
+	"libre": [[V.call(0, 62), 5.0], [V.call(0, 17), 9.5], [V.call(38, -30), 8.0], [V.call(26, -52), 6.5], [V.call(-13, -50), 5.0], [V.call(60, -56), 5.0], [V.call(-38, -38), 6.0], [V.call(38, 30), 7.0], [V.call(-38, 32), 5.0], [V.call(-38, 13), 5.0], [V.call(38, 10), 5.0], [V.call(-56, 32), 3.0], [V.call(46, -46), 6.0], [V.call(-30, -27), 4.5], [V.call(10, -60), 7.0], [V.call(2, 40), 5.0]],
+	"objets": [
+		# 1. sortir du nid : memoriser le bloc et grimper
+		{"g": "source", "id": "bloc", "p": V.call(2.8, 60.2), "a": 0.3}, {"g": "ambre", "p": V.call(-3, 65)},
+		{"g": "panneau", "p": V.call(-3.2, 59.5), "a": 0.5, "txt": ["Le mur dit : « La main d'ocre se souvient de ce qu'elle touche. »", "Approche du bloc, touche-le, puis repeins-le où tu veux."]},
+		{"g": "fresque", "img": "fresque_mains", "p": V.call(0, 55.2), "h": 1.15, "a": 0.0, "l": 3.0},
+		# village
+		{"g": "decor", "m": "hutte", "p": V.call(-8, 13), "a": 0.9, "r": 1.9}, {"g": "decor", "m": "hutte", "p": V.call(8.5, 14), "a": -1.0, "r": 1.9}, {"g": "decor", "m": "hutte", "p": V.call(6, 25), "a": -2.6, "r": 1.9}, {"g": "decor", "m": "totem", "p": V.call(-5, 24), "a": 2.6, "r": 0.7},
+		{"g": "source", "id": "feu", "p": V.call(0, 17)}, {"g": "source", "id": "tambour", "p": V.call(-4.4, 15.4)},
+		{"g": "pnj", "m": "meme", "nom": "Mémé Silex", "p": V.call(2.6, 18.6), "a": 0.4, "id": "meme"},
+		{"g": "pnj", "m": "pip", "nom": "Pip", "p": V.call(4.6, 12.6), "a": -0.5, "id": "pip", "s": 0.78},
+		{"g": "pnj", "m": "chasseur", "nom": "Grand Boum", "p": V.call(-3.6, -1.6), "a": 0.3, "id": "boum", "s": 1.15},
+		{"g": "ambre", "p": V.call(-8, 9.2)}, {"g": "ambre", "p": V.call(8.6, 14), "h": 3.6},
+		# 2. la riviere
+		{"g": "source", "id": "rondin", "p": V.call(9, 0.8), "a": 1.2}, {"g": "ambre", "p": V.call(-26, -5), "h": 0.35},
+		# 3. deux dalles, une porte : main rouge
+		{"g": "dalle", "id": "d1", "p": V.call(37, 26)}, {"g": "dalle", "id": "d2", "p": V.call(37, 34)}, {"g": "porte", "id": "p1", "cond": ["d1", "d2"], "p": V.call(46.4, 30), "a": PI / 2},
+		{"g": "oeuf", "id": "oeuf_rouge", "don": "main_rouge", "p": V.call(57, 30), "a": -PI / 2}, {"g": "fresque", "img": "fresque_soleil", "p": V.call(44, 26.3), "h": 2.6, "a": -PI / 2, "l": 2.4},
+		# 4. les ronces : un pot d'ocre
+		{"g": "ronces", "id": "r1", "p": V.call(46.4, 10), "a": PI / 2}, {"g": "oeuf", "id": "oeuf_ronces", "don": "ocre", "p": V.call(57, 10), "a": -PI / 2},
+		# 5. le boulet a tirer avec la liane : une flamme de vie
+		{"g": "boulet", "id": "b1", "p": V.call(-44.6, 32)}, {"g": "oeuf", "id": "oeuf_boulet", "don": "vie", "p": V.call(-57, 32), "a": PI / 2},
+		{"g": "panneau", "p": V.call(-38.5, 28.6), "a": 1.2, "txt": ["Une spirale est gravée sur le boulet : la liane d'Ougo peut s'y accrocher.", "Lance la liane, puis recule."]},
+		# 6. le mur fissure : main bleue
+		{"g": "fissure", "id": "f1", "p": V.call(-46.6, 13), "a": PI / 2}, {"g": "oeuf", "id": "oeuf_bleu", "don": "main_bleue", "p": V.call(-57, 13), "a": PI / 2}, {"g": "fresque", "img": "fresque_mammouth", "p": V.call(-44.3, 20.5), "h": 2.8, "a": PI / 2, "l": 5.0},
+		# 7. le haut plateau, le Pteroplume, puis l'ile : main jaune
+		{"g": "source", "id": "ptero", "p": V.call(-38, -39)}, {"g": "ambre", "p": V.call(-50, -30)}, {"g": "ambre", "p": V.call(-27, -43), "h": 6.0},
+		{"g": "oeuf", "id": "oeuf_jaune", "don": "main_jaune", "p": V.call(-13, -50), "a": -0.9},
+		# 8. le camp des Griffouilles : Boulette le mammouton
+		{"g": "source", "id": "raptounet", "p": V.call(18, -20), "a": 0.8}, {"g": "camp", "id": "camp", "p": V.call(38, -30), "n": 3}, {"g": "source", "id": "mammouton", "p": V.call(42, -32), "a": -1.0, "cond": "camp", "fait": "boulette"},
+		{"g": "decor", "m": "cotes", "p": V.call(36, -40), "a": 1.3, "r": 0.0}, {"g": "decor", "m": "cotes", "p": V.call(-16, 38), "a": 0.4, "r": 0.0}, {"g": "camp", "id": "camp2", "p": V.call(-18, -22), "n": 1},
+		# 9. la libellule geante : un pot d'ocre
+		{"g": "libellule", "id": "lib", "pts": [Vector3(46, 2.6, -46), Vector3(52, 8, -44), Vector3(57, 12, -52), Vector3(60, 12, -55), Vector3(57, 12, -52), Vector3(52, 8, -44)]}, {"g": "oeuf", "id": "oeuf_lib", "don": "ocre", "p": V.call(61.5, -57.5), "a": -0.6},
+		{"g": "panneau", "p": V.call(42.5, -44.5), "a": 0.5, "txt": ["Attache ta liane à la grande libellule quand elle passe tout près.", "Puis inverse la liane : c'est elle qui t'emmènera."]},
+		# 10. le cercle des quatre vasques : une flamme de vie
+		{"g": "brasero", "id": "v1", "p": V.call(22.5, -55.5)}, {"g": "brasero", "id": "v2", "p": V.call(29.5, -55.5)}, {"g": "brasero", "id": "v3", "p": V.call(22.5, -48.5)}, {"g": "brasero", "id": "v4", "p": V.call(29.5, -48.5)},
+		{"g": "oeuf", "id": "oeuf_feux", "don": "vie", "p": V.call(26, -52), "cond": ["v1", "v2", "v3", "v4"]},
+		{"g": "ambre", "p": V.call(0, 45)}, {"g": "ambre", "p": V.call(-62, 0)}, {"g": "ambre", "p": V.call(64, -28)}, {"g": "ambre", "p": V.call(-30, 48)}, {"g": "ambre", "p": V.call(30, 50)}, {"g": "ambre", "p": V.call(20, -60), "h": 0.5},
+		# la grotte
+		{"g": "passage", "id": "grotte", "p": V.call(10, -72.3), "vers": "grotte", "mains": 3},
+	]}

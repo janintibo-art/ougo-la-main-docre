@@ -1,0 +1,164 @@
+class_name Jeu extends Node3D
+# Chef d'orchestre : region en cours, camera ou casque, commandes, menus.
+var monde: Monde; var heros: Heros; var hud: Hud; var vr: Vr = null; var couche: CanvasLayer; var cam: Camera3D
+var joue := false; var premiere_personne := false; var secousse := 0.0; var occupe := false; var manette := false; var auto := false
+var lacet := 0.0; var tangage := -0.62; var recul := 9.0; var pivot := Vector3.ZERO; var recul_vu := 9.0; var t := 0.0; var stick_nav := 0.0
+
+func _ready() -> void:
+	process_mode = PROCESS_MODE_ALWAYS; auto = OS.get_cmdline_user_args().size() > 0 or get_parent() != get_tree().root
+	_touches(); hud = Hud.new(); hud.jeu = self
+	var x := XRServer.find_interface("OpenXR"); var casque := x != null and x.is_initialized()
+	if casque or OS.get_cmdline_user_args().has("faux_casque"):
+		vr = Vr.new(); vr.jeu = self; vr.reel = casque; vr.hud = hud; add_child(vr); hud.vr = true
+		if casque: get_viewport().use_xr = true; DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED); Engine.physics_ticks_per_second = 90
+	else:
+		cam = Camera3D.new(); cam.fov = 52; cam.far = 400; cam.near = 0.1; add_child(cam); cam.make_current(); couche = CanvasLayer.new(); add_child(couche); couche.add_child(hud)
+	titre()
+	if OS.has_feature("vr") and vr == null: hud.toast("Aucun casque trouvé : le jeu s'ouvre à l'écran.")
+	if OS.get_cmdline_user_args().has("controle"): _controle()
+func _controle() -> void: # verifie un .exe tout juste fabrique : -- controle dossier
+	var ou: String = OS.get_cmdline_user_args()[-1]; var im := func(n: int) -> void: for i in n: await get_tree().process_frame
+	await im.call(60); await RenderingServer.frame_post_draw; get_viewport().get_texture().get_image().save_jpg(ou + "/exe_titre.jpg", 0.9)
+	nouvelle(); hud.lignes = []; heros.bloque = false; for id in Empreintes.TOUT: Etat.apprendre(id)
+	Etat.choisi = 0; await im.call(30); heros.e.coup("peindre"); await im.call(60); var bon := heros.copies.size() == 1; var pose: bool = heros.au_sol
+	charger("grotte"); await im.call(60); charger("vallee", Vector3(1.5, 0, 21)); heros.bloque = false; lacet = 0.3; tangage = -0.45; await im.call(90); await RenderingServer.frame_post_draw; get_viewport().get_texture().get_image().save_jpg(ou + "/exe_village.jpg", 0.9)
+	print("CONTROLE peindre=%s sol=%s son=%s images/s=%d vr_actif=%s" % [bon, pose, Sons.flux("m_vallee") != null, Engine.get_frames_per_second(), get_viewport().use_xr]); get_tree().quit()
+func oreille() -> Vector3: return get_viewport().get_camera_3d().global_position if get_viewport().get_camera_3d() else Vector3.ZERO
+
+# ------------------------------------------------------------ parties et regions
+func charger(n: String, ou: Variant = null) -> void:
+	if monde: remove_child(monde); monde.free()
+	monde = Monde.new(); monde.process_mode = PROCESS_MODE_PAUSABLE; monde.jeu = self; monde.hud = hud; add_child(monde)
+	heros = Heros.new(); heros.m = monde; monde.heros = heros; monde.construire(n)
+	var p: Vector3 = ou if ou != null else monde.d.depart; p.y = maxf(p.y, monde.hauteur(p.x, p.z) + 0.05); heros.position = p; heros.sur = p; monde.add_child(heros); heros.corps.rotation.y = PI
+	pivot = p + Vector3.UP; lacet = 0.0; Etat.region = n; Sons.musique(monde.d.musique)
+	if vr: vr.recentrer()
+func aller(n: String) -> void:
+	if occupe: return
+	occupe = true; heros.bloque = true; var w := create_tween(); w.tween_property(hud, "voile", 1.0, 0.5); await w.finished
+	charger(n, Vector3(10, 0, -66) if n == "vallee" else null); hud.toast(monde.d.nom); garder(); w = create_tween(); w.tween_property(hud, "voile", 0.0, 0.7); occupe = false
+	if n == "vallee": heros.corps.rotation.y = 0.0; lacet = PI
+func garder() -> void:
+	if heros and not auto: Etat.region = monde.nom; Etat.pos = heros.sur; Etat.sauver()
+func titre() -> void:
+	joue = false; get_tree().paused = false; charger("vallee", Vector3(-0.6, 0, 20.5)); heros.corps.rotation.y = 0.1; heros.bloque = true; heros.visible = true; var l := [["Nouvelle partie", nouvelle]]
+	if Etat.existe(): l.push_front(["Continuer", continuer])
+	l.append(["Commandes", commandes]); if vr == null: l.append(["Plein écran", plein])
+	l.append(["Quitter", quitter]); hud.ouvrir_menu("", l, "titre"); Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+func nouvelle() -> void:
+	Etat.neuf(); charger("vallee"); fermer(); joue = true
+	hud.parler("Ougo", ["Aïe, ma tête… J'ai dormi au fond de mon trou, moi ?", "Tiens, ma main droite est toute rouge. De l'ocre ? Et elle brille !", "Ce bloc de pierre a une main dessinée dessus. Et si je le touchais ?"])
+func continuer() -> void:
+	if Etat.charger(): charger(Etat.region, Etat.pos); fermer(); joue = true
+	else: nouvelle()
+func fermer() -> void:
+	hud.ecran = ""; get_tree().paused = false; heros.bloque = false; heros.e.coups.clear(); if vr == null and not auto: Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+func pause() -> void:
+	get_tree().paused = true; Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	var pc := func(n: String) -> Callable: return func() -> String: return {"son": "Bruitages", "musique": "Musique"}[n] + " : %d %%" % roundi(Etat.reglages[n] * 100)
+	var l := [["Reprendre", fermer], ["Carte", func() -> void: hud.ecran = "carte"], [pc.call("musique"), _regle.bind("musique")], [pc.call("son"), _regle.bind("son")]]
+	if vr: l.append([func() -> String: return "Vue : " + ("dans la peau d'Ougo" if premiere_personne else "maquette"), vr.changer_vue]); l.append([func() -> String: return "Caméra : " + ("douce" if Etat.reglages.vr_doux else "par sauts (confort)"), func() -> void: Etat.reglages.vr_doux = not Etat.reglages.vr_doux; Etat.garder_reglages()]); l.append(["Recentrer", vr.recentrer])
+	else: l.append(["Plein écran", plein])
+	l.append(["Commandes", commandes]); l.append(["Sauver et revenir au titre", func() -> void: garder(); titre()]); hud.ouvrir_menu("Pause", l)
+func _regle(n: String) -> void: Etat.reglages[n] = fposmod(Etat.reglages[n] + 0.2, 1.2) if Etat.reglages[n] < 0.99 else 0.0; Etat.reglages[n] = snappedf(Etat.reglages[n], 0.2); Sons.regler(); Etat.garder_reglages()
+func plein() -> void: DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_WINDOWED if DisplayServer.window_get_mode() == DisplayServer.WINDOW_MODE_FULLSCREEN else DisplayServer.WINDOW_MODE_FULLSCREEN)
+func quitter() -> void:
+	if joue: garder()
+	get_tree().quit()
+func commandes() -> void:
+	var l: Array
+	if vr: l = ["Stick gauche : marcher     Stick droit : tourner, changer d'empreinte", "A : sauter     B : agir, toucher, parler", "Gâchette droite : peindre à l'endroit visé     Prise droite : liane", "Gâchette gauche : tout effacer     Prise gauche : inverser la liane", "X : empreintes     Y : maquette ou dans la peau d'Ougo     Menu : pause"]
+	else: l = ["ZQSD ou flèches : marcher     Souris : tourner la caméra", "Espace : sauter     E : agir, toucher, parler", "Clic gauche : peindre     Molette : changer d'empreinte     Tab : toutes", "Clic droit : liane     F : inverser la liane     R : tout effacer", "M : carte     Échap : pause     La manette marche aussi"]
+	var r: Array = []
+	for s in l: r.append([s, func() -> void: pass])
+	r.append(["Retour", _retour]); hud.ouvrir_menu("Commandes", r); hud.sel = r.size() - 1
+func _retour() -> void:
+	if joue: pause()
+	else: titre()
+func evanoui() -> void:
+	if occupe: return
+	occupe = true; heros.bloque = true; var w := create_tween(); w.tween_property(hud, "voile", 1.0, 0.8); await w.finished
+	Etat.vie = Etat.vie_max; charger(monde.nom, heros.sur if monde.nom == "vallee" else null); hud.toast("Ougo se réveille, un peu sonné."); w = create_tween(); w.tween_property(hud, "voile", 0.0, 0.8); occupe = false
+func fin() -> void:
+	hud.parler("Ougo", ["Tu étais tout pâle, gros copain. C'est le Blanc qui t'avait mangé tes couleurs ?", "Il y a d'autres terres effacées, là-bas… Ma main n'a pas fini de peindre !"], func() -> void: aller("vallee"))
+func objectif() -> String:
+	if monde.nom == "grotte":
+		if Etat.fait("auroch"): return "Ressors de la grotte"
+		if not monde.est_actif("pg1") : return "Réveille les deux yeux de cristal avec de la lumière"
+		return "Avance au fond de la grotte" if heros.global_position.z > -26 else "Rends ses couleurs à l'Auroch Blanc"
+	if not Etat.connus.has("bloc"): return "Touche le bloc de pierre avec ta main d'ocre"
+	if Etat.fait("auroch"): return "La vallée est sauvée. Il reste des œufs et de l'ambre à trouver !"
+	if heros.global_position.z > 44 and Etat.mains() == 0 and not Etat.fait("vu_meme"): return "Peins un bloc et sors du trou"
+	if not Etat.fait("vu_meme"): return "Va parler à Mémé Silex, au village"
+	return "Trouve les trois Mains de couleur (%d sur 3)" % Etat.mains() if Etat.mains() < 3 else "Entre dans la grotte, tout au nord"
+
+# ------------------------------------------------------------ commandes
+const NOMS := {"agir": ["E", "X", "B"], "saut": ["Espace", "A", "A"], "peindre": ["Clic", "Y", "Gâchette"], "liane": ["Clic droit", "RT", "Prise droite"], "inverse": ["F", "LT", "Prise gauche"]}
+func touche(n: String) -> String: return "[" + NOMS[n][2 if vr else (1 if manette else 0)] + "]"
+func _touches() -> void:
+	var c := {"haut": [KEY_W, KEY_UP], "bas": [KEY_S, KEY_DOWN], "gauche": [KEY_A, KEY_LEFT], "droite": [KEY_D, KEY_RIGHT], "saut": [KEY_SPACE], "agir": [KEY_E], "effacer": [KEY_R], "inverse": [KEY_F], "roue": [KEY_TAB], "carte": [KEY_M], "pause": [KEY_ESCAPE], "valider": [KEY_ENTER], "suivant": [KEY_C], "precedent": [KEY_X], "peindre": [], "liane": []}
+	var j := {"saut": JOY_BUTTON_A, "agir": JOY_BUTTON_X, "peindre": JOY_BUTTON_Y, "effacer": JOY_BUTTON_B, "suivant": JOY_BUTTON_RIGHT_SHOULDER, "precedent": JOY_BUTTON_LEFT_SHOULDER, "roue": JOY_BUTTON_DPAD_UP, "carte": JOY_BUTTON_BACK, "pause": JOY_BUTTON_START}
+	var s := {"peindre": MOUSE_BUTTON_LEFT, "liane": MOUSE_BUTTON_RIGHT, "suivant": MOUSE_BUTTON_WHEEL_DOWN, "precedent": MOUSE_BUTTON_WHEEL_UP}
+	var x := {"gauche": [JOY_AXIS_LEFT_X, -1.0], "droite": [JOY_AXIS_LEFT_X, 1.0], "haut": [JOY_AXIS_LEFT_Y, -1.0], "bas": [JOY_AXIS_LEFT_Y, 1.0], "liane": [JOY_AXIS_TRIGGER_RIGHT, 1.0], "inverse": [JOY_AXIS_TRIGGER_LEFT, 1.0]}
+	for a in c:
+		if InputMap.has_action(a): continue
+		InputMap.add_action(a, 0.3)
+		for k in c[a]: var e := InputEventKey.new(); e.physical_keycode = k; InputMap.action_add_event(a, e)
+		if j.has(a): var e := InputEventJoypadButton.new(); e.button_index = j[a]; e.device = -1; InputMap.action_add_event(a, e)
+		if s.has(a): var e := InputEventMouseButton.new(); e.button_index = s[a]; e.device = -1; InputMap.action_add_event(a, e)
+		if x.has(a): var e := InputEventJoypadMotion.new(); e.axis = x[a][0]; e.axis_value = x[a][1]; e.device = -1; InputMap.action_add_event(a, e)
+func _input(ev: InputEvent) -> void:
+	if vr or auto or occupe: return
+	if ev is InputEventJoypadButton or (ev is InputEventJoypadMotion and absf(ev.axis_value) > 0.5): manette = true
+	elif ev is InputEventKey or ev is InputEventMouseButton: manette = false
+	if ev is InputEventMouseMotion:
+		if hud.ecran == "" and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED: lacet -= ev.relative.x * 0.0032 * Etat.reglages.souris; tangage = clampf(tangage - ev.relative.y * 0.0026 * Etat.reglages.souris, -1.35, 0.1)
+		elif hud.ecran != "": hud.survol(ev.position)
+		return
+	if hud.ecran != "":
+		if ev is InputEventMouseButton:
+			if ev.pressed and ev.button_index == MOUSE_BUTTON_LEFT and (hud.survol(ev.position) or hud.ecran == "carte"): hud.valider()
+			return
+		var dx := int(ev.is_action_pressed("droite")) - int(ev.is_action_pressed("gauche")); var dy := int(ev.is_action_pressed("bas")) - int(ev.is_action_pressed("haut"))
+		if ev is InputEventJoypadMotion: # un pas par inclinaison
+			if t < stick_nav: return
+			if dx != 0 or dy != 0: stick_nav = t + 0.22
+		if dx != 0 or dy != 0: hud.nav(dx, dy)
+		elif ev.is_action_pressed("valider") or ev.is_action_pressed("saut"): hud.valider()
+		elif ev.is_action_pressed("pause") or ev.is_action_pressed("roue") or ev.is_action_pressed("carte"):
+			if joue: fermer()
+		return
+	if not joue: return
+	if not hud.lignes.is_empty():
+		for a in ["saut", "agir", "valider", "peindre"]: if ev.is_action_pressed(a): hud.suite(); return
+	for a in ["saut", "agir", "peindre", "effacer", "liane", "inverse"]: if ev.is_action_pressed(a): heros.e.coup(a)
+	commun(ev.is_action_pressed("suivant"), ev.is_action_pressed("precedent"), ev.is_action_pressed("roue"), ev.is_action_pressed("carte"), ev.is_action_pressed("pause"))
+func commun(suiv: bool, prec: bool, roue: bool, carte: bool, pau: bool) -> void:
+	if suiv: Etat.tourner(1)
+	if prec: Etat.tourner(-1)
+	if roue and not Etat.connus.is_empty(): get_tree().paused = true; hud.sel = Etat.choisi; hud.ecran = "roue"; Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	elif carte: get_tree().paused = true; hud.ecran = "carte"; Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	elif pau: pause()
+
+func _process(dt: float) -> void:
+	t += dt; secousse = maxf(0.0, secousse - dt)
+	if joue and not get_tree().paused: Etat.joue += dt
+	if vr == null: _camera(dt)
+	if vr or auto or not joue: return
+	var d := Input.get_vector("gauche", "droite", "haut", "bas"); d = d.rotated(-lacet); heros.e.dir = d; heros.e.tenir_saut = Input.is_action_pressed("saut")
+	var r := Vector2(Input.get_joy_axis(0, JOY_AXIS_RIGHT_X), Input.get_joy_axis(0, JOY_AXIS_RIGHT_Y))
+	if r.length() > 0.2 and hud.ecran == "": lacet -= r.x * dt * 2.8; tangage = clampf(tangage - r.y * dt * 1.8, -1.35, 0.1)
+func _camera(dt: float) -> void:
+	if heros == null: return
+	var titre_ := hud.ecran == "titre" or (not joue and not auto)
+	if titre_: lacet = 0.14 + sin(t * 0.25) * 0.07; tangage = -0.16; recul = 6.4
+	elif not auto: recul = 9.0
+	var but := heros.global_position + Vector3.UP * 1.1; pivot = Vector3(lerpf(pivot.x, but.x, 1 - exp(-14 * dt)), lerpf(pivot.y, but.y, 1 - exp(-6 * dt)), lerpf(pivot.z, but.z, 1 - exp(-14 * dt)))
+	var dir := Vector3(sin(lacet) * cos(tangage), -sin(tangage), cos(lacet) * cos(tangage)); var l := recul
+	# ni dans la falaise, ni derriere elle : on se rapproche
+	for i in range(3, 19):
+		var q := pivot + dir * (recul * i / 18.0)
+		if monde.hauteur(q.x, q.z) > q.y - 0.35: l = maxf(recul * (i - 1) / 18.0, 1.6); break
+	recul_vu = lerpf(recul_vu, l, 1 - exp(-(18.0 if l < recul_vu else 3.0) * dt)); cam.global_position = pivot + dir * recul_vu + Vector3(sin(t * 61), cos(t * 53), 0) * secousse * 0.25
+	cam.look_at(pivot + Vector3.UP * 0.3)
+	cam.h_offset = lerpf(cam.h_offset, -2.1 if titre_ else 0.0, 1.0 if titre_ else dt * 4.0)

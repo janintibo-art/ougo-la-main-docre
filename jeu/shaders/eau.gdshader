@@ -1,0 +1,22 @@
+shader_type spatial;
+render_mode specular_disabled, unshaded;
+#include "res://shaders/commun.gdshaderinc"
+uniform sampler2D hauteurs : filter_linear, repeat_disable;
+uniform float taille = 160.0;
+uniform float niveau = -0.45;
+uniform vec3 clair : source_color = vec3(0.24, 0.84, 0.82);
+uniform vec3 fonce : source_color = vec3(0.05, 0.50, 0.70);
+varying vec3 pm;
+void vertex() { pm = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; }
+void fragment() {
+	vec2 uv = (pm.xz - NODE_POSITION_WORLD.xz) / taille + 0.5;
+	float prof = niveau - texture(hauteurs, uv).r;
+	float n = texture(traits, pm.xz * 0.05 + vec2(TIME * 0.012, 0.0)).g; float n2 = texture(traits, pm.xz * 0.09 - vec2(0.0, TIME * 0.016)).b;
+	vec3 c = mix(clair, fonce, smoothstep(0.9, 3.0, prof + (n - 0.5) * 1.2));
+	// rides dessinees au trait
+	float ride = abs(n - n2); c = mix(c, vec3(0.75, 1.0, 0.95), (1.0 - smoothstep(0.008, 0.02, ride)) * 0.55);
+	float v = prof + (n2 - 0.5) * 0.5 + sin(TIME * 1.1 + n * 9.0) * 0.07;
+	float ecume = max(1.0 - smoothstep(0.24, 0.30, v), (smoothstep(0.52, 0.56, v) - smoothstep(0.62, 0.67, v)) * 0.8);
+	c = mix(c, vec3(1.0, 0.99, 0.93), ecume);
+	ALBEDO = effacer(c, pm, bruit_monde(pm), 0.5);
+}

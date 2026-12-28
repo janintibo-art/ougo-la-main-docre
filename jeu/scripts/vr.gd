@@ -1,0 +1,91 @@
+class_name Vr extends XROrigin3D
+# Casque. Deux vues : la maquette (le monde est une table vivante) et « dans la peau d'Ougo ».
+const MAQUETTE := 5.0
+var jeu; var hud: Hud; var reel := false; var cam: XRCamera3D; var G: XRController3D; var D: XRController3D
+var vue: SubViewport; var ecran: MeshInstance3D; var rayon: MeshInstance3D; var cible: MeshInstance3D; var outils: Array[Node3D] = []
+var cap := 0.0; var ancre := Vector3.ZERO; var tete0 := Vector3(0, 1.6, 0); var cap0 := 0.0; var avant := {}; var cran := false; var cran_y := false; var nav := 0.0; var voile: MeshInstance3D; var noir := 0.0; var haut := 0.0; var recentre := 3; var t := 0.0
+func _ready() -> void:
+	process_mode = PROCESS_MODE_ALWAYS; process_priority = 10; cam = XRCamera3D.new(); cam.near = 0.05; cam.far = 500; add_child(cam)
+	G = XRController3D.new(); G.tracker = "left_hand"; G.pose = "aim"; D = XRController3D.new(); D.tracker = "right_hand"; D.pose = "aim"; add_child(G); add_child(D)
+	for c in [G, D]: var o := Modele.creer("main", 0.0, 0.02); o.rotation = Vector3(-PI / 2, 0, 0); Modele.param(o, "couleur", Color("#ff5a30") if c == D else Color("#f3a878")); o.set_meta("e", 0.10); for q in Modele.maillages(o): q.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; c.add_child(o); outils.append(o)
+	vue = SubViewport.new(); vue.size = Vector2i(1600, 900); vue.transparent_bg = true; vue.render_target_update_mode = SubViewport.UPDATE_ALWAYS; add_child(vue); vue.add_child(hud)
+	ecran = MeshInstance3D.new(); ecran.top_level = true; var q := QuadMesh.new(); q.size = Vector2(1.6, 0.9); ecran.mesh = q; var m := StandardMaterial3D.new(); m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED; m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA; m.albedo_texture = vue.get_texture(); m.no_depth_test = true; m.render_priority = 20; m.disable_fog = true; ecran.material_override = m; add_child(ecran)
+	rayon = _trait(Color("#ffb347")); cible = MeshInstance3D.new(); cible.top_level = true; var to := TorusMesh.new(); to.inner_radius = 0.30; to.outer_radius = 0.42; cible.mesh = to; cible.material_override = rayon.material_override; cible.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; add_child(cible)
+	voile = MeshInstance3D.new(); var s := SphereMesh.new(); s.radius = 0.3; s.height = 0.6; s.flip_faces = true; voile.mesh = s; var mv := StandardMaterial3D.new(); mv.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED; mv.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA; mv.no_depth_test = true; mv.render_priority = 30; mv.albedo_color = Color(0.1, 0.03, 0.1, 0); voile.material_override = mv; cam.add_child(voile)
+	var x := XRServer.find_interface("OpenXR")
+	if reel and x and x.has_signal("pose_recentered"): x.pose_recentered.connect(recentrer)
+	world_scale = MAQUETTE
+func _trait(c: Color) -> MeshInstance3D:
+	var r := MeshInstance3D.new(); r.top_level = true; var cy := CylinderMesh.new(); cy.top_radius = 0.02; cy.bottom_radius = 0.02; cy.height = 1.0; cy.radial_segments = 6; r.mesh = cy; var m := StandardMaterial3D.new(); m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED; m.albedo_color = c; r.material_override = m; r.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; add_child(r); return r
+func recentrer() -> void: recentre = 3
+func changer_vue() -> void: jeu.premiere_personne = not jeu.premiere_personne; world_scale = 0.8 if jeu.premiere_personne else MAQUETTE; noir = 1.0; recentre = 3
+func _front(c: XRController3D, b: String, analog := false) -> bool:
+	var v: bool = c.get_float(b) > 0.55 if analog else c.is_button_pressed(b); var k := str(c.tracker) + b; var f: bool = v and not avant.get(k, false); avant[k] = v if not analog else (v or (avant.get(k, false) and c.get_float(b) > 0.35)); return f
+func _voulu() -> Vector3:
+	var h: Vector3 = jeu.heros.global_position
+	if jeu.premiere_personne: return h + Vector3.UP * 1.15
+	return h + Vector3(sin(cap), 0, cos(cap)) * 5.6 + Vector3.UP * (4.4 + haut)
+func _placer(p: Vector3) -> void: # la tete recentree doit se trouver en p, tournee vers cap
+	basis = Basis(Vector3.UP, cap - cap0); global_position = p - basis * (tete0 * world_scale)
+func _process(dt: float) -> void:
+	t += dt
+	if jeu.heros == null: return
+	var h: Heros = jeu.heros; var menu: bool = hud.ecran != ""
+	if recentre > 0:
+		recentre -= 1; tete0 = cam.position / world_scale; cap0 = cam.basis.get_euler().y; ancre = _voulu(); haut = 0.0
+	# relief devant la vue : on monte au-dessus
+	var p := h.global_position + Vector3(sin(cap), 0, cos(cap)) * 5.6; var sol: float = maxf(jeu.monde.hauteur(p.x, p.z), jeu.monde.hauteur((p.x + h.global_position.x) / 2, (p.z + h.global_position.z) / 2) - 1.0) - h.global_position.y
+	haut = lerpf(haut, clampf(sol + 1.6 - 4.4, 0.0, 6.0), 1 - exp(-2.5 * dt))
+	var v := _voulu()
+	if jeu.premiere_personne: ancre = Vector3(v.x, lerpf(ancre.y, v.y, 1 - exp(-12 * dt)), v.z) if absf(ancre.y - v.y) < 3.0 else v
+	elif Etat.reglages.vr_doux: ancre = ancre.lerp(v, 1 - exp(-3.2 * dt)) if ancre.distance_to(v) < 14.0 else v
+	elif ancre.distance_to(v) > 3.4: ancre = v; noir = 1.0
+	_placer(ancre); noir = maxf(0.0, noir - dt * 4.0); voile.material_override.albedo_color.a = maxf(noir, 0.0); voile.visible = noir > 0.01; voile.scale = Vector3.ONE * world_scale
+	for o in outils: o.scale = Vector3.ONE * o.get_meta("e") * world_scale
+	# panneau : pres du regard, sans y etre colle
+	var a := cam.global_basis.get_euler().y; var av := Vector3(-sin(a), 0, -cos(a)); var ep := cam.global_position + (av * (1.5 if menu or not jeu.joue else 1.45) + Vector3.DOWN * (0.10 if menu or not jeu.joue else 0.22)) * world_scale
+	var tr := Transform3D(Basis.looking_at(ep - cam.global_position, Vector3.UP), ep); var k := 1.0 if ecran.global_position.distance_to(ep) > 3.0 * world_scale else 1 - exp(-6 * dt)
+	ecran.global_transform = Transform3D(Basis(ecran.global_basis.orthonormalized().get_rotation_quaternion().slerp(tr.basis.get_rotation_quaternion(), k)), ecran.global_position.lerp(ep, k)).scaled_local(Vector3.ONE * world_scale)
+	_commandes(dt, h, menu)
+func _commandes(dt: float, h: Heros, menu: bool) -> void:
+	var sg := G.get_vector2("primary"); var sd := D.get_vector2("primary"); if sg.length() < 0.18: sg = Vector2.ZERO
+	var A := _front(D, "ax_button"); var B := _front(D, "by_button"); var X := _front(G, "ax_button"); var Y := _front(G, "by_button"); var tir := _front(D, "trigger", true); var pr := _front(D, "grip", true); var tg := _front(G, "trigger", true); var pg := _front(G, "grip", true); var M := _front(G, "menu_button")
+	rayon.visible = false; cible.visible = false
+	if menu:
+		var pt: Variant = _ecran_vise(); var dessus := false
+		if pt is Vector2: dessus = hud.survol(pt)
+		nav -= dt; var st := sg if sg.length() > sd.length() else sd
+		if st.length() > 0.6 and nav <= 0.0: nav = 0.25; hud.nav(int(signf(st.x)) if absf(st.x) > absf(st.y) else 0, int(-signf(st.y)) if absf(st.y) >= absf(st.x) else 0)
+		if A or (tir and (dessus or hud.ecran == "carte")): hud.valider()
+		elif (M or B or X) and jeu.joue: jeu.fermer()
+		return
+	if not jeu.joue or jeu.occupe: return
+	if not hud.lignes.is_empty():
+		if A or B or tir: hud.suite()
+		return
+	var base := cam.global_basis.get_euler().y; h.e.dir = Vector2(sg.x, -sg.y).rotated(-base); h.e.tenir_saut = D.is_button_pressed("ax_button")
+	if absf(sd.x) > 0.7 and absf(sd.x) > absf(sd.y): if not cran: cran = true; cap -= signf(sd.x) * PI / 6; ancre = _voulu(); noir = 0.6
+	elif absf(sd.x) < 0.3: cran = false
+	if absf(sd.y) > 0.7 and absf(sd.y) > absf(sd.x): if not cran_y: cran_y = true; Etat.tourner(1 if sd.y < 0 else -1); Sons.jouer("mot", h.global_position)
+	elif absf(sd.y) < 0.3: cran_y = false
+	if A: h.e.coup("saut")
+	if B: h.e.coup("agir")
+	if tir: h.e.coup("peindre"); D.trigger_haptic_pulse("haptic", 0, 0.5, 0.08, 0)
+	if pr: h.e.coup("liane"); D.trigger_haptic_pulse("haptic", 0, 0.3, 0.06, 0)
+	if tg: h.e.coup("effacer")
+	if pg: h.e.coup("inverse")
+	if Y: changer_vue(); return
+	if X or M: jeu.commun(false, false, X, false, M); return
+	# laser vers le sol
+	var o := D.global_position; var di := -D.global_basis.z.normalized(); h.e.vise = null
+	var r := get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(o, o + di * 45.0, 1 | 4)); var f := o + di * 6.0
+	if r: f = r.position; h.e.vise = f
+	if di.y < -0.02: var te: float = (jeu.monde.eau - o.y) / di.y; if te > 0 and (not r or te < o.distance_to(r.position)): f = o + di * te; h.e.vise = f
+	_tendre(rayon, o, f); cible.visible = h.e.vise != null; cible.global_position = f + Vector3.UP * 0.05
+func _tendre(n: MeshInstance3D, a: Vector3, b: Vector3) -> void:
+	var l := a.distance_to(b); if l < 0.05: return
+	n.visible = true; var y := (b - a) / l; var x := y.cross(Vector3.UP if absf(y.y) < 0.95 else Vector3.RIGHT).normalized(); var e := world_scale * 0.12; n.global_transform = Transform3D(Basis(x * e, y * l, x.cross(y) * e), (a + b) / 2)
+func _ecran_vise() -> Variant:
+	var o := D.global_position; var di := -D.global_basis.z.normalized(); var pl := Plane(ecran.global_basis.z.normalized(), ecran.global_position); var x: Variant = pl.intersects_ray(o, di)
+	if x == null: return null
+	_tendre(rayon, o, x); var l: Vector3 = ecran.global_transform.affine_inverse() * (x as Vector3); return Vector2((l.x / 1.6 + 0.5) * 1600, (0.5 - l.y / 0.9) * 900)

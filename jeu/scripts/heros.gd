@@ -1,0 +1,211 @@
+class_name Heros extends CharacterBody3D
+const G := 22.0
+var m                          # le monde
+var e := Entree.new()
+var corps: Node3D; var P := {}
+var bloque := false            # dialogue, menu, recompense
+var sur := Vector3.ZERO; var t_sur := 0.0
+var invincible := 0.0; var t := 0.0; var marche := 0.0; var geste := 0.0
+var copies: Array = []         # empreintes peintes en ce moment
+var lie: Node3D = null; var ecart := Vector3.ZERO; var inverse := false
+var plane: Node3D = null       # pteroplume tenu
+var fantome: Node3D; var fantome_id := ""; var pose_ok := false; var pose_pos := Vector3.ZERO
+var liane: MeshInstance3D; var cible_liane: Node3D; var proche: Node3D
+var au_sol := false; var t_air := 0.0; var chute := 0.0; var pas_t := 0.0
+
+func _ready() -> void:
+	collision_layer = 2; collision_mask = 1 | 4; floor_max_angle = deg_to_rad(52); floor_snap_length = 0.35; safe_margin = 0.02
+	var c := CollisionShape3D.new(); var s := CapsuleShape3D.new(); s.radius = 0.34; s.height = 1.3; c.shape = s; c.position.y = 0.65; add_child(c)
+	corps = Modele.creer("ougo", 0.0, 0.02); add_child(corps)
+	Modele.param(corps, "vif", 1.0)
+	for n in corps.get_children(): P[n.name] = n; n.set_meta("p", n.position)
+	liane = MeshInstance3D.new(); liane.mesh = ImmediateMesh.new(); liane.top_level = true; liane.visible = false
+	var mt := StandardMaterial3D.new(); mt.albedo_color = Color("#4fd68a"); mt.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED; mt.cull_mode = BaseMaterial3D.CULL_DISABLED; liane.material_override = mt; add_child(liane)
+
+func _physics_process(dt: float) -> void:
+	t += dt; invincible = maxf(0, invincible - dt); geste = maxf(0, geste - dt); t_air = 0.0 if au_sol else t_air + dt
+	copies = copies.filter(func(c): return is_instance_valid(c) and not c.is_queued_for_deletion())
+	if not is_instance_valid(lie) or (lie and lie.is_queued_for_deletion()): lie = null; inverse = false
+	if not is_instance_valid(plane): plane = null
+	var d := e.dir.limit_length(1.0)
+	if bloque: d = Vector2.ZERO; e.coups.clear()
+	var vit := 7.4 if plane and not au_sol else (5.6 if lie == null else 4.2)
+	if inverse and lie:
+		var but := lie.global_position + ecart; velocity = ((but - global_position) * 9.0).limit_length(16.0)
+		if global_position.distance_to(but) > 7.0: lacher()
+	else:
+		var acc := 50.0 if au_sol else 24.0
+		velocity.x = move_toward(velocity.x, d.x * vit, acc * dt); velocity.z = move_toward(velocity.z, d.y * vit, acc * dt)
+		velocity.y -= G * dt
+		if plane and velocity.y < -1.25: velocity.y = -1.25
+		if velocity.y < -26.0: velocity.y = -26.0
+	if e.prendre("saut"):
+		if inverse: lacher(); velocity.y = 6.0
+		elif au_sol or t_air < 0.12: velocity.y = 7.6; t_air = 1.0; au_sol = false; Sons.jouer("saut", global_position)
+	if not e.tenir_saut and velocity.y > 3.0 and velocity.y < 7.6 and not inverse: velocity.y -= G * dt * 0.8
+	chute = velocity.y
+	var avant := au_sol; move_and_slide(); au_sol = is_on_floor()
+	if avant and is_on_wall() and d.length() > 0.1 and velocity.y <= 0.1: _marche_haute(Vector3(d.x, 0, d.y).normalized() * 0.12)
+	if au_sol:
+		for i in get_slide_collision_count():
+			var k := get_slide_collision(i).get_collider()
+			if k is Objet and k.id == "tambour" and get_slide_collision(i).get_normal().y > 0.7:
+				velocity.y = 14.6; au_sol = false; t_air = 1.0; k.rebond(); Sons.jouer("rebond", global_position); break
+		if au_sol and not avant and chute < -6.0: Sons.jouer("pas", global_position, 0.7); m.poussiere(global_position)
+	if d.length() > 0.1:
+		var a := atan2(d.x, d.y); corps.rotation.y = lerp_angle(corps.rotation.y, a, 1.0 - exp(-14.0 * dt))
+	_surete(dt); _anime(dt, d.length())
+	if bloque: _cacher(); return
+	_proche()
+	if e.prendre("agir"):
+		if proche and is_instance_valid(proche): proche.agir(self)
+		elif plane: poser_ptero()
+	if e.prendre("liane"): lacher() if lie else lancer()
+	if e.prendre("inverse") and lie: inverse = not inverse; ecart = (global_position - lie.global_position) if inverse else (lie.global_position - global_position); ecart = Vector3(0, -1.7, 0) if inverse and lie.is_in_group("vole") else ecart; Sons.jouer("liane", global_position)
+	if e.prendre("effacer"): tout_effacer()
+	_viser()
+	if e.prendre("peindre"): peindre()
+	_liane()
+
+func _marche_haute(av: Vector3) -> void: # petit rebord : Ougo leve le pied tout seul
+	var haut := global_transform.translated(Vector3.UP * 0.45); var c := KinematicCollision3D.new()
+	if test_move(global_transform, Vector3.UP * 0.45) or test_move(haut, av): return
+	if test_move(haut.translated(av), Vector3.DOWN * 0.45, c) and c.get_normal().y > 0.8: global_position = haut.origin + av + c.get_travel(); au_sol = true
+
+func devant() -> Vector3: return Vector3(sin(corps.rotation.y), 0, cos(corps.rotation.y))
+
+# ------------------------------------------------------------ peindre une empreinte
+func cout_total() -> int:
+	var n := 0
+	for c in copies: n += int(Empreintes.TOUT[c.id].cout)
+	return n
+func _cacher() -> void:
+	if fantome: fantome.visible = false
+	cible_liane = null; proche = null
+func _viser() -> void:
+	var id := Etat.courant()
+	if id == "" or id == "ptero" or lie or plane:
+		pose_ok = false
+		if fantome: fantome.visible = false
+		return
+	if fantome_id != id:
+		if fantome: fantome.queue_free()
+		fantome = Modele.creer(id, 0.0, 0.0); fantome_id = id; m.add_child(fantome)
+		var sm := ShaderMaterial.new(); sm.shader = preload("res://shaders/pose.gdshader")
+		for q in Modele.maillages(fantome): q.material_override = sm; q.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var i: Dictionary = Empreintes.TOUT[id]; pose_ok = false
+	var but := devant() * float(i.d)
+	if e.vise is Vector3: but = e.vise - global_position; but.y = 0; but = but.limit_length(4.2); if but.length() < i.d: but = but.normalized() * float(i.d)
+	for f: float in [1.0, 0.85, 0.7]:
+		var p := global_position + but * f; var y := surface(p, i.get("flotte", false))
+		if y > -50.0 and y - global_position.y < 2.7: pose_pos = Vector3(p.x, y, p.z); pose_ok = true; break
+	if not pose_ok: pose_pos = global_position + but; pose_pos.y = maxf(m.hauteur(pose_pos.x, pose_pos.z), global_position.y)
+	fantome.visible = proche == null or e.vise != null; fantome.global_position = pose_pos; fantome.rotation.y = atan2(but.x, but.z)
+	for q in Modele.maillages(fantome): q.material_override.set_shader_parameter("ok", 1.0 if pose_ok else 0.0)
+func surface(p: Vector3, flotte: bool) -> float:
+	var sol: float = m.hauteur(p.x, p.z); var y := sol
+	var q := PhysicsRayQueryParameters3D.create(Vector3(p.x, global_position.y + 3.4, p.z), Vector3(p.x, sol - 0.5, p.z), 1 | 4)
+	if sol < global_position.y + 3.0:
+		var r := get_world_3d().direct_space_state.intersect_ray(q)
+		if r: y = maxf(r.position.y, sol)
+	var eau: float = m.eau
+	if y < eau: 
+		if not flotte: return -99.0 if y < eau - 0.5 else y
+		y = eau - 0.42
+	return y
+func peindre() -> void:
+	var id := Etat.courant()
+	if id == "": m.hud.toast("Ougo ne connaît encore aucune empreinte. Touche une chose marquée d'une main."); return
+	if lie: return
+	if plane: poser_ptero(); return
+	var i: Dictionary = Empreintes.TOUT[id]
+	if id != "ptero" and not pose_ok: Sons.jouer("non", global_position); return
+	while cout_total() + int(i.cout) > Etat.ocre_max and not copies.is_empty(): # la plus ancienne s'efface
+		copies.pop_front().effacer()
+	var o: Node3D = m.creer_copie(id, pose_pos if id != "ptero" else global_position + Vector3.UP * 1.6, corps.rotation.y if not fantome else (fantome.rotation.y if id != "ptero" else corps.rotation.y))
+	copies.append(o); geste = 0.45; Sons.jouer("peindre", global_position); m.eclaboussure(o.global_position + Vector3.UP * 0.6)
+	if id == "ptero": plane = o; o.tenu = true
+func poser_ptero() -> void:
+	if plane: copies.erase(plane); plane.effacer(); plane = null
+func tout_effacer() -> void:
+	lacher(); plane = null
+	if not copies.is_empty(): Sons.jouer("effacer", global_position)
+	for c in copies: c.effacer()
+	copies.clear()
+
+# ------------------------------------------------------------ liane
+func _cherche_liane() -> Node3D:
+	var mieux: Node3D = null; var s := 1e9
+	for o in get_tree().get_nodes_in_group("liable"):
+		if o.is_queued_for_deletion(): continue
+		var v: Vector3 = o.global_position - global_position; var l := Vector2(v.x, v.z).length(); var vol: bool = o.is_in_group("vole")
+		if l > (8.0 if vol else 6.5) or absf(v.y) > (6.0 if vol else 3.5): continue
+		var angle := devant().angle_to(Vector3(v.x, 0, v.z).normalized()) if l > 0.2 else 0.0
+		if e.vise is Vector3: l = Vector2(e.vise.x - o.global_position.x, e.vise.z - o.global_position.z).length(); angle = 0.0
+		if vol: angle = minf(angle, 1.0)
+		if angle < 1.3 and l + angle * 2.0 < s: s = l + angle * 2.0; mieux = o
+	return mieux
+func lancer() -> void:
+	var o := _cherche_liane()
+	if o == null: Sons.jouer("non", global_position); return
+	lie = o; ecart = o.global_position - global_position; inverse = false; geste = 0.4; Sons.jouer("liane", global_position)
+	if o is Objet: o.lie = self
+func lacher() -> void:
+	if is_instance_valid(lie) and lie is Objet: lie.lie = null
+	lie = null; inverse = false; liane.visible = false
+func _liane() -> void:
+	cible_liane = null if lie else _cherche_liane()
+	liane.visible = lie != null
+	if lie == null: return
+	if not inverse and global_position.distance_to(lie.global_position) > 10.0: lacher(); return
+	var im: ImmediateMesh = liane.mesh; im.clear_surfaces(); im.surface_begin(Mesh.PRIMITIVE_TRIANGLE_STRIP)
+	liane.global_transform = Transform3D.IDENTITY
+	var a: Vector3 = global_position + Vector3.UP * 0.7 + devant() * 0.3; var b: Vector3 = lie.global_position + Vector3.UP * (0.0 if lie.is_in_group("vole") or lie.get("id") == "boulet" else 0.5)
+	var c: Vector3 = Vector3.UP.cross(b - a).normalized() if (b - a).cross(Vector3.UP).length() > 0.05 else Vector3.RIGHT
+	for i in 25:
+		var k := i / 24.0; var p := a.lerp(b, k) + Vector3.DOWN * sin(k * PI) * 0.35 + c * sin(k * 20.0 + t * 6.0) * 0.07 * sin(k * PI)
+		im.surface_add_vertex(p + Vector3.UP * 0.055); im.surface_add_vertex(p - Vector3.UP * 0.055)
+	im.surface_end(); im.surface_begin(Mesh.PRIMITIVE_TRIANGLE_STRIP)
+	for i in 25:
+		var k := i / 24.0; var p := a.lerp(b, k) + Vector3.DOWN * sin(k * PI) * 0.35 + c * sin(k * 20.0 + t * 6.0) * 0.07 * sin(k * PI)
+		im.surface_add_vertex(p + c * 0.055); im.surface_add_vertex(p - c * 0.055)
+	im.surface_end()
+
+# ------------------------------------------------------------ interactions, vie
+func _proche() -> void:
+	proche = null; var s := 1e9
+	for o in get_tree().get_nodes_in_group("interactif"):
+		var v: Vector3 = o.global_position - global_position; var r: float = o.portee
+		if absf(v.y) > 2.2 or Vector2(v.x, v.z).length() > r: continue
+		if o.invite() == "": continue
+		var k := Vector2(v.x, v.z).length() - r
+		if k < s: s = k; proche = o
+func _surete(dt: float) -> void:
+	var p := global_position; var h: float = m.hauteur(p.x, p.z)
+	if au_sol and h > m.eau + 0.12 and absf(p.y - h) < 0.4:
+		t_sur += dt
+		if t_sur > 0.25: sur = p; t_sur = 0.0
+	if (p.y < m.eau - 0.55 and h < m.eau - 0.4) or p.y < h - 4.0:
+		Sons.jouer("plouf", p); m.eclaboussure(Vector3(p.x, m.eau, p.z), Color("#9df5ee")); lacher(); poser_ptero(); velocity = Vector3.ZERO; global_position = sur + Vector3.UP * 0.1; blesser(1, Vector3.ZERO, true)
+func blesser(n: int, de := Vector3.ZERO, force := false) -> void:
+	if (invincible > 0.0 and not force) or bloque: return
+	Etat.vie -= n; invincible = 1.6; Etat.change.emit(); Sons.jouer("aie", global_position); m.secousse(0.25)
+	if de != Vector3.ZERO: var v := global_position - de; v.y = 0; velocity = v.normalized() * 8.0 + Vector3.UP * 5.0
+	if Etat.vie <= 0: m.jeu.evanoui()
+
+func _anime(dt: float, d: float) -> void:
+	var v := Vector2(velocity.x, velocity.z).length(); marche += v * dt * 2.6
+	var s := sin(marche) * clampf(v / 5.0, 0, 1); var r := sin(t * 2.4) * 0.02
+	if not au_sol and not inverse: P.jambeG.rotation.x = 0.5; P.jambeD.rotation.x = -0.6; P.brasG.rotation.x = lerpf(P.brasG.rotation.x, -2.4, 0.2); P.brasD.rotation.x = P.brasG.rotation.x
+	else: P.jambeG.rotation.x = s * 0.9; P.jambeD.rotation.x = -s * 0.9; P.brasG.rotation.x = lerpf(P.brasG.rotation.x, -s * 0.9, 0.4); P.brasD.rotation.x = lerpf(P.brasD.rotation.x, s * 0.9, 0.4)
+	if plane or inverse: P.brasG.rotation.x = -3.0; P.brasD.rotation.x = -3.0
+	elif lie: P.brasG.rotation.x = -1.4; P.brasD.rotation.x = -1.4
+	if geste > 0.0: P.brasD.rotation.x = -1.6; P.brasD.rotation.z = sin(geste * 22.0) * 0.7
+	else: P.brasD.rotation.z = 0.0
+	P.tete.position = P.tete.get_meta("p") + Vector3(0, absf(sin(marche)) * 0.045 * clampf(v / 5.0, 0, 1) + r, 0); P.tete.rotation.z = s * 0.05; P.corps.position = P.corps.get_meta("p") + Vector3(0, absf(sin(marche)) * 0.03 * clampf(v / 5.0, 0, 1), 0)
+	corps.rotation.x = lerpf(corps.rotation.x, 0.5 if plane and not au_sol else d * 0.10, 0.12)
+	corps.visible = (invincible <= 0.0 or fmod(invincible, 0.2) > 0.08) and not m.jeu.premiere_personne
+	if au_sol and v > 1.0:
+		pas_t += v * dt
+		if pas_t > 1.5: pas_t = 0.0; Sons.jouer("pas", global_position, 0.35)
+	if plane: plane.global_position = global_position + Vector3.UP * 1.55; plane.rotation.y = corps.rotation.y; plane.vol = not au_sol

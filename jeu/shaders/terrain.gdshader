@@ -1,0 +1,35 @@
+shader_type spatial;
+render_mode specular_disabled;
+#include "res://shaders/commun.gdshaderinc"
+uniform vec3 pre_a : source_color = vec3(1.0, 0.76, 0.36);
+uniform vec3 pre_b : source_color = vec3(0.98, 0.58, 0.36);
+uniform vec3 pre_c : source_color = vec3(0.45, 0.78, 0.55);
+uniform vec3 terre : source_color = vec3(0.98, 0.86, 0.66);
+uniform vec3 sable : source_color = vec3(1.0, 0.91, 0.72);
+uniform vec3 roche_a : source_color = vec3(0.80, 0.42, 0.42);
+uniform vec3 roche_b : source_color = vec3(0.96, 0.62, 0.42);
+uniform vec3 roche_c : source_color = vec3(0.55, 0.30, 0.50);
+varying vec3 pm; varying vec3 nm; varying float grain;
+void vertex() { pm = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; nm = NORMAL; }
+void fragment() {
+	vec4 tr = triplan(traits, pm, nm, 0.23); vec4 tg = texture(traits, pm.xz * 0.017); vec4 tf = texture(traits, pm.xz * 0.11);
+	grain = tr.r;
+	// prairie en touches de couleur
+	vec3 pre = mix(pre_a, pre_b, smoothstep(0.50, 0.56, tg.g + (tf.r - 0.5) * 0.25));
+	pre = mix(pre, pre_c, smoothstep(0.52, 0.58, tg.b + (tf.r - 0.5) * 0.3 + COLOR.b * 0.6 - 0.12));
+	pre *= mix(0.90, 1.10, smoothstep(0.42, 0.58, tf.g)) * mix(0.93, 1.07, tr.r);
+	// chemins et rives
+	pre = mix(pre, terre * mix(0.92, 1.06, tr.b), smoothstep(0.42, 0.58, COLOR.r + (tf.r - 0.5) * 0.5));
+	pre = mix(pre, sable * mix(0.95, 1.05, tr.b), smoothstep(0.45, 0.55, COLOR.g + (tf.g - 0.5) * 0.3));
+	// falaises en strates peintes
+	float s = pm.y * 0.95 + (tg.r - 0.5) * 2.0 + (tr.g - 0.5) * 0.7; float k = fract(s);
+	vec3 r = mix(roche_a, roche_b, smoothstep(0.42, 0.5, k) - smoothstep(0.90, 0.98, k)); r = mix(r, roche_c, smoothstep(0.10, 0.03, k));
+	r *= mix(0.86, 1.12, tr.r);
+	float pente = nm.y + (tr.b - 0.5) * 0.10;
+	vec3 c = mix(r, pre, smoothstep(0.74, 0.80, pente));
+	float encre = smoothstep(0.66, 0.73, pente) * (1.0 - smoothstep(0.79, 0.86, pente));
+	c = mix(c, vec3(0.20, 0.06, 0.13), encre * 0.8);
+	ALBEDO = effacer(c, pm, bruit_monde(pm), tr.r);
+	ROUGHNESS = 1.0;
+}
+#include "res://shaders/lumiere.gdshaderinc"

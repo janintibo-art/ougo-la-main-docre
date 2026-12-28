@@ -118,8 +118,8 @@ func _sable(mare: MecaDesert) -> void:
 func _chercher(dt: float, ph: Vector3, cache: bool) -> void: # 1 : « un petit ? »
 	var ou: Variant = _appel() if degoute <= 0.0 else null
 	if ou != null:
-		if _marcher(ou, 4.0, dt) < (0.3 if m.danse_en(ou) else 1.3) or _du_centre(global_position) > 12.5:
-			for g in _grillons(SALLE): if _plat(g.global_position) < 1.8: calin[g.get_instance_id()] = true
+		if _marcher(ou, 4.0, dt) < (0.3 if m.danse_en(ou) else 1.3) or (_du_centre(global_position) > 12.5 and _plat(ou) < 3.2):
+			for g in _grillons(SALLE): if _plat(g.global_position) < (3.2 if _du_centre(global_position) > 12.5 else 1.8): calin[g.get_instance_id()] = true
 			etat = "calin"; chrono = 1.6; Sons.jouer("reine", global_position, 0.8, 1.1)
 		return
 	if cache or calme > 1.0 or _du_centre(ph) > SALLE: _face(centre + Vector3(sin(t * 0.5), 0, cos(t * 0.5)) * 9.0, 0.8 * dt); return   # elle l'a perdu

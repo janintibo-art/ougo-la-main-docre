@@ -144,6 +144,7 @@ func _porter_ou_noyer(o: Objet, dt: float) -> void:
 	_pousser_loin(o, dt)
 func _pousser_loin(o: Objet, dt: float) -> void: # ce qui est creux s'eloigne du chanteur
 	var c := Chant.plat(global_position); var p := Chant.plat(o.global_position); var v := p - Chant.plat(origine); var dep := Vector2.ZERO
+	if o is ObjetDesert and o.habitee and v.length() < 0.6: m.astuce("dessus", "Le chant vient de juste au-dessus : il ne pousse nulle part. Pose le grillon derrière la coquille !"); return
 	if d.get("axe", "") == "x": dep = Vector2(signf(v.x) * 2.0, clampf((c.y - p.y) * 2.0, -0.5, 0.5))
 	elif d.get("axe", "") == "z": dep = Vector2(clampf((c.x - p.x) * 2.0, -0.5, 0.5), signf(v.y) * 2.0)
 	else: dep = v.normalized() * 2.0 if v.length() > 0.05 else Vector2.ZERO

@@ -20,6 +20,12 @@ Un seul fichier suffit, et ceux du PC ne s'installent pas. Les commandes sont da
 - Une grotte de trois salles dans la tête de Grand-Père, et sa gardienne, la Reine Scorpion.
 - Trois nouvelles musiques et vingt-quatre bruitages.
 
+**Corrigé dans cette version**
+
+- Dans la Toundra, la porte du lac Miroir s'ouvrait toute seule pour qui avait fini le Ventre du Marais : l'énigme des deux cloches se joue maintenant vraiment.
+- Dans le Volcan, un œuf était déjà vide pour qui avait ouvert celui de la crique, en Forêt.
+- Le menu « Voyager » tient dans l'écran, même avec toutes les pierres éveillées.
+
 **Déjà là**
 
 - La Vallée des Fougères, avec dix énigmes, et la Grotte des Premières Mains avec l'Auroch Blanc.
@@ -33,6 +39,6 @@ Avec le Désert des Os qui chantent, ce sont les six premières des dix terres p
 
 **Si Windows bloque le jeu** : sur la fenêtre bleue, choisir « Informations complémentaires », puis « Exécuter quand même ». Le jeu n'a pas de signature payante.
 
-Le jeu a été essayé sur un vrai Quest 2, où il fonctionne bien. Celle-ci a été essayée à l'écran et avec un casque simulé.
+Le jeu a été essayé sur un vrai Quest 2, où il fonctionne bien. Cette version-ci a été essayée à l'écran et avec un casque simulé.
 
 `LICENCES.txt` contient les licences du moteur Godot, avec lequel le jeu est fabriqué.

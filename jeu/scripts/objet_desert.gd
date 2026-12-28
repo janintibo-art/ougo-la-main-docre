@@ -14,8 +14,10 @@ func _physics_process(dt: float) -> void:
 	if mort: return
 	match id:
 		"grillon":
-			if is_instance_valid(porteur) and porteur is Objet and porteur.enfoui > 0.0: _antennes()
-			elif not mort: super(dt)
+			if is_instance_valid(porteur) and porteur is Objet and porteur.enfoui > 0.0: _antennes(); collision_layer = 0   # celui qui le porte sous le sable ne bute pas sur lui
+			else:
+				if collision_layer == 0 and hote == null: collision_layer = 4
+				super(dt)
 			if not mort and global_position.y < m.eau - 0.5 and m.hauteur(global_position.x, global_position.z) < m.eau - 0.5: m.plouf(global_position, 0.6); m.heros.copies.erase(self); m.hud.toast("Un grillon, ça ne nage pas ! Il lui faut un radeau."); effacer(); return
 			if not mort: _chanter(dt)
 		"os": super(dt); _vibrer(dt)

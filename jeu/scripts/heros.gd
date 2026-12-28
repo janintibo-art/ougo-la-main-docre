@@ -97,7 +97,7 @@ var dans_sable := false; var enlise := 0.0; var profond := 0.0
 func _sur_sable(dt: float) -> void: # mou, lent ; au bout de deux secondes il recrache Ougo sur la derniere place dure
 	var x: MecaDesert = m.mare_sous(global_position); dans_sable = false
 	if x and x.danse and global_position.y < x.global_position.y + 1.6:
-		dans_sable = au_sol and global_position.y < x.global_position.y + 0.14
+		dans_sable = au_sol and global_position.y < x.global_position.y + (0.45 if x.d.get("toujours", false) else 0.14)
 		if dans_sable or (not au_sol and enlise > 0.0): enlise += dt
 		elif au_sol: enlise = 0.0
 	elif au_sol: enlise = 0.0

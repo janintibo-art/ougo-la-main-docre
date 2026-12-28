@@ -1138,3 +1138,6 @@ func e106() -> void: # les Jumeaux : une vraie marge avec le radeau, rien sans l
 	await partie("desert", Vector3(1, 0, 9), ["bloc"]); Etat.ambres = 20; verif("Mamie Rotule se presente avant le troc", not "Seize" in str(j.monde.region.parler(j.monde, meca("rotule"))))
 	await partie("desert", Vector3(24, 0, -12), ["bloc"], []); for i in 3: Etat.faire("scorpion_%d" % (i + 1))
 	verif("Grain sait compter", "encore 2" in str(j.monde.region.parler(j.monde, meca("grain"))))
+func e107() -> void: # le grillon sur le dos de la tortue, la trace de la Nef, et un grillon au mur de la Reine
+	await partie("crane", Vector3(0, 0, 30), ["bloc", "grillon", "tortue"]); await clavier("tortue", Vector2(0, 28.3), Vector2(0, 12), 10); await clavier("grillon", Vector2(0, 28.3), Vector2(0, 12), 10); await aller(0, 33.8, 0.4, 5.0); verif("la tortue nage sous la grille avec son passager (%s)" % [h.copies.map(func(o: Node3D) -> Vector3: return o.global_position.snappedf(0.1))], await attendre(func() -> bool: return Etat.fait("grille_1"), 22.0))
+	var r := await _reine(Vector3(-5.2, 0, -40), 0); await clavier("grillon", Vector2(-5.2, -40), Vector2(-20, -40), 6); await aller(2, -30, 0.5, 6.0); await attendre(func() -> bool: return r.etat == "calin", 16.0); await tic(150); verif("un seul calin, puis elle repart (%s)" % r.etat, r.etat != "calin" and r.calin.size() > 0)

@@ -1,5 +1,7 @@
 #!/bin/bash
 # quest_controle.sh [fichier.apk] : verifie que l'APK est signe, aligne, declare pour Quest 2 et 3, au bon numero, et complet
+# CLE=ougo : il doit porter la cle d'OUGO, reconnue a son empreinte publique ; les mises a jour gardent alors la partie
+EMPREINTE=2556682667746bb6e5ebf343f504df1632458b7679c4bcee0cd8376a56f06a48
 cd "$(dirname "$0")/.."; A="${1:-livraison/OUGO-Quest.apk}"; J=outils/journaux; mkdir -p $J; RATE=0
 SDK="${SDK:-outils/quest/sdk}"; BT="$SDK/build-tools/36.1.0"; X=""; [ -f "$BT/aapt2.exe" ] && X=.exe
 JV=java; [ -n "$JAVA_HOME" ] || { [ -d "C:/Program Files/Android/Android Studio/jbr" ] && JAVA_HOME="C:/Program Files/Android/Android Studio/jbr"; }; [ -n "$JAVA_HOME" ] && JV="$(cygpath "$JAVA_HOME" 2>/dev/null || echo "$JAVA_HOME")/bin/java"
@@ -9,6 +11,7 @@ contient() { grep -qE "$1" "$2"; bon $? "$3"; }
 V=$(sed -n 's/^config\/version="\([0-9.]*\)".*/\1/p' jeu/project.godot); IFS=. read -r a b c <<< "$V"; CODE=$((a * 10000 + b * 100 + c))
 "$JV" -jar "$BT/lib/apksigner.jar" verify --verbose --print-certs "$A" > $J/apk_signature.txt 2>&1; bon $? "signature valable"
 contient "v2 scheme.*true|v3 scheme.*true" $J/apk_signature.txt "signature acceptee par le casque (v2 ou v3)"
+if [ "$CLE" = ougo ]; then contient "certificate SHA-256 digest: $EMPREINTE" $J/apk_signature.txt "signe avec la cle d'OUGO"; fi
 "$BT/zipalign$X" -c -P 16 4 "$A" > /dev/null; bon $? "fichier aligne"
 "$BT/aapt2$X" dump badging "$A" > $J/apk_badge.txt 2>&1; "$BT/aapt2$X" dump xmltree --file AndroidManifest.xml "$A" > $J/apk_manifeste.txt 2>&1; unzip -l "$A" > $J/apk_liste.txt
 contient "^package: name='com.ougo.maindocre' versionCode='$CODE' versionName='$V'" $J/apk_badge.txt "numero de version $V, code $CODE"

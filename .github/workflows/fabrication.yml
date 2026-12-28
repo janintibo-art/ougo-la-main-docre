@@ -211,6 +211,8 @@ jobs:
           xvfb-run -a -s "-screen 0 1280x720x24" bash outils/quest.sh
 
       - name: Contrôler l'APK
+        env:
+          CLE: ${{ steps.cle.outputs.stable == 'true' && 'ougo' || '' }}
         run: SDK="$ANDROID_SDK_ROOT" bash outils/quest_controle.sh
 
       - name: Effacer la clé

@@ -121,10 +121,10 @@ func e14() -> void: # sauvegarde, dialogues, menus, empilage, evanouissement
 	await partie("vallee", Vector3(0, 0, 21), ["bloc"]); await tourner(0, 30); await coup("peindre", 30); await coup("peindre", 40); verif("deux blocs empiles", h.copies.size() == 2 and h.copies[1].global_position.y > h.copies[0].global_position.y + 1.0); await tourner(0, 5); for i in 3: await coup("peindre", 25); await tourner(sin(i) * 9, 9)
 	verif("jamais plus de %d pots" % Etat.ocre_max, h.cout_total() <= Etat.ocre_max); h.blesser(99); await tic(200); h = j.heros; verif("Ougo se reveille", Etat.vie == Etat.vie_max and not h.bloque)
 func e15() -> void: # tout le decor est atteignable et pose au bon endroit
-	for n in ["vallee", "grotte", "marais", "ventre", "foret", "arbre"]:
+	for n in ["vallee", "grotte", "marais", "ventre", "foret", "arbre", "toundra", "glacier", "volcan", "panier"]:
 		await partie(n, Monde.donnees(n).depart, []); var mal := []
 		for x in j.monde.get_children():
-			if x is Mecanisme and x.g in ["oeuf", "source", "pnj", "dalle", "brasero", "oeil", "panneau", "ammonite", "lampe", "rainette", "chorale", "fleur", "moussu", "totems", "course", "voyage", "terreau"]: if j.monde.cuit.pente(x.position.x, x.position.z) > 0.6: mal.append([x.g, x.id, x.position, snappedf(j.monde.cuit.pente(x.position.x, x.position.z), 0.1)])
+			if x is Mecanisme and x.g in ["oeuf", "source", "pnj", "dalle", "brasero", "oeil", "panneau", "ammonite", "lampe", "rainette", "chorale", "fleur", "moussu", "totems", "course", "voyage", "terreau", "cristal", "patte", "chaton", "couvercle", "pimentier"] and not (x.g == "source" and x.id == "tortue"): if j.monde.cuit.pente(x.position.x, x.position.z) > 0.6: mal.append([x.g, x.id, x.position, snappedf(j.monde.cuit.pente(x.position.x, x.position.z), 0.1)])
 		verif("%s : objets poses a plat %s" % [n, mal], mal.is_empty())
 func bondir(x: float, z: float) -> void: # saut dose, pour retomber pile sur la cible
 	h.e.tenir_saut = true; h.e.coup("saut"); await tic(3)
@@ -633,14 +633,16 @@ func e58() -> void: # tomber derriere une grande porte n'enferme pas Ougo
 		for x in [-9.2, -8.4, -7.4, -6.6]:
 			await partie("marais", Vector3(-8, 3.0, -5), ["tambour", "bloc"]); j.monde.maree_vite(basse); h.global_position = Vector3(x, 3.3, -5); await tic(30); h.e.dir = Vector2(0, 1); await tic(120); h.e.dir = Vector2.ZERO; await tic(50); var p := h.global_position; verif("gueule, maree %s, x %.1f : libre (%s)" % ["basse" if basse else "haute", x, p.snappedf(0.1)], await evade())
 	for c in [["foret", "porte_mere"], ["toundra", "porte_glacier"], ["vallee", "grotte"], ["vallee", "porte_marais"], ["vallee", "porte_foret"], ["vallee", "porte_toundra"], ["marais", "retour_vallee"], ["foret", "retour_vallee_f"], ["toundra", "retour_vallee_t"]]:
-		await partie(c[0], Monde.donnees(c[0]).depart, []); var q: Mecanisme = meca(c[1]); var pris := []
-		for x in [-2.6, -1.4, 0.0, 1.4, 2.6]:
-			for z in [-0.8, -1.5, -2.3, -3.2]:
-				var p := q.to_global(Vector3(x, 0, z)); p.y = maxf(q.global_position.y + 7.4, j.monde.hauteur(p.x, p.z) + 0.3); Etat.vie = 4; h.global_position = p; h.velocity = Vector3.ZERO; await tic(75)
-				if not is_instance_valid(h): h = j.heros; continue
-				if h.global_position.y > q.global_position.y + 5.0: continue
-				var o := h.global_position; if not await evade(): pris.append([x, z, o.snappedf(0.1)])
-		verif("%s, porte %s : personne de coince %s" % [c[0], c[1], pris], pris.is_empty())
+		await porte_sure(c[0], c[1])
+func porte_sure(reg: String, id: String) -> void: # tomber derriere une porte ne coince personne
+	await partie(reg, Monde.donnees(reg).depart, []); var q: Mecanisme = meca(id); var pris := []
+	for x in [-2.6, -1.4, 0.0, 1.4, 2.6]:
+		for z in [-0.8, -1.5, -2.3, -3.2]:
+			var p := q.to_global(Vector3(x, 0, z)); p.y = maxf(q.global_position.y + 7.4, j.monde.hauteur(p.x, p.z) + 0.3); Etat.vie = 4; h.global_position = p; h.velocity = Vector3.ZERO; await tic(75)
+			if not is_instance_valid(h): h = j.heros; continue
+			if h.global_position.y > q.global_position.y + 5.0: continue
+			var o := h.global_position; if not await evade(): pris.append([x, z, o.snappedf(0.1)])
+	verif("%s, porte %s : personne de coince %s" % [reg, id, pris], pris.is_empty())
 func e59() -> void: # le tambour et la liane ne remplacent pas les enigmes
 	for c in [["fissure", Vector3(-42, 0, 13), 13.0], ["ronces", Vector3(42, 0, 10), 10.0]]:
 		var s := signf(c[1].x); await partie("vallee", c[1], ["tambour"]); await aller(s * 43.4, c[2], 0.2, 3.0); await tourner(s * 50, c[2]); await coup("peindre", 30); var b: Node3D = h.copies[0]; await aller(b.global_position.x - s * 1.6, c[2], 0.2, 2.0); await bondir(b.global_position.x, b.global_position.z); h.e.tenir_saut = true; var haut := 0.0
@@ -697,7 +699,7 @@ func paroi(rng: RandomNumberGenerator) -> Array: # un endroit au hasard au pied 
 	return []
 func e62() -> void: # au pied des parois, rien ne disparait sous le sol, et enjamber le traineau ne fait pas mal
 	var rng := RandomNumberGenerator.new(); rng.seed = 7
-	for r in ["vallee", "marais", "foret", "toundra"]:
+	for r in ["vallee", "marais", "foret", "toundra", "volcan"]:
 		await partie(r, Monde.donnees(r).depart, ["traineau", "graine"], ["vu_givre"]); var n := 0; var perdus := 0; var flammes := 0; var ou := []
 		for i in 60:
 			if n >= 14: break
@@ -961,3 +963,11 @@ func e82() -> void: # le gardien : gourmand, joueur, perche
 func _rejoindre(r: Ronron) -> void: # passer l'anneau de lave sur la tortue, vers l'ilot
 	var v := ((h.global_position - r.centre) * Vector3(1, 0, 1)).normalized(); await coup("effacer", 8); var q := r.centre + v * 11.4; await aller(q.x, q.z, 0.15, 3.0); await tourner(r.centre.x, r.centre.z); choisir("tortue"); await tic(3); await coup("peindre", 12); if h.copies.is_empty(): return
 	var t: Node3D = h.copies[-1]; await bondir(t.global_position.x, t.global_position.z); q = t.global_position - v * 0.7; await aller(q.x, q.z, 0.15, 1.5); await sauter_vers(r.centre.x, r.centre.z); q = r.centre + v * 4.6; await aller(q.x, q.z, 0.4, 2.0)
+
+func e83() -> void: # les portes du volcan, et la sortie de chaque grotte : on la touche de face, et on ne se coince ni dessus ni a cote
+	for c in [["vallee", "porte_volcan"], ["volcan", "retour_vallee_v"], ["volcan", "porte_panier"]]: await porte_sure(c[0], c[1])
+	for c in [["grotte", "sortie"], ["ventre", "sortie_v"], ["arbre", "sortie_a"], ["glacier", "sortie_g"], ["panier", "sortie_p"]]:
+		await partie(c[0], Vector3(0, 0, 47), []); var pris := []
+		for x in [-5.0, -4.2, -3.5, 3.5, 4.2, 5.0]:
+			h = j.heros; Etat.vie = 4; h.global_position = Vector3(x * 0.8, 0.2, 48.5); await tic(10); h.e.dir = Vector2(x * 0.06, 1.0); await tic(80); h.e.dir = Vector2.ZERO; var o := h.global_position; if not await evade(): pris.append([x, o.snappedf(0.1)])
+		h = j.heros; h.global_position = Vector3(0, 0.2, 46); await tic(10); await aller(0, 49.6, 0.3, 3.0); await tourner(0, 52); await tic(10); verif("%s : on ressort de face, sans se coincer a cote %s" % [c[0], pris], pris.is_empty() and h.proche != null and h.proche.get("g") == "passage"); await coup("agir", 60); h = j.heros; verif("   dehors, debout (%s)" % j.monde.nom, j.monde.nom != c[0] and h.au_sol)

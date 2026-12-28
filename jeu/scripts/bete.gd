@@ -6,7 +6,7 @@ var dirc := Vector3.FORWARD; var attaque := 0.0; var eveil := 0.0
 func _ready() -> void:
 	collision_layer = 8; collision_mask = 1 | 4; floor_max_angle = deg_to_rad(52); floor_snap_length = 0.4; t = randf() * 5.0; maison = global_position; but = maison
 	var c := CollisionShape3D.new(); var s := CapsuleShape3D.new(); s.radius = 0.55 if id == "mammouton" else 0.32; s.height = 1.4 if id == "mammouton" else 1.0; c.shape = s; c.position.y = s.height / 2; add_child(c)
-	corps = Modele.creer(id); add_child(corps); pv = {"griffouille": 2, "grimouche": 1, "grignote": 2, "roulaneige": 1}.get(id, 4)
+	corps = Modele.creer(id); add_child(corps); pv = {"griffouille": 2, "grimouche": 1, "grignote": 2, "roulaneige": 1, "boulepine": 2}.get(id, 4)
 	for n in corps.get_children(): n.set_meta("p", n.position)
 	if ami: add_to_group("amis"); add_to_group("liable")
 	else: add_to_group("ennemis")
@@ -28,6 +28,7 @@ func _physics_process(dt: float) -> void:
 	for n in corps.get_children():
 		if n.name.begins_with("jambe"): n.rotation.x = sin(pas + (0.0 if n.name in ["jambeG", "jambeAG", "jambeRD"] else PI)) * 0.8 * k
 		else: n.position = n.get_meta("p") + Vector3(0, absf(sin(pas)) * 0.08 * k + sin(t * 3) * 0.015, 0)
+	if id == "boulepine": var n: Node3D = corps.get_node("corps"); n.rotation.x += h.length() * dt / 0.5
 	if id == "roulaneige": var n: Node3D = corps.get_node("corps"); n.rotation.x = n.rotation.x + h.length() * dt / 0.5 if roule > 0.0 else lerp_angle(n.rotation.x, 0.0, minf(1.0, dt * 8.0)); n.rotation.z = sin(t * 40.0) * 0.10 * clampf(eveil, 0.0, 1.0) if roule <= 0.0 else 0.0
 	if id == "grignote": for i in 4: var n: Node3D = corps.get_node("seg%d" % i); n.position = n.get_meta("p") + Vector3(sin(pas * 0.8 - i * 0.9) * 0.10 * k, absf(sin(pas * 0.8 - i * 0.9)) * 0.10 * k + sin(t * 3.0 - i) * 0.02, 0); n.rotation.x = -0.35 * sin(attaque * 9.0) if i == 0 and attaque > 0.0 else 0.0
 	if id == "griffouille": corps.get_node("corps").rotation.z = sin(t * 7) * 0.08
@@ -91,6 +92,22 @@ func _rouler(dt: float) -> Vector3: # le Roulaneige tremble, puis fonce tout dro
 		return Vector3.ZERO
 	eveil = 0.0; if global_position.distance_to(but) < 0.8 or repos <= -3.0: but = maison + Vector3(randf_range(-1, 1), 0, randf_range(-1, 1)) * 3.0
 	return _vers(but, 0.9)
+var vu_h := Vector3.ZERO; var bouge := 0.0
+func _piner(dt: float) -> Vector3: # la Boulepine roule tout droit vers ce qui bouge ; dans le sable qui danse, elle s'enlise et ressort en fleur
+	var h: Heros = m.heros; var v := (h.global_position - global_position) * Vector3(1, 0, 1); bouge = 1.2 if h.global_position.distance_to(vu_h) > 0.02 else bouge - dt; vu_h = h.global_position
+	if m.danse_en(global_position):
+		mord += dt; corps.position.y = -0.7 * mord; if mord > 1.0: toucher(9, global_position + dirc)
+		return Vector3.ZERO
+	mord = 0.0; corps.position.y = 0.0
+	for f in get_tree().get_nodes_in_group("chaud"): if f.global_position.distance_to(global_position) < 1.2: toucher(1, f.global_position)
+	var a := _plus_pres("amis", 1.1); if a and attaque <= 0.0: attaque = 1.4; a.toucher(1, global_position)
+	if maison.distance_to(h.global_position) < garde and v.length() < 11.0 and not h.bloque and absf(v.y) < 2.5 and bouge > 0.0 and not h.monture is ObjetDesert:
+		if eveil <= 0.0: eveil = 1.0; Sons.jouer("pine", global_position)
+		if v.length() < 0.95 and absf(h.global_position.y - global_position.y) < 1.2 and attaque <= 0.0: attaque = 1.3; h.blesser(1, global_position)
+		var e := Vector3.ZERO; for b in get_tree().get_nodes_in_group("ennemis"): var x: Vector3 = (global_position - b.global_position) * Vector3(1, 0, 1); if b != self and x.length() < 1.2: e += (x.normalized() if x.length() > 0.05 else Vector3(sin(t * 9.0), 0, cos(t * 9.0))) * (1.2 - x.length()) * 2.5
+		return v.normalized() * 3.3 + e
+	eveil = 0.0; if global_position.distance_to(but) < 0.8 or repos <= 0.0: but = maison + Vector3(randf_range(-1, 1), 0, randf_range(-1, 1)) * 3.0; repos = 4.0
+	return _vers(but, 0.8)
 func _gourmande(dt: float) -> Variant: # la Grignote va d'abord manger la peinture la plus proche
 	var c: Node3D = null; var ou := Vector3.ZERO; var r := 9.0
 	for o in m.heros.copies:
@@ -126,6 +143,7 @@ func _bulle(dt: float) -> Vector3: # la Cloquette sautille ; elle ne resiste pas
 func _ennemie(_dt: float) -> Vector3:
 	if id == "cloquette": return _bulle(_dt)
 	if id == "roulaneige": return _rouler(_dt)
+	if id == "boulepine": return _piner(_dt)
 	if id == "grignote": var g: Variant = _gourmande(_dt); if g != null: return g
 	var h: Heros = m.heros; var d := global_position.distance_to(h.global_position); var a := _plus_pres("amis", 4.0)
 	if a and attaque <= 0.0 and global_position.distance_to(a.global_position) < 1.1: attaque = 1.4; a.toucher(1, global_position)
@@ -145,5 +163,6 @@ func toucher(n: int, de: Vector3) -> void:
 func effacer() -> void:
 	if mort: return
 	mort = true; collision_layer = 0; for g in get_groups(): remove_from_group(g)
+	if id == "boulepine": var f := Modele.creer("boulefleur"); m.add_child(f); f.global_position = Vector3(global_position.x, m.hauteur(global_position.x, global_position.z), global_position.z); Modele.pop(f)
 	if not ami: m.vaincue(self); Sons.jouer("pouf", global_position)
 	m.eclaboussure(global_position + Vector3.UP * 0.5, Color("#ff7a30") if ami else Color("#5a3f9c")); var w := create_tween(); w.tween_property(corps, "scale", Vector3.ONE * 0.02, 0.2); w.tween_callback(queue_free)

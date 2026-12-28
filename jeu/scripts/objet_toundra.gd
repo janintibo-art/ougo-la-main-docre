@@ -4,7 +4,7 @@ const FILE := 6.5      # vitesse du glacon sur la glace
 const SEUIL := 6.5     # vitesse a laquelle le traineau creve une congere
 const VITE := 15.0     # le traineau ne va jamais plus vite
 const PORTEE := 11.0; const HAUT := 4.6   # le vol de la chouette
-const HAUTEURS := {"feu": 0.5, "champilampe": 1.2, "graine": 0.4, "grenouille": 0.85, "scarabee": 0.9, "tambour": 0.65, "rondin": 0.8, "traineau": 0.5}
+const HAUTEURS := {"feu": 0.5, "champilampe": 1.2, "graine": 0.4, "grenouille": 0.85, "scarabee": 0.9, "tambour": 0.65, "rondin": 0.8, "traineau": 0.5, "grillon": 0.55, "coquille": 1.05}
 var sens := Vector3.ZERO; var fonte := 0.0; var plaque := false; var bruit := 0.0          # glacon
 var pilote := false; var cap := 0.0; var arret := 0.0; var repos := false; var appui := 0.0; var haut_n := Vector3.UP; var air := 0.0; var montee := 0.0; var saute := 0.0   # traineau
 var etat := "guette"; var charge: Node3D; var y0 := 0.0; var parcouru := 0.0                 # chouette
@@ -17,6 +17,7 @@ func _physics_process(dt: float) -> void:
 	bruit = maxf(0.0, bruit - dt)
 	if id == "chouette": _chouette(dt); return
 	if mort or (is_instance_valid(porteur) and porteur): return
+	if enfoui > 0.0: return
 	if id == "glacon": _glacon(dt)
 	elif pilote: _devaler(dt)
 	else: super(dt); if id == "traineau": _attendre(dt)
@@ -103,7 +104,7 @@ func _attendre(dt: float) -> void: # Ougo monte dessus : il part
 		if appui > 0.2 and global_position.y + 0.42 > _fond() - 0.1: appui = 0.0; h.global_position = global_position + Vector3.UP * 0.42; h.velocity = Vector3.ZERO; repos = false
 		return
 	attente += dt
-	if attente > 0.3 and not repos and not h.bloque and not (is_instance_valid(lie) and lie): _partir(h)
+	if attente > 0.3 and not repos and m.mare_sous(global_position) == null and not h.bloque and not (is_instance_valid(lie) and lie): _partir(h)
 func _partir(h: Heros) -> void:
 	pilote = true; cap = rotation.y; vit = 3.6; arret = 0.0; air = 0.0; montee = 0.0; saute = 0.0; velocity = Vector3.ZERO; collision_layer = 0; collision_mask = 1 | 4 | 16; floor_snap_length = 0.45; floor_max_angle = deg_to_rad(55); var s := SphereShape3D.new(); s.radius = 0.45; forme.shape = s; forme.position.y = 0.45; h.monter(self); Sons.jouer("traineau", global_position)
 func _garer() -> void: # Ougo est descendu, ou a saute
@@ -125,7 +126,7 @@ func _devaler(dt: float) -> void:
 	montee = pente if sol else 0.0
 	if sol:
 		if air > 0.35: Sons.jouer("pouf", global_position, 0.8); m.eclaboussure(global_position, Color("#eef4ff"), 12); m.secousse(0.15)
-		air = 0.0; var glace: bool = m.sur_glace(global_position); vit += Heros.G * 0.9 * (n.x * a.x + n.z * a.z) * dt; vit = clampf(move_toward(vit, 0.0, ((0.25 if glace else 1.5) + frein) * dt), 0.0, VITE); v0 = vit
+		air = 0.0; var glace: bool = m.sur_glace(global_position); vit += Heros.G * 0.9 * (n.x * a.x + n.z * a.z) * dt; vit = clampf(move_toward(vit, 0.0, ((0.25 if glace else 1.5) + frein + (45.0 if m.mare_sous(global_position) else 0.0)) * dt), 0.0, VITE); v0 = vit
 		velocity = (a - n * a.dot(n)).normalized() * vit + Vector3.DOWN * 0.6
 	else: air += dt; velocity = Vector3(a.x * vit, maxf(velocity.y - 13.0 * dt, -20.0), a.z * vit)
 	var p0 := global_position; move_and_slide()
@@ -161,7 +162,7 @@ static func depose(monde: Node3D, p: Vector3, a: Vector3) -> Vector3: # ou tombe
 	if r: fin = r.position - a * 1.3
 	r = e.intersect_ray(PhysicsRayQueryParameters3D.create(fin, fin + Vector3.DOWN * 30.0, 1 | 4)); return Vector3(fin.x, maxf(r.position.y if r else -30.0, monde.eau), fin.z)
 func _sous(o: Objet) -> bool: # une chose posee juste sous elle
-	if o == self or o.mort or o.id in ["boulet", "luciole", "ptero", "chouette"] or (o.id == "graine" and o.pousse > 0.0) or (is_instance_valid(o.lie) and o.lie) or o.lance != Vector3.ZERO or o.tient(): return false
+	if o == self or o.mort or o.id in ["boulet", "luciole", "ptero", "chouette", "os"] or (o.id == "graine" and o.pousse > 0.0) or (is_instance_valid(o.lie) and o.lie) or o.lance != Vector3.ZERO or o.tient(): return false
 	var v := o.global_position - global_position; if Vector2(v.x, v.z).length() > 1.3 or v.y > -0.3 or v.y < -2.7: return false
 	var h: Vector3 = m.heros.global_position - o.global_position; return not (m.heros.au_sol and Vector2(h.x, h.z).length() < 1.2 and h.y > 0.25)   # Ougo dessus : trop lourd
 func _chouette(dt: float) -> void:

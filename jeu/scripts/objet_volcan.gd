@@ -3,7 +3,7 @@ class_name ObjetVolcan extends Objet
 const PAS := 2.4; const FLAIR := 22.0                      # la tortue : sa marche, son nez
 const TIEDE := 1.9; const RAYON := 2.6; const MECHE := 2.0   # le piment : portee d'une flamme, portee du boum, temps pour s'ecarter
 const REPOS := 2.4; const CYCLE := 6.0; const HAUTE := 3.6   # le geyser : repos 2,4 s, montee 1,2, tenue 1,6, descente 0,8
-const DESSUS := {"bloc": 1.2, "glacon": 1.2, "tortue": 0.6, "tambour": 0.62, "feu": 0.35, "piment": 0.62, "graine": 0.36, "champilampe": 1.0, "grenouille": 0.8, "scarabee": 0.86, "rondin": 0.82, "traineau": 0.34}
+const DESSUS := {"bloc": 1.2, "glacon": 1.2, "tortue": 0.6, "tambour": 0.62, "feu": 0.35, "piment": 0.62, "graine": 0.36, "champilampe": 1.0, "grenouille": 0.8, "scarabee": 0.86, "rondin": 0.82, "traineau": 0.34, "grillon": 0.5}
 var etat := "dort"; var chaude := 0.0; var appat: Node3D; var cap := 0.0; var vy := 0.0; var cote := 1.0; var marche := 0.0; var nage := false; var arrete := 0.0; var repue := 0.0   # tortue
 var chauffe := 0.0; var meche := 0.0; var fin := -1.0      # piment
 var passager: Objet; var leve := 0.0; var nuages: Vapeur; var chatouille := 0.0   # geyser
@@ -23,6 +23,7 @@ func _physics_process(dt: float) -> void:
 		"tortue": _tortue(dt)
 		"piment": _piment(dt); if not mort: super(dt)
 		"geyser": _geyser(dt)
+		_: super(dt)
 static func plat(v: Vector3) -> float: return Vector2(v.x, v.z).length()
 func mou() -> bool: return id == "tortue" or super()
 
@@ -39,6 +40,7 @@ func _tortue(dt: float) -> void:
 	t += dt; repue = maxf(0.0, repue - dt); var h: Heros = m.heros; var brulait := chaude > 0.0; chaude = maxf(0.0, chaude - dt); if brulait and chaude <= 0.0: _tiedir(false)
 	var l := _charge(0.6, 1.25); appat = _sent(); var v := Vector3.ZERO; var vise := Vector3.ZERO
 	if appat: vise = appat.global_position - global_position
+	if enfoui > 0.0 and (enfoui < PROF or not sable.danse): _posture(dt, 0.0, vise); return   # prise dans le sable
 	match etat:
 		"dort": if appat: etat = "baille"; attente = 1.2; Sons.jouer("tortue", global_position)
 		"baille":
@@ -69,7 +71,7 @@ func _avancer(v: Vector3, dt: float, l: Array) -> Vector3: # tout droit ; devant
 		for s: float in [0.0, 0.55, -0.55]: var q := global_position + dep + u.rotated(Vector3.UP, s) * 1.05; if m.hauteur(q.x, q.z) > bas: ok = false; break
 		if not ok: continue
 		var e := PhysicsTestMotionParameters3D.new(); e.from = global_transform.translated(Vector3.UP * 0.30); e.motion = dep; e.exclude_bodies = sauf
-		if PhysicsServer3D.body_test_motion(get_rid(), e): continue
+		if enfoui <= 0.0 and PhysicsServer3D.body_test_motion(get_rid(), e): continue   # sous le sable, rien ne la gene
 		if k < 0.0: cote = -cote
 		return dep
 	return Vector3.ZERO
@@ -140,7 +142,7 @@ func dans(p: Vector3, r := 0.9) -> bool: var v := p - global_position; return pl
 func _saisir() -> void: # ce qui est pose sur sa bouche, ou retombe dessus
 	var r := 0.9
 	for o in m.heros.copies + get_tree().get_nodes_in_group("levables"):
-		if not is_instance_valid(o) or not o is Objet or o == self or o.mort or o.id in ["luciole", "ptero", "chouette", "geyser", "boulet"] or (is_instance_valid(o.porteur) and o.porteur) or (o.id == "graine" and o.pousse > 0.0) or o.tient() or o.get("plaque") == true: continue
+		if not is_instance_valid(o) or not o is Objet or o == self or o.mort or o.id in ["luciole", "ptero", "chouette", "geyser", "boulet", "os", "coquille"] or (is_instance_valid(o.porteur) and o.porteur) or (o.id == "graine" and o.pousse > 0.0) or o.tient() or o.get("plaque") == true: continue
 		var v: Vector3 = o.global_position - global_position; if plat(v) < r and v.y > -0.1 and (v.y < 0.6 if leve < 0.6 else absf(v.y - leve - 0.22) < 0.5): r = plat(v); passager = o
 	if passager: passager.porteur = self; passager.velocity = Vector3.ZERO; passager.lance = Vector3.ZERO; if is_instance_valid(passager.lie) and passager.lie: passager.lie.lacher()
 func _porter_haut(dt: float) -> void:

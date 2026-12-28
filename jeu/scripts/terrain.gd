@@ -58,6 +58,11 @@ static func _ligne(r: Dictionary, j: int, n: int, pas: float, T: float, lh: Arra
 				"couloir": # de, a, demi-largeur, hauteur
 					var d: float = _seg(p, f[1], f[2]).x - f[3] + o * 0.08
 					if d < 2.0: h = lerpf(h, f[4], _dans(d, 0.35))
+				"aire":    # centre, demi-tailles, hauteur : un sol parfaitement plat, aux bords nets
+					var q: Vector2 = (p - f[1]).abs() - f[2]; var d: float = Vector2(maxf(q.x, 0), maxf(q.y, 0)).length() + minf(maxf(q.x, q.y), 0)
+					if d < 1.0: h = lerpf(h, f[3], _dans(d, 0.35))
+				"dune":    # de, a, demi-largeur, hauteur : une grosse bosse douce
+					var s := _seg(p, f[1], f[2]); h += f[4] * pow(maxf(0.0, 1.0 - smoothstep(0.0, f[3] + 1.5, s.x + o * 0.5)), 1.3)
 				"rampe":   # de, hauteur, a, hauteur, demi-largeur
 					var s := _seg(p, f[1], f[3])
 					if s.x < f[5] + 2.0: h = lerpf(h, lerpf(f[2], f[4], s.y), _dans(s.x - f[5] + o * 0.2, 0.6))

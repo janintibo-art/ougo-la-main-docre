@@ -31,7 +31,7 @@ func _front(c: XRController3D, b: String, analog := false) -> bool:
 func _voulu() -> Vector3:
 	var h: Vector3 = jeu.heros.global_position
 	var mo: Objet = jeu.heros.monture if is_instance_valid(jeu.heros.monture) else null
-	if jeu.premiere_personne: return h + Vector3.UP * 1.15 + (mo.ecorce.global_basis.z * 0.9 if mo and mo.ecorce else Vector3.ZERO)   # accroche au scarabee, on recule pour ne pas avoir le nez dessus
+	if jeu.premiere_personne: return h + Vector3.UP * (1.05 if mo is ObjetDesert else 1.15) + (mo.ecorce.global_basis.z * 0.9 if mo and mo.ecorce else Vector3.ZERO)   # accroche au scarabee, on recule pour ne pas avoir le nez dessus
 	return h + Vector3(sin(cap), 0, cos(cap)) * 5.6 + Vector3.UP * (4.4 + haut)
 var voulu0 := Vector3.ZERO
 func _placer(p: Vector3) -> void: # la tete recentree doit se trouver en p, tournee vers cap

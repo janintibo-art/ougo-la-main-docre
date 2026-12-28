@@ -21,7 +21,7 @@ func _ready() -> void:
 	if id == "rondin": collision_mask = 1   # les rondins glissent les uns contre les autres
 	if not vole or id == "chouette": add_to_group("liable")
 	if id == "chouette": add_to_group("vole")
-	if id not in ["champilampe", "ptero", "feu", "luciole", "filant", "graine", "traineau", "chouette"]: add_to_group("poids")
+	if id not in ["champilampe", "ptero", "feu", "luciole", "filant", "graine", "traineau", "chouette", "grillon", "os", "coquille"]: add_to_group("poids")
 	if id == "scarabee": collision_mask = 1 | 4; for n in corps.get_children(): n.set_meta("p", n.position)
 	if LUMIERES.has(id):
 		add_to_group("lumiere"); var l := OmniLight3D.new(); l.position.y = 1.1 if id != "luciole" else 0.0; l.light_color = Color(LUMIERES[id][0]); l.light_energy = LUMIERES[id][1]; l.omni_range = LUMIERES[id][2]; l.omni_attenuation = 1.0; add_child(l); flamme = corps.get_node_or_null("flamme") if id == "feu" else null
@@ -33,6 +33,7 @@ func _physics_process(dt: float) -> void:
 		for n in corps.get_children(): if n.name.begins_with("aile"): n.rotation.z = (sin(t * (3.0 if vol else 9.0)) * (0.15 if vol else 0.5)) * (1.0 if n.name == "aileG" else -1.0)
 		return
 	if mort or (is_instance_valid(porteur) and porteur): return
+	if enfoui > 0.0: _ramper(dt); return
 	if m.lave and _brule(dt): return
 	if id == "luciole": _voleter(dt); return
 	if id == "filant": _filer(dt); return
@@ -49,8 +50,8 @@ func _physics_process(dt: float) -> void:
 		velocity.x = move_toward(velocity.x, 0, 30 * dt); velocity.z = move_toward(velocity.z, 0, 30 * dt); velocity.y = maxf(velocity.y - 22.0 * dt, -20.0)
 	if flotte: # au-dessus de l'eau il se cale au niveau, meme si son bout touche la rive
 		var tire: bool = is_instance_valid(lie) and lie != null; var nage := fond < eau - 0.25 and global_position.y < eau + (0.3 if m.lave else 0.6) and not (tire and global_position.y > eau)
-		collision_mask = 0 if nage and not tire else 1
-		if nage: global_position.y = lerpf(global_position.y, eau - 0.42 + sin(t * 1.5) * 0.015, 0.2); velocity.y = 0.0; lance = Vector3.ZERO
+		collision_mask = 0 if nage and not tire else (1 if id != "os" else 5)
+		if nage: global_position.y = lerpf(global_position.y, eau - float(info.get("cale", 0.42)) + sin(t * 1.5) * 0.015, 0.2); velocity.y = 0.0; lance = Vector3.ZERO
 	if velocity.length() > 0.02: move_and_slide()
 	if fond > (eau + 0.3 if flotte else eau - 0.5) and global_position.y < fond - (0.7 if flotte else 0.35): _remonter()
 	if lance != Vector3.ZERO and (is_on_floor() or is_on_wall()): lance = Vector3.ZERO; velocity = Vector3.ZERO; Sons.jouer("dalle", global_position, 0.7); m.poussiere(global_position)
@@ -99,7 +100,7 @@ func _filer(dt: float) -> void: # le nenuphar part tout droit des qu'on monte de
 func _bute(dep: Vector3, charge: Array) -> bool: var q := PhysicsTestMotionParameters3D.new(); q.from = global_transform.translated(Vector3.UP * 0.03); q.motion = dep; q.exclude_bodies = charge.map(func(c: Node3D) -> RID: return c.get_rid()); return PhysicsServer3D.body_test_motion(get_rid(), q)
 func _dessus(p: Vector3, r: float) -> bool: var v := p - global_position; return absf(v.y - 0.12) < 0.35 and Vector2(v.x, v.z).length() < r
 func mou() -> bool: return info.get("flotte", false) or get("plaque") == true or (is_instance_valid(porteur) and porteur is ObjetVolcan)   # il flotte, ou la vapeur le tient : rien ne rebondit bien dessus
-func sur_flotteur() -> bool: return flotteur_sous(get_world_3d(), global_position, [get_rid()])
+func sur_flotteur() -> bool: return m.danse_en(global_position) or flotteur_sous(get_world_3d(), global_position, [get_rid()])
 static func flotteur_sous(w: World3D, p: Vector3, sauf: Array[RID], volcan := false) -> bool: # une chose qui flotte sous ce point, meme a travers un bloc ; on part d'un peu plus haut, car elle ballotte
 	sauf = sauf.duplicate()
 	for i in 4:
@@ -116,8 +117,8 @@ func _ressort(dt: float) -> void: # la grenouille attend qu'un poids lui tombe s
 		attente += dt; if attente > 0.4: cible.lance = avant() * Heros.ELAN; cible.velocity = Vector3(0, Heros.SAUT_GRENOUILLE * (0.6 if sur_flotteur() else 1.0), 0); cible.global_position = global_position + Vector3.UP * 0.86; rebond(); cible = null; attente = 0.0
 		return
 	cible = null; attente = 0.0
-	for o in get_tree().get_nodes_in_group("poids") + get_tree().get_nodes_in_group("piments"):
-		if o is Objet and o != self and o.id not in ["boulet", "rondin", "tortue"] and o.lance == Vector3.ZERO and not (is_instance_valid(o.lie) and o.lie):
+	for o in get_tree().get_nodes_in_group("poids") + get_tree().get_nodes_in_group("piments") + get_tree().get_nodes_in_group("legers"):
+		if o is Objet and o != self and not o.tient() and o.id not in ["boulet", "rondin", "tortue"] and o.lance == Vector3.ZERO and not (is_instance_valid(o.lie) and o.lie):
 			var v: Vector3 = o.global_position - global_position
 			if v.y > 0.6 and v.y < 1.1 and Vector2(v.x, v.z).length() < 0.75: cible = o; corps.get_node("corps").position.y = 0.16; Sons.jouer("croa", global_position); return
 # ------------------------------------------------------------ la graine : un poids dessus, et elle pousse
@@ -125,7 +126,7 @@ func _dessus_a(p: Vector3, y: float, r: float) -> bool: var v := p - global_posi
 func _charge(y: float, r: float) -> Array: # Ougo, ses betes et les choses posees dessus
 	var l: Array = []; var h: Heros = m.heros
 	if h.monture == null and h.au_sol and _dessus_a(h.global_position, y, r): l.append(h)
-	for o in m.get_children(): if o != self and ((o is Objet and not o.mort and o.id not in ["luciole", "ptero", "boulet"]) or (o is Bete and not o.mort)) and _dessus_a(o.global_position, y, r): l.append(o)
+	for o in m.get_children(): if o != self and ((o is Objet and not o.mort and o.id not in ["luciole", "ptero", "boulet"] and not (id == "scarabee" and o.id == "os")) or (o is Bete and not o.mort)) and _dessus_a(o.global_position, y, r): l.append(o)
 	return l
 func germer(h_max := 0.0) -> void: # demarre la pousse ; sur la terre noire elle va bien plus haut
 	if pousse > 0.0: return
@@ -186,6 +187,28 @@ func _pattes(dt: float, v: float) -> void:
 	for n in corps.get_children():
 		if n.name.begins_with("jambe"): n.rotation.y = sin(brule + (0.0 if n.name in ["jambeG0", "jambeD1", "jambeG2"] else PI)) * 0.35 * clampf(v, 0.0, 1.0)
 		elif n.name == "tete": n.rotation.z = sin(t * 2.0) * 0.05
+# ------------------------------------------------------------ le sable qui danse : ce qui est lourd s'enfonce, et reste pris quand il se tait
+const PROF := 1.2
+var enfoui := 0.0; var sable: Node3D; var forme_y := 0.0; var bosse: MeshInstance3D; var quitte: Array = []
+func enfouir(v: float, qui: Node3D) -> void:
+	v = clampf(v, 0.0, PROF)
+	if enfoui <= 0.0:
+		if v <= 0.0: return
+		sable = qui; forme_y = forme.position.y; velocity = Vector3.ZERO; vit = 0.0; if is_instance_valid(lie) and lie: lie.lacher()
+		quitte = []; for g in ["liable", "poids"]: if is_in_group(g): remove_from_group(g); quitte.append(g)
+		for o in _charge(ObjetVolcan.DESSUS.get(id, 1.2), 0.95): if o is ObjetDesert and o.id == "grillon": o.porteur = self
+		Sons.jouer("enfonce", global_position)
+	enfoui = v; corps.position.y = -v; forme.position.y = forme_y - v; collision_layer = 4 if v < PROF * 0.85 else 0; corps.visible = v < PROF - 0.01
+	if bosse == null: bosse = MeshInstance3D.new(); bosse.mesh = Modele.maillage("nuage"); bosse.material_override = Modele.mat(0.0, 0.05, 0.02); bosse.set_instance_shader_parameter("couleur", Color("#ffcf73")); bosse.scale = Vector3(2.6, 0.7, 2.6); add_child(bosse)
+	bosse.visible = v >= PROF - 0.01
+	if v <= 0.0: # ressorti
+		for g in quitte: add_to_group(g)
+		for o in get_tree().get_nodes_in_group("chanteurs"): if o is ObjetDesert and o.porteur == self: o.porteur = null; o.global_position.y = global_position.y + float(ObjetVolcan.DESSUS.get(id, 1.2)); o.velocity = Vector3.ZERO
+		Sons.jouer("remonte", global_position, 0.6); m.poussiere(global_position)
+func _ramper(dt: float) -> void: # le scarabee continue sa marche dessous, tant que ca danse et qu'on le chevauche
+	t += dt; if id == "scarabee" and sable.danse and enfoui >= PROF and get_tree().get_nodes_in_group("chanteurs").any(func(o: Node3D) -> bool: return o is ObjetDesert and o.porteur == self): global_position += avant() * 2.7 * dt
+func place_libre() -> bool: # assez de place pour ressortir ici
+	var q := PhysicsShapeQueryParameters3D.new(); q.shape = forme.shape; q.transform = Transform3D(global_basis, global_position + Vector3.UP * (forme_y + 0.08)); q.collision_mask = 1 | 2 | 4 | 16; q.exclude = [get_rid(), m.terre.get_rid()]; return get_world_3d().direct_space_state.intersect_shape(q, 1).is_empty()
 func rebond() -> void:
 	if id == "grenouille": Sons.jouer("croa", global_position); Sons.jouer("rebond", global_position, 0.7); corps.get_node("corps").position.y = 0.3
 	var w := create_tween(); w.tween_property(corps, "scale", Vector3(1.15, 0.6, 1.15), 0.06); w.tween_property(corps, "scale", Vector3.ONE, 0.5).set_trans(Tween.TRANS_ELASTIC).set_ease(Tween.EASE_OUT)

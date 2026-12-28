@@ -21,7 +21,10 @@ const TOUT := {
 	"tortue": {"nom": "Tortue de basalte", "cout": 1, "d": 2.4, "boite": Vector3(1.9, 0.6, 1.9), "h": 0.3, "cale": 0.15, "lave": true, "aide": "Elle nage sur la lave. Elle dort, sauf si ça sent le piment !"},
 	"piment": {"nom": "Piment boum", "cout": 1, "d": 1.3, "boite": Vector3(0.5, 0.62, 0.5), "h": 0.31, "aide": "Il sent bon. Près d'une flamme, il gonfle, puis il fait BOUM. Recule !"},
 	"geyser": {"nom": "Geyser", "cout": 2, "d": 1.7, "boite": Vector3(1.0, 0.22, 1.0), "h": 0.11, "aide": "Il soulève très haut ce qui est posé dessus. Ougo a besoin d'une pierre sous les pieds."},
+	"grillon": {"nom": "Grillon timide", "cout": 1, "d": 1.5, "boite": Vector3(0.5, 0.5, 0.5), "h": 0.25, "aide": "Il chante quand il se croit seul, et son chant fait danser le sable. Éloigne-toi !"},
+	"os": {"nom": "Os-relais", "cout": 1, "d": 2.4, "boite": Vector3(0.9, 0.4, 3.6), "h": 0.2, "flotte": true, "cale": 0.25, "aide": "Le chant qui entre par un bout ressort par l'autre."},
+	"coquille": {"nom": "Coquille-berceau", "cout": 1, "d": 1.5, "boite": Vector3(1.3, 1.0, 1.3), "h": 0.5, "aide": "Pose-la sur un grillon, ou blottis-toi dedans : personne ne sait que tu es là."},
 	"ptero": {"nom": "Ptéroplume", "cout": 2, "d": 0.0, "aide": "Tiens-le et saute de haut pour planer."},
 }
 # Ce que la lave fait de chaque chose ; tout le reste coule. « Elle porte le basalte, brule les plantes, roussit les plumes. »
-const LAVE := {"tortue": "flotte", "rondin": "brule", "filant": "brule", "graine": "brule", "champilampe": "brule", "glacon": "fond", "piment": "boum", "lianepont": "meche", "ptero": "roussit", "chouette": "refuse", "luciole": ""}
+const LAVE := {"tortue": "flotte", "rondin": "brule", "filant": "brule", "graine": "brule", "champilampe": "brule", "glacon": "fond", "piment": "boum", "lianepont": "meche", "ptero": "roussit", "chouette": "refuse", "luciole": "", "grillon": "coule", "os": "brule", "coquille": "coule"}

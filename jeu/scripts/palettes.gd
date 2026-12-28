@@ -22,6 +22,11 @@ const TOUT := {
 		"sol": {"pre_a": "#f0a08c", "pre_b": "#d987a4", "pre_c": "#ffd07a", "terre": "#f5cfa6", "sable": "#c9a0b4", "roche_a": "#5d4a72", "roche_b": "#8a6a94", "roche_c": "#382848"}, "eau": ["#ffb05a", "#ff5f7e"], "trait": ["#ffe9a0", "#7a3b5c"]},
 	"panier": {"amb": "#a878b8", "amb_e": 0.70, "brume": "#4a1c40", "brume_de": 24.0, "brume_a": 85.0, "brume_d": 0.85, "soleil": "#ffdcc0", "soleil_e": 0.70, "soleil_r": Vector3(-56, 30, 0), "page": "#efe8f2", "ciel": {"nuit": 1.0},
 		"sol": {"pre_a": "#c98a7a", "pre_b": "#a86a90", "pre_c": "#e0a860", "terre": "#e8c0a0", "sable": "#b88aa0", "roche_a": "#5f3f68", "roche_b": "#94617f", "roche_c": "#331a3a"}, "eau": ["#ffa65a", "#ff5578"], "trait": ["#ffe9a0", "#6a2c50"]},
+	"desert": {"amb": "#a9a0ee", "amb_e": 0.76, "brume": "#ffd9a8", "brume_de": 45.0, "brume_a": 200.0, "brume_d": 0.52, "soleil": "#fff0c8", "soleil_e": 0.88, "soleil_r": Vector3(-52, -38, 0), "page": "#f6ecdf",
+		"ciel": {"bas": "#ffe3a6", "milieu": "#8fdcd8", "haut": "#3f86c9", "astre": "#fffdf0", "astre_b": "#ffe08a", "rayons": "#ffd58a", "nuage": "#fff4de"},
+		"sol": {"pre_a": "#ffcf6b", "pre_b": "#fbb35c", "pre_c": "#ffe093", "terre": "#ffe6b8", "sable": "#ffd98a", "roche_a": "#c9604c", "roche_b": "#ec8f5c", "roche_c": "#8a3f56"}, "eau": ["#3fd0c8", "#1f86b8"]},
+	"crane": {"amb": "#a878b0", "amb_e": 0.70, "brume": "#3f1f45", "brume_de": 24.0, "brume_a": 85.0, "brume_d": 0.85, "soleil": "#ffe2bc", "soleil_e": 0.70, "soleil_r": Vector3(-56, 30, 0), "page": "#efe8f2", "ciel": {"nuit": 1.0},
+		"sol": {"pre_a": "#d9a070", "pre_b": "#b8788a", "pre_c": "#f0c078", "terre": "#f0d2a8", "sable": "#d8a880", "roche_a": "#7a4a68", "roche_b": "#b07a7e", "roche_c": "#3f2040"}, "eau": ["#3fd0c8", "#1f86b8"]},
 	"ventre": {"amb": "#5f6fd0", "amb_e": 0.62, "brume": "#123a5c", "brume_de": 20.0, "brume_a": 70.0, "brume_d": 0.9, "soleil": "#b8dcff", "soleil_e": 0.60, "soleil_r": Vector3(-46, 30, 0), "page": "#efe8f2", "ciel": {"nuit": 1.0},
 		"sol": {"pre_a": "#3fa79a", "pre_b": "#3a7fb0", "pre_c": "#a06ad0", "terre": "#a9c8c0", "sable": "#8fc7bc", "roche_a": "#2f5a8c", "roche_b": "#4688ac", "roche_c": "#23305e", "vase": "#54619c", "vase_h": -0.55}, "eau": ["#36c6c8", "#1c4a98"]},
 }

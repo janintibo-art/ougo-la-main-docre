@@ -74,7 +74,7 @@ static func donnees() -> Dictionary:
 
 static func objectif(m: Monde) -> String:
 	var n := MecaVolcan.eveillees(); var p: Vector3 = m.heros.global_position
-	if Etat.fait("ronron"): return "Ronron ronronne, les bains fument. Il reste des trésors à trouver !"
+	if Etat.fait("ronron"): return "Ronron ronronne, les bains fument. Il reste des trésors à trouver !" if Etat.fait("vu_desert") else "Ronron ronronne. Une porte s'est ouverte tout à l'est de la Vallée !"
 	if p.z < -46 and not Etat.fait("vu_bassine"): return "Touche ce drôle de caillou, sur la lave" if not Etat.connus.has("tortue") else "Passe la lave sur le dos de la tortue"
 	if not Etat.fait("vu_bassine") and n < 3: return "Parle à Parrain Bassine, à Bouillotte-les-Bains"
 	if not Etat.connus.has("tortue") and n < 3: return "Touche le drôle de caillou qui flotte sur la lave, au nord du village"

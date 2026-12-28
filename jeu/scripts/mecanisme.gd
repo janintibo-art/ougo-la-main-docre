@@ -63,7 +63,7 @@ func _ready() -> void:
 		"chanteuse": corps = Modele.creer("chanteuse"); add_child(corps); corps.rotation.y = atan2(-position.x, -position.z); _solide(cylindre(0.55, 1.4), 0.7); add_to_group("interactif"); portee = 1.8; Modele.param(corps.get_node("corps"), "couleur", CHOEUR[d.n]); Modele.param(corps.get_node("gorge"), "couleur", CHOEUR[d.n].lerp(Color.WHITE, 0.45))
 	if g == "decor" and d.m == "hutte": coll.get_child(0).shape.height = 2.4
 
-var choeur: Array = []; var chef: Mecanisme; var air: Array = []; var ecoute := false; var chante := 0.0
+var choeur: Array = []; var chef: Mecanisme; var air: Array = []; var ecoute := false; var chanson := 0.0
 const CHOEUR := [Color("#ff6f7d"), Color("#ffc93c"), Color("#4fe0a0"), Color("#6aa8ff")]
 const MELODIE := [0, 2, 1, 3, 2]
 func _briller() -> void: Modele.param(corps, "pale", 1.0 - k); Modele.param(corps.get_node("chapeau"), "allume", 0.75 * k); Modele.param(corps.get_node("points"), "allume", 0.9 * k); lumiere.visible = k > 0.02; lumiere.light_energy = 2.2 * k; corps.get_node("dort").visible = k < 0.5; corps.get_node("eveil").visible = k >= 0.5
@@ -133,8 +133,8 @@ func note(i: int) -> void:
 	choeur[i].chanter()
 	if MELODIE[int(k)] != i: ecoute = false; get_tree().create_timer(0.5).timeout.connect(func() -> void: Sons.jouer("non", global_position)); m.hud.toast("Raté ! Touche une chanteuse pour réécouter."); return
 	k += 1.0
-	if int(k) >= MELODIE.size(): fini = true; Etat.faire(id); get_tree().create_timer(0.6).timeout.connect(func() -> void: Sons.jouer("gagne", global_position)); for c in choeur: c.chante = 1.6
-func chanter() -> void: chante = 0.55; Sons.jouer("note", global_position, 1.0, [1.0, 1.1892, 1.4983, 1.7818][d.n]); m.eclaboussure(global_position + Vector3.UP * 1.6, CHOEUR[d.n], 5)
+	if int(k) >= MELODIE.size(): fini = true; Etat.faire(id); get_tree().create_timer(0.6).timeout.connect(func() -> void: Sons.jouer("gagne", global_position)); for c in choeur: c.chanson = 1.6
+func chanter() -> void: chanson = 0.55; Sons.jouer("note", global_position, 1.0, [1.0, 1.1892, 1.4983, 1.7818][d.n]); m.eclaboussure(global_position + Vector3.UP * 1.6, CHOEUR[d.n], 5)
 func _gardienne_calme() -> bool: return d.has("arene") and m.boss.fini
 func _reveillee() -> bool:
 	if not _conditions(): return false
@@ -243,7 +243,7 @@ func _physics_process(dt: float) -> void:
 			if not air.is_empty():
 				reste -= dt
 				if reste <= 0.0: choeur[air.pop_front()].chanter(); reste = 0.75
-		"chanteuse": chante = maxf(0.0, chante - dt); var e := 1.0 + 0.9 * sin(clampf(chante / 0.55, 0.0, 1.0) * PI) if chante <= 0.55 else 1.6 + sin(t * 20.0) * 0.3; corps.get_node("gorge").scale = Vector3.ONE * e; corps.get_node("corps").position.y = 0.5 + sin(t * 2.0 + d.n) * 0.02 + 0.06 * (e - 1.0)
+		"chanteuse": chanson = maxf(0.0, chanson - dt); var e := 1.0 + 0.9 * sin(clampf(chanson / 0.55, 0.0, 1.0) * PI) if chanson <= 0.55 else 1.6 + sin(t * 20.0) * 0.3; corps.get_node("gorge").scale = Vector3.ONE * e; corps.get_node("corps").position.y = 0.5 + sin(t * 2.0 + d.n) * 0.02 + 0.06 * (e - 1.0)
 		"decor":
 			if d.get("flotte", false): global_position.y = m.eau + float(d.get("h", 0.0))
 		"passage":

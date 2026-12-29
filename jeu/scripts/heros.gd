@@ -331,6 +331,7 @@ func lancer() -> void:
 	var o := _cherche_liane()
 	if o == null: Sons.jouer("non", global_position); return
 	lie = o; ecart = o.global_position - global_position; inverse = false; geste = 0.4; Sons.jouer("liane", global_position)
+	if not Etat.fait("liane_lancee"): Etat.faire("liane_lancee"); m.hud.toast("Accroché ! Marche : il te suit. Avec " + m.jeu.touche("inverse") + ", c'est toi qui le suis." if o is Objet else "Accroché ! Avec " + m.jeu.touche("inverse") + ", laisse-toi emmener.")
 	if o is Objet: o.lie = self
 	if o is ObjetVolcan and o.id == "piment": var p := Vector3(ecart.x, 0, ecart.z); if p.length() < 2.8: p = (p.normalized() if p.length() > 0.2 else devant()) * 2.8; ecart = Vector3(p.x, ecart.y, p.z)   # au bout du fil, assez loin pour qu'un chat bondisse dessus sans ecraser Ougo
 var dit_mou := false
@@ -343,6 +344,7 @@ func _main() -> Vector3:
 	return global_position + Vector3.UP * 0.7 + devant() * 0.3
 func _liane() -> void:
 	cible_liane = null if lie else _cherche_liane()
+	if not Etat.fait("su_liane") and (Etat.fait("vu_meme") or appel()) and not bloque and m.jeu.joue and m.hud.ecran == "" and m.hud.lignes.is_empty() and m.hud.g_t <= 0.0: Etat.faire("su_liane"); m.hud.carte_liane()   # apres Meme Silex, ou devant la premiere chose a attraper
 	repere.suivre(get_physics_process_delta_time(), _main(), cible_liane if appel() else null)
 	if appel() and cible_liane is Mecanisme: m.astuce("libellule", "La grande libellule est tout près ! Lance ta liane avec " + m.jeu.touche("liane") + ".")
 	liane.visible = lie != null

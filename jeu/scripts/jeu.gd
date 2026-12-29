@@ -92,9 +92,9 @@ func _notification(q: int) -> void: # la croix de la fenetre, ou Alt+F4
 	if q in [NOTIFICATION_WM_CLOSE_REQUEST, NOTIFICATION_APPLICATION_PAUSED] and joue: garder()   # la seconde : casque retire, ou retour a son menu
 func commandes() -> void:
 	var l: Array
-	if vr: l = ["Stick gauche : marcher     Stick droit : tourner, changer d'empreinte", "A : sauter     B : agir, toucher, parler", "Gâchette droite : peindre à l'endroit visé     Prise droite : liane", "Gâchette gauche : tout effacer     Prise gauche : inverser la liane", "X : empreintes     Y : maquette ou dans la peau d'Ougo     Menu : pause"]
-	elif manette: l = ["Stick gauche : marcher     Stick droit : tourner la caméra", "A : sauter     X : agir, toucher, parler", "Y : peindre     LB et RB : changer d'empreinte     Croix haut : toutes", "RT : liane     LT : inverser la liane     B : tout effacer", "Back : carte     Start : pause"]
-	else: l = ["ZQSD ou flèches : marcher     Souris : tourner la caméra", "Espace : sauter     E : agir, toucher, parler", "Clic gauche : peindre     Molette : changer d'empreinte     Tab : toutes", "Clic droit : liane     F : inverser la liane     R : tout effacer", "M : carte     Échap : pause     La manette marche aussi"]
+	if vr: l = ["Stick gauche : marcher     Stick droit : tourner, changer d'empreinte", "A : sauter     B : agir, toucher, parler", "Gâchette droite : peindre à l'endroit visé     Prise droite : lancer ou lâcher la liane", "Gâchette gauche : tout effacer     Prise gauche : se laisser emmener par la liane", "X : empreintes     Y : maquette ou dans la peau d'Ougo     Menu : pause"]
+	elif manette: l = ["Stick gauche : marcher     Stick droit : tourner la caméra", "A : sauter     X : agir, toucher, parler", "Y : peindre     LB et RB : changer d'empreinte     Croix haut : toutes", "RT : lancer ou lâcher la liane     LT : se laisser emmener     B : tout effacer", "Back : carte     Start : pause"]
+	else: l = ["ZQSD ou flèches : marcher     Souris : tourner la caméra", "Espace : sauter     E : agir, toucher, parler", "Clic gauche : peindre     Molette : changer d'empreinte     Tab : toutes", "Clic droit : lancer ou lâcher la liane     F : se laisser emmener     R : tout effacer", "M : carte     Échap : pause     La manette marche aussi"]
 	var r: Array = []
 	for s in l: r.append([s, func() -> void: pass])
 	r.append(["Fait avec Godot Engine : godotengine.org/license", func() -> void: pass])

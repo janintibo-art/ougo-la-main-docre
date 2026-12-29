@@ -1148,3 +1148,9 @@ func e108() -> void: # la libellule attend Ougo, reste dans la vue, et passe ava
 		for i in 8: j.lacet = i * TAU / 8; j.tangage = -0.62; await tic(150); if j.cam.is_position_in_frustum(l.global_position): n += 1
 		verif("libellule dans la vue, %d angles sur 8 depuis %s" % [n, p], n >= 6); verif("elle attend, et la liane la choisit", l.reste > 0.0 and h.cible_liane == l and h.repere.visible)
 	await partie("vallee", Vector3(20, 0, -20), ["bloc"]); var q: Node3D = get_tree().get_first_node_in_group("libellules"); verif("sans Ougo, elle fait son tour", await attendre(func() -> bool: return q.global_position.y > 7.0, 12.0)); verif("aucun repere sans cible", not h.repere.visible)
+func e109() -> void: # Meme Silex presente la liane, une carte l'explique, un exercice au village
+	await partie("vallee", Vector3(2.0, 0, 20.4), ["bloc"]); verif("pas encore de carte", not Etat.fait("su_liane")); await tourner(2.6, 18.6); await coup("agir", 10); verif("elle parle de la liane", j.hud.lignes.any(func(s: String) -> bool: return "liane" in s))
+	verif("la carte attend la fin de ses mots", not Etat.fait("su_liane")); for i in 24: if not j.hud.lignes.is_empty(): j.hud.suite(); await tic(2)
+	await tic(5); verif("carte de la liane", Etat.fait("su_liane") and j.hud.g_id == "liane" and j.hud.g_t > 7.0); verif("exercice propose (%s)" % j.objectif(), "Essaie ta liane" in j.objectif())
+	await aller(0, 23); await tourner(0, 30); await coup("peindre", 30); await coup("liane", 5); verif("bloc accroche, exercice reussi", h.lie != null and "liane" not in j.objectif() and "Accroch" in j.hud.avis)
+	await partie("vallee", Vector3(46, 0, -42.5), ["bloc"]); await attendre(func() -> bool: return Etat.fait("su_liane"), 10.0); verif("sans avoir vu Meme, la libellule fait venir la carte", j.hud.g_id == "liane")

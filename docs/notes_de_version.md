@@ -1,4 +1,4 @@
-**Version 0.6.1**, la grande libellule de la Vallée se comprend enfin du premier coup.
+**Version 0.6.2**, le jeu apprend enfin à se servir de la liane.
 
 **Un jeu d'aventure et d'énigmes, pour PC Windows, PC VR, Quest 2 et Quest 3.** Ougo est un petit homme préhistorique. Sa main d'ocre se souvient des choses qu'elle touche, et il les repeint où il veut pour résoudre les énigmes.
 
@@ -9,6 +9,12 @@
 - `OUGO-Quest.apk` : pour un Quest 2, un Quest 3 ou un Quest 3S, sans PC. À installer avec SideQuest. Il s'installe par-dessus la version d'avant, en gardant la partie.
 
 Un seul fichier suffit, et ceux du PC ne s'installent pas. Les commandes sont dans le menu « Commandes » du jeu. Une partie commencée avec une version d'avant continue dans celle-ci.
+
+**Nouveau dans la 0.6.2**
+
+- Mémé Silex parle à Ougo de sa liane, puis une carte montre les deux touches à connaître : accrocher, et se laisser emmener. Dans une partie déjà commencée, la carte vient toute seule.
+- Un petit exercice au village : peindre un bloc et l'accrocher.
+- Le dessin de la liane et sa touche restent en bas de l'écran. Il brille quand quelque chose est à portée.
 
 **Nouveau dans la 0.6.1**
 

@@ -5,7 +5,7 @@ const TERRES := ["vallee", "marais", "foret", "toundra", "volcan", "desert"]   #
 const PLAN := [["Vallée des Fougères", 0.50, 0.66, "#ff9a5c"], ["Marais aux Champilampes", 0.20, 0.72, "#3ce0c8"], ["Forêt des Arbres-Dragons", 0.80, 0.72, "#2cc79b"], ["Toundra des Mammoutons", 0.50, 0.42, "#a5b8ff"], ["Volcan Ronron", 0.80, 0.30, "#ff5b3a"], ["Désert des Os qui chantent", 0.84, 0.51, "#ffd166"], ["Falaises des Ptéroplumes", 0.17, 0.50, "#ff8ab0"], ["Archipel des Coquilles", 0.50, 0.90, "#2fb4ff"], ["Plateau des Géants", 0.22, 0.27, "#b98cff"], ["Le Cœur du Blanc", 0.51, 0.14, "#ffffff"]]
 var jeu; var police: FontVariation; var icones := {}; var t := 0.0
 var lignes: Array = []; var qui := ""; var lettre := 0.0; var apres := Callable()
-var avis := ""; var avis_t := 0.0; var g1 := ""; var g2 := ""; var g_t := 0.0; var g_id := ""
+var avis := ""; var avis_t := 0.0; var g1 := ""; var g2 := ""; var g_t := 0.0; var g_id := ""; var g_d := 5.0
 var menu := {}; var sel := 0; var zones: Array = []; var ecran := ""   # "", menu, roue, carte
 var chrono := 0.0; var voile := 0.0; var cartes := {}; var vr := false
 
@@ -29,8 +29,9 @@ func _process(dt: float) -> void:
 		if int(lettre) / 5 != av / 5 and lettre < str(lignes[0]).length(): Sons.jouer("mot", jeu.oreille(), 0.5)
 	queue_redraw()
 func toast(s: String) -> void: avis = s; avis_t = 4.5
-func gain(a: String, b: String) -> void: g1 = a; g2 = b; g_t = 4.0; g_id = ""
-func carte_empreinte(id: String) -> void: g1 = "Empreinte apprise : " + Empreintes.TOUT[id].nom; g2 = Empreintes.TOUT[id].aide; g_t = 5.0; g_id = id
+func gain(a: String, b: String) -> void: g1 = a; g2 = b; g_t = 4.0; g_d = 5.0; g_id = ""
+func carte_liane() -> void: g1 = "La liane d'Ougo"; g2 = jeu.touche("liane") + " accrocher une chose et la tirer      " + jeu.touche("inverse") + " se laisser emmener par elle"; g_t = 9.0; g_d = 9.0; g_id = "liane"; Sons.jouer("gagne", jeu.oreille(), 0.6)
+func carte_empreinte(id: String) -> void: g1 = "Empreinte apprise : " + Empreintes.TOUT[id].nom; g2 = Empreintes.TOUT[id].aide; g_t = 5.0; g_d = 5.0; g_id = id
 func parler(n: String, l: Array, f := Callable()) -> void: qui = n; lignes = l.duplicate(); lettre = 0.0; apres = f; jeu.heros.bloque = true
 func suite() -> void:
 	if lignes.is_empty(): return
@@ -77,6 +78,10 @@ func but_dessin(f: String, p: Vector2, c: Color, e: float) -> void:
 		var pts := PackedVector2Array(); for i in 17: var a := PI + i * PI / 16; pts.append(p + Vector2(cos(a) * k[0], sin(a) * k[0] * 0.92 + (5.0 if k[0] > 22 else 2.0)) * e)
 		draw_colored_polygon(pts, k[1])
 	for q in [Vector2(-9, -6), Vector2(3, -10), Vector2(10, -3)]: draw_circle(p + q * e, 3.0 * e, Color(1, 1, 0.9), true, -1, true)
+func liane_dessin(p: Vector2, s: float, vive := true) -> void: # une liane enroulee, avec son bout qui depasse
+	var pts := PackedVector2Array(); for i in 49: var a := i * 0.27; pts.append(p + Vector2(cos(a), sin(a)) * s * (0.16 + 0.62 * i / 48.0))
+	pts.append(pts[-1] + Vector2(-s * 0.02, s * 0.20)); pts.append(pts[-1] + Vector2(s * 0.10, s * 0.16)); pts.append(pts[-1] + Vector2(s * 0.20, s * 0.04))
+	for q in [[0.34, ENCRE], [0.19, Color("#4fd68a") if vive else Color("#8fb8a0")]]: draw_polyline(pts, q[1], s * q[0], true); draw_circle(pts[0], s * q[0] / 2, q[1], true, -1, true); draw_circle(pts[-1], s * q[0] / 2, q[1], true, -1, true)
 func flamme(p: Vector2, s: float, plein: bool) -> void:
 	var f := sin(t * 7.0 + p.x) * 0.06 if plein else 0.0
 	for k in [[1.0, OCRE if plein else Color("#7d6a78")], [0.6, JAUNE if plein else Color("#9a8894")]]:
@@ -120,6 +125,9 @@ func _jeu(S: Vector2) -> void:
 		var r2 := Rect2(b - Vector2(62, 66), Vector2(124, 124)); peau(r2, PEAU, 1.4); draw_texture_rect(icones[id], r2.grow(-5), false)
 		for k in Empreintes.TOUT[id].cout: pot(b + Vector2(-46 + k * 26, 48), true)
 		txt(Vector2(S.x / 2, S.y - 12), Empreintes.TOUT[id].nom, 22, ENCRE, HORIZONTAL_ALIGNMENT_CENTER, -1, 8)
+	if Etat.fait("su_liane"): # la liane est toujours la : son dessin et sa touche le rappellent, et brillent quand elle peut accrocher quelque chose
+		var prise := h.lie != null or h.cible_liane != null; var c := b + Vector2(232, 10); peau(Rect2(c - Vector2(36, 36), Vector2(72, 72)), Color("#fff3dc") if prise else Color("#f0cfa0")); liane_dessin(c + Vector2(-2, 3), 27.0 * (1.0 + (sin(t * 6.0) * 0.07 if prise else 0.0)), prise)
+		txt(Vector2(c.x, S.y - 12), jeu.touche("liane") + " Liane", 20, ENCRE, HORIZONTAL_ALIGNMENT_CENTER, -1, 8)
 	if lignes.is_empty():
 		var ty := S.y - 192; var inv := ""
 		if h.proche and is_instance_valid(h.proche): inv = jeu.touche("agir") + "  " + h.proche.invite()
@@ -133,9 +141,10 @@ func _jeu(S: Vector2) -> void:
 	else: _dialogue(S)
 	if chrono > 0.0: var r := Rect2(S.x / 2 - 70, 170, 140, 74); peau(r, JAUNE if chrono > 8.0 else Color("#ff8a6a"), 1.4); txt(Vector2(S.x / 2, 222), str(ceili(chrono)), 44, ENCRE, HORIZONTAL_ALIGNMENT_CENTER)
 	if g_t > 0.0:
-		var a := minf(1.0, minf(g_t, (5.0 - g_t) * 5.0 + 0.2)); var w := maxf(police.get_string_size(g1, 0, -1, 36).x, police.get_string_size(g2, 0, -1, 23).x) + (150 if g_id != "" else 0); var r := Rect2(S.x / 2 - w / 2 - 44, 108 - (1 - a) * 40, w + 88, 124); peau(r, PEAU, 1.6)
+		var a := minf(1.0, minf(g_t, (g_d - g_t) * 5.0 + 0.2)); var w := maxf(police.get_string_size(g1, 0, -1, 36).x, police.get_string_size(g2, 0, -1, 23).x) + (150 if g_id != "" else 0); var r := Rect2(S.x / 2 - w / 2 - 44, 108 - (1 - a) * 40, w + 88, 124); peau(r, PEAU, 1.6)
 		var dx := 0.0
-		if g_id != "": draw_texture_rect(icones[g_id], Rect2(r.position + Vector2(18, 4), Vector2(116, 116)), false); dx = 60.0
+		if g_id == "liane": liane_dessin(r.position + Vector2(76, 58), 42.0); dx = 60.0
+		elif g_id != "": draw_texture_rect(icones[g_id], Rect2(r.position + Vector2(18, 4), Vector2(116, 116)), false); dx = 60.0
 		txt(Vector2(S.x / 2 + dx, r.position.y + 54), g1, 36, OCRE, HORIZONTAL_ALIGNMENT_CENTER); txt(Vector2(S.x / 2 + dx, r.position.y + 94), g2, 23, ENCRE, HORIZONTAL_ALIGNMENT_CENTER)
 	elif avis_t > 0.0: var w := police.get_string_size(avis, 0, -1, 24).x; peau(Rect2(S.x / 2 - w / 2 - 30, 100, w + 60, 56), Color("#fff3dc")); txt(Vector2(S.x / 2, 137), avis, 24, ENCRE, HORIZONTAL_ALIGNMENT_CENTER)
 	elif jeu.objectif() != "" and lignes.is_empty(): txt(Vector2(S.x / 2, 66), jeu.objectif(), 23, ENCRE, HORIZONTAL_ALIGNMENT_CENTER, -1, 9)

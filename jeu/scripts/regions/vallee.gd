@@ -63,7 +63,7 @@ static func donnees() -> Dictionary:
 		{"g": "ronces", "id": "r1", "p": V.call(46.4, 10), "a": PI / 2}, {"g": "oeuf", "id": "oeuf_ronces", "don": "ocre", "p": V.call(57, 10), "a": -PI / 2},
 		# 5. le boulet a tirer avec la liane : une flamme de vie
 		{"g": "boulet", "id": "b1", "p": V.call(-44.6, 32)}, {"g": "oeuf", "id": "oeuf_boulet", "don": "vie", "p": V.call(-57, 32), "a": PI / 2},
-		{"g": "panneau", "p": V.call(-38.5, 28.6), "a": 1.2, "txt": ["Une spirale est gravée sur le boulet : la liane d'Ougo peut s'y accrocher.", "Lance la liane, puis recule."]},
+		{"g": "panneau", "p": V.call(-38.5, 28.6), "a": 1.2, "txt": ["Une spirale est gravée sur le boulet : la liane d'Ougo peut s'y accrocher.", "Lance ta liane, puis recule : le boulet te suivra."]},
 		# 6. le mur fissure : main bleue
 		{"g": "fissure", "id": "f1", "p": V.call(-46.6, 13), "a": PI / 2}, {"g": "oeuf", "id": "oeuf_bleu", "don": "main_bleue", "p": V.call(-57, 13), "a": PI / 2}, {"g": "fresque", "img": "fresque_mammouth", "p": V.call(-44.3, 20.5), "h": 2.8, "a": PI / 2, "l": 5.0},
 		# 7. le haut plateau, le Pteroplume, puis l'ile : main jaune
@@ -107,6 +107,7 @@ static func objectif(m: Monde) -> String:
 	if Etat.fait("auroch"): return "La vallée est sauvée. Une porte s'est ouverte à l'ouest !" if not Etat.fait("vu_marais") else ("Une porte s'est ouverte à l'est, vers la forêt !" if Etat.fait("salamandre") and not Etat.fait("vu_foret") else ("Une porte s'est ouverte au nord-ouest, vers la toundra !" if Etat.fait("cerf") and not Etat.fait("vu_toundra") else ("Une porte s'est ouverte au sud-est, vers le volcan !" if Etat.fait("mammouth") and not Etat.fait("vu_volcan") else ("Une porte s'est ouverte à l'est, au sud du village, vers le désert !" if Etat.fait("ronron") and not Etat.fait("vu_desert") else suite()))))
 	if m.heros.global_position.z > 44 and Etat.mains() == 0 and not Etat.fait("vu_meme"): return "Peins un bloc et sors du trou"
 	if not Etat.fait("vu_meme"): return "Va parler à Mémé Silex, au village"
+	if not Etat.fait("liane_lancee") and Etat.connus.has("bloc") and Etat.mains() < 3 and Vector2(m.heros.global_position.x, m.heros.global_position.z - 17.0).length() < 20.0: return "Essaie ta liane : peins un bloc, puis accroche-le avec " + m.jeu.touche("liane")
 	return "Trouve les trois Mains de couleur (%d sur 3)" % Etat.mains() if Etat.mains() < 3 else "Entre dans la grotte, tout au nord"
 
 static func parler(_m: Monde, x: Mecanisme) -> Array:
@@ -121,7 +122,7 @@ static func parler(_m: Monde, x: Mecanisme) -> Array:
 				if Etat.fait("ronron"): l = ["Le sol ronronne jusque sous mon lit ! Mes vieux os adorent ça.", "Cinq terres sur dix, petit poilu. Et la porte de l'est, au bout des prés du sud, se met à faire des ronds dans l'herbe ! Emporte à boire."]
 				if Etat.fait("reine"): l = ["Six terres sur dix ! Et mes rhumatismes dansent.", "On entend chanter jusqu'ici, quand le vent vient de l'est. Grand-Père Long-Cou a toujours eu une belle voix."]
 			elif Etat.ambres >= 8 and not Etat.fait("troc"): Etat.ambres -= 8; Etat.ocre_max += 1; Etat.faire("troc"); Sons.jouer("gagne", x.global_position); l = ["Oh, huit perles d'ambre ! Donne, donne !", "Tiens, un pot d'ocre bien rempli. Tu pourras peindre davantage."]
-			elif not Etat.fait("vu_meme"): Etat.faire("vu_meme"); l = ["Ougo ! Regarde au nord : le Blanc a tout effacé autour de la grotte.", "Ta main d'ocre se souvient de ce qu'elle touche. Touche, puis repeins. C'est ça, ton pouvoir.", "Trouve les trois Mains de couleur, cachées dans de gros œufs : à l'est, à l'ouest, et sur l'île du lac.", "Et si tu trouves huit perles d'ambre, je te ferai un beau troc."]
+			elif not Etat.fait("vu_meme"): Etat.faire("vu_meme"); l = ["Ougo ! Regarde au nord : le Blanc a tout effacé autour de la grotte.", "Ta main d'ocre se souvient de ce qu'elle touche. Touche, puis repeins. C'est ça, ton pouvoir.", "Et n'oublie pas la liane que je t'ai tressée, enroulée à ta taille ! Elle accroche les choses, même celles qui volent.", "Trouve les trois Mains de couleur, cachées dans de gros œufs : à l'est, à l'ouest, et sur l'île du lac.", "Et si tu trouves huit perles d'ambre, je te ferai un beau troc."]
 			elif Etat.mains() >= 3: l = ["Tu as les trois Mains ! File à la grotte, tout au nord."]
 			else:
 				var p: Array = [["main_rouge", "À l'est, deux dalles veulent être pesées en même temps."], ["main_bleue", "À l'ouest, un mur fissuré attend une grosse tête."], ["main_jaune", "Le Ptéroplume vit au plus haut du plateau, au nord-ouest."]].filter(func(q: Array) -> bool: return not Etat.fait(q[0]))

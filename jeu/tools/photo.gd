@@ -15,6 +15,8 @@ const VUES := {
 	"blanc": {"p": Vector3(8, 0, -40), "l": 0.15, "t": -0.35, "r": 13.0, "c": ["bloc"], "faits": ["main_rouge", "main_jaune"], "vers": 3.14},
 	"grotte_porte": {"p": Vector3(10, 0, -64), "l": 0.2, "t": -0.35, "r": 11.0, "c": ["bloc"], "faits": ["main_rouge", "main_jaune", "main_bleue"], "vers": 3.14},
 	"libellule": {"p": Vector3(44, 0, -46), "l": 0.9, "t": -0.4, "r": 9.0, "c": ["bloc"], "att": 70},
+	"liane_carte": {"p": Vector3(1, 0, 21.5), "l": 0.3, "t": -0.5, "r": 9.0, "c": ["bloc"], "faits": ["vu_meme"], "att": 50},
+	"liane_bloc": {"p": Vector3(1, 0, 23.5), "l": 0.3, "t": -0.5, "r": 9.0, "c": ["bloc", "feu"], "faits": ["vu_meme", "su_liane"], "f": [["bloc", Vector3(1.6, 0.1, 21.4)]], "att": 40},
 	"lib_dos": {"p": Vector3(49, 0, -40), "l": 3.4, "t": -0.62, "r": 9.0, "c": ["bloc"], "att": 70},
 	"lib_face": {"p": Vector3(46, 0, -42.5), "l": 0.0, "t": -0.62, "r": 9.0, "c": ["bloc"], "att": 70},
 	"lib_fleche": {"p": Vector3(46, 0, -42.5), "l": 1.6, "t": -1.3, "r": 4.0, "c": ["bloc"], "att": 6},

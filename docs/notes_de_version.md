@@ -1,4 +1,4 @@
-**Version 0.7.0**, la septième terre : les Falaises des Ptéroplumes.
+**Version 0.7.1**, des sauvegardes plus sûres.
 
 **Un jeu d'aventure et d'énigmes, pour PC Windows, PC VR, Quest 2 et Quest 3.** Ougo est un petit homme préhistorique. Sa main d'ocre se souvient des choses qu'elle touche, et il les repeint où il veut pour résoudre les énigmes.
 
@@ -9,6 +9,10 @@
 - `OUGO-Quest.apk` : pour un Quest 2, un Quest 3 ou un Quest 3S, sans PC. À installer avec SideQuest. Il s'installe par-dessus la version d'avant, en gardant la partie.
 
 Un seul fichier suffit, et ceux du PC ne s'installent pas. Les commandes sont dans le menu « Commandes » du jeu. Une partie commencée avec une version d'avant continue dans celle-ci.
+
+**Corrigé dans la 0.7.1**
+
+- Si le fichier de la partie est abîmé, le jeu ne recommence plus à zéro : il reprend la sauvegarde d'avant et le dit. Chaque sauvegarde est vérifiée avant de remplacer l'ancienne.
 
 **Nouveau dans la 0.7.0**
 

@@ -27,7 +27,7 @@ Jeu d'aventure et d'énigmes pour PC Windows, PC VR, Quest 2 et Quest 3. Ougo es
 - [OUGO-VR.exe](https://github.com/janintibo-art/ougo-la-main-docre/releases/latest/download/OUGO-VR.exe) : pour un casque relié au PC, par exemple un Quest avec Quest Link.
 - [OUGO-Quest.apk](https://github.com/janintibo-art/ougo-la-main-docre/releases/latest/download/OUGO-Quest.apk) : pour un Quest 2, un Quest 3 ou un Quest 3S, sans PC. À installer avec SideQuest.
 
-Les deux `.exe` pèsent environ 175 Mo et se lancent sans installation, l'APK pèse environ 150 Mo. Le jeu n'a pas de signature payante : si Windows affiche une fenêtre bleue, choisir « Informations complémentaires », puis « Exécuter quand même ».
+Les deux `.exe` pèsent environ 200 Mo et se lancent sans installation, l'APK pèse environ 170 Mo. Le jeu n'a pas de signature payante : si Windows affiche une fenêtre bleue, choisir « Informations complémentaires », puis « Exécuter quand même ».
 
 ## Contenu actuel
 

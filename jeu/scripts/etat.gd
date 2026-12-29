@@ -45,18 +45,41 @@ func mains() -> int:
 	for c in ["rouge", "jaune", "bleue"]: n += int(faits.has("main_" + c))
 	return n
 
-func sauver() -> void:
-	var f := FileAccess.open(fichier, FileAccess.WRITE)
-	if f: f.store_string(JSON.stringify({"v": 1, "connus": connus, "choisi": choisi, "ocre_max": ocre_max, "vie_max": vie_max, "vie": vie, "ambres": ambres, "faits": faits, "region": region, "pos": [pos.x, pos.y, pos.z], "joue": joue}))
-func existe() -> bool: return FileAccess.file_exists(fichier)
-func charger() -> bool:
-	if not existe(): return false
-	var d: Variant = JSON.parse_string(FileAccess.get_file_as_string(fichier))
-	if not d is Dictionary or not d.has("pos"): return false
+# ------------------------------------------------------------ la sauvegarde : ecrite a cote, relue, puis mise en place ; l'avant-derniere reste en secours
+var secouru := ""             # ce que la derniere lecture a du faire : "", "secours" (la precedente), "repare" (des morceaux manquaient)
+func _a_cote(quoi: String) -> String: return fichier.get_basename() + "." + quoi + ".json"
+func sauver() -> bool:
+	var neuve := _a_cote("neuve"); var f := FileAccess.open(neuve, FileAccess.WRITE); if f == null: return false
+	f.store_string(JSON.stringify({"v": 1, "connus": connus, "choisi": choisi, "ocre_max": ocre_max, "vie_max": vie_max, "vie": vie, "ambres": ambres, "faits": faits, "region": region, "pos": [pos.x, pos.y, pos.z], "joue": joue})); f.close()
+	if not _saine(_lire(neuve)): return false   # disque plein, ecriture coupee : l'ancienne partie ne bouge pas
+	if _saine(_lire(fichier)): DirAccess.rename_absolute(fichier, _a_cote("secours"))
+	return DirAccess.rename_absolute(neuve, fichier) == OK
+func existe() -> bool: return FileAccess.file_exists(fichier) or FileAccess.file_exists(_a_cote("secours"))
+func oublier() -> void: for f in [fichier, _a_cote("secours"), _a_cote("neuve"), _a_cote("abimee")]: if FileAccess.file_exists(f): DirAccess.remove_absolute(f)
+func _lire(f: String) -> Dictionary:
+	if not FileAccess.file_exists(f): return {}
+	var j := JSON.new(); return j.data if j.parse(FileAccess.get_file_as_string(f)) == OK and j.data is Dictionary else {}
+func _nombre(x: Variant) -> bool: return (x is float or x is int) and is_finite(x)
+func _terre(x: Variant) -> bool: return x is String and x.is_valid_identifier() and ResourceLoader.exists("res://scripts/regions/%s.gd" % x)
+func _place(x: Variant) -> bool: return x is Array and x.size() == 3 and x.all(func(q: Variant) -> bool: return _nombre(q) and absf(q) < 1000.0)
+func _saine(d: Dictionary) -> bool:
+	return d.get("connus") is Array and d.get("faits") is Dictionary and _terre(d.get("region")) and _place(d.get("pos")) and ["choisi", "ocre_max", "vie_max", "vie", "ambres"].all(func(k: String) -> bool: return _nombre(d.get(k)))
+func charger() -> bool: # la partie, sinon la precedente, sinon ce qu'on peut sauver du fichier abime
+	secouru = ""; var d := _lire(fichier)
+	if not _saine(d):
+		if FileAccess.file_exists(fichier): DirAccess.copy_absolute(fichier, _a_cote("abimee"))   # gardee a part : rien n'est jete
+		var s := _lire(_a_cote("secours"))
+		if _saine(s): d = s; secouru = "secours"
+		elif d.get("connus") is Array and d.get("faits") is Dictionary: secouru = "repare"
+		elif s.get("connus") is Array and s.get("faits") is Dictionary: d = s; secouru = "repare"
+		else: return false
+	var n := func(k: String, defaut: int, mini_: int, maxi_: int) -> int: return clampi(int(d[k]), mini_, maxi_) if _nombre(d.get(k)) else defaut
 	connus = []
-	for c in d.connus: if Empreintes.TOUT.has(c): connus.append(c)
-	choisi = int(d.choisi); ocre_max = int(d.ocre_max); vie_max = int(d.vie_max); vie = maxi(int(d.vie), 2); ambres = int(d.ambres); faits = d.faits; region = d.region; joue = float(d.get("joue", 0))
-	pos = Vector3(d.pos[0], d.pos[1], d.pos[2]); change.emit(); return true
+	for c in d.connus: if c is String and Empreintes.TOUT.has(c) and not connus.has(c): connus.append(c)
+	faits = d.faits; choisi = n.call("choisi", 0, 0, 9999); ocre_max = n.call("ocre_max", 3, 3, 99); vie_max = n.call("vie_max", 4, 4, 99); vie = clampi(n.call("vie", vie_max, 0, 99), 2, vie_max); ambres = n.call("ambres", 0, 0, 99999); joue = float(d.joue) if _nombre(d.get("joue")) else 0.0
+	region = d.region if _terre(d.get("region")) else "vallee"; var o: Vector3 = Monde.donnees(region).depart; pos = o
+	if region == d.get("region") and _place(d.get("pos")): pos = Vector3(d.pos[0], d.pos[1], d.pos[2])
+	change.emit(); return true
 func garder_reglages() -> void:
 	var f := FileAccess.open("user://reglages.json", FileAccess.WRITE)
 	if f: f.store_string(JSON.stringify(reglages))

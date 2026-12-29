@@ -58,7 +58,8 @@ func aller(n: String, ou: Variant = null, cap := PI) -> void:
 	w = create_tween(); w.tween_property(hud, "voile", 0.0, 0.7); occupe = false
 func garder() -> void:
 	if heros == null or auto: return
-	Etat.region = monde.nom; Etat.pos = heros.sur; _abri(monde.d); Etat.sauver(); Etat.region = monde.nom
+	Etat.region = monde.nom; Etat.pos = heros.sur; _abri(monde.d); if not Etat.sauver(): hud.toast("La partie n'a pas pu être sauvée. Le disque est peut-être plein.")
+	Etat.region = monde.nom
 func _abri(d: Dictionary) -> void: # chez un gardien deja soigne, on reprendra dehors
 	var a: Array = d.get("abri", [])
 	if not a.is_empty() and Etat.fait(a[0]) and Vector2(Etat.pos.x, Etat.pos.z).distance_to(a[1]) < a[2]: Etat.region = a[3]; Etat.pos = a[4]
@@ -72,8 +73,10 @@ func nouvelle() -> void:
 	Etat.neuf(); charger("vallee"); fermer(); joue = true
 	hud.parler("Ougo", ["Aïe, ma tête… J'ai dormi au fond de mon trou, moi ?", "Tiens, ma main droite est toute rouge. De l'ocre ? Et elle brille !", "Ce bloc de pierre a une main dessinée dessus. Et si je le touchais ?"])
 func continuer() -> void:
-	if Etat.charger(): _abri(Monde.donnees(Etat.region)); charger(Etat.region, Etat.pos); fermer(); joue = true
-	else: nouvelle()
+	if Etat.charger():
+		_abri(Monde.donnees(Etat.region)); charger(Etat.region, Etat.pos); fermer(); joue = true
+		if Etat.secouru != "": hud.toast({"secours": "Ta dernière sauvegarde était abîmée. J'ai repris celle d'avant.", "repare": "Ta sauvegarde était abîmée. J'ai repris ce qui restait."}[Etat.secouru])
+	else: hud.ouvrir_menu("Ta partie est illisible. Rien n'a été effacé.", [["Revenir au titre", titre], ["Commencer une nouvelle partie", recommencer]])
 func fermer() -> void:
 	hud.ecran = ""; get_tree().paused = false; heros.bloque = not hud.lignes.is_empty(); heros.e.coups.clear(); if vr == null and not auto: Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 func pause() -> void:

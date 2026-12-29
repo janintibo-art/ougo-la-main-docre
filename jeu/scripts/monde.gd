@@ -32,7 +32,7 @@ func construire(n: String) -> void:
 				continue
 			"boss": boss = {"salamandre": Salamandre, "cerf": Cerf, "mammouth": Mammouth, "ronron": Ronron, "reine": Reine, "auvent": Auvent, "baleine": Baleine, "geants": Geants}.get(o.id, Boss).new(); boss.m = self; boss.d = o; boss.position = p; add_child(boss); continue
 		if o.g == "ambre": o.id = "ambre_%s_%d" % [n, i]; i += 1
-		var x: Mecanisme = MecaForet.new() if o.g in MecaForet.GENRES else MecaPlateau.new() if o.g in MecaPlateau.PIERRES else MecaArchipel.new() if o.g in MecaArchipel.COQUES else MecaFalaises.new() if o.g in MecaFalaises.PLUMES else MecaDesert.new() if o.g in MecaDesert.SABLES else (MecaVolcan.new() if o.g in MecaVolcan.TRUCS else (MecaToundra.new() if o.g in MecaToundra.CHOSES else Mecanisme.new())); x.m = self; x.d = o; x.position = p; add_child(x)
+		var x: Mecanisme = MecaForet.new() if o.g in MecaForet.GENRES else MecaPapier.new() if o.g in MecaPapier.FEUILLES else MecaPlateau.new() if o.g in MecaPlateau.PIERRES else MecaArchipel.new() if o.g in MecaArchipel.COQUES else MecaFalaises.new() if o.g in MecaFalaises.PLUMES else MecaDesert.new() if o.g in MecaDesert.SABLES else (MecaVolcan.new() if o.g in MecaVolcan.TRUCS else (MecaToundra.new() if o.g in MecaToundra.CHOSES else Mecanisme.new())); x.m = self; x.d = o; x.position = p; add_child(x)
 	blanc_r = []
 	for k in 3:
 		var b: Array = d.get("blancs", []); var z := Vector4.ZERO
@@ -171,7 +171,7 @@ func sommet(p: Vector3, y0: float, y1: float) -> float: # dessus du premier sol 
 	var r := get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(Vector3(p.x, y0, p.z), Vector3(p.x, y1, p.z), 1 | 4)); return r.position.y if r and r.normal.y > 0.35 else -99.0
 func creer_pont(a: Vector3, b: Vector3) -> Pont: var o := Pont.new(); o.m = self; o.a = a; o.b = b; add_child(o); return o
 func secousse(f: float) -> void: jeu.secousse = maxf(jeu.secousse, f)
-func creer_copie(id: String, p: Vector3, a: float) -> Node3D:
+func creer_copie(id: String, p: Vector3, a: float, copie := true) -> Node3D:
 	var o: Node3D
 	if Empreintes.TOUT[id].get("bete", false): o = Bete.new()
 	elif id in ["glacon", "traineau", "chouette"]: o = ObjetToundra.new()
@@ -181,7 +181,7 @@ func creer_copie(id: String, p: Vector3, a: float) -> Node3D:
 	elif id in ["bulle", "crabe", "nautile"]: o = ObjetArchipel.new()
 	elif id in ["eventail", "nuagedodu", "oeufballon"]: o = ObjetFalaises.new()
 	else: o = Objet.new()
-	o.m = self; o.id = id; o.position = p + Vector3.UP * 0.03; o.rotation.y = a; add_child(o); return o
+	o.m = self; o.id = id; o.copie = copie; o.position = p + Vector3.UP * 0.03; o.rotation.y = a; add_child(o); return o
 func brulant(p: Vector3) -> bool: return lave and cuit.hauteur(p.x, p.z) < eau - 0.25   # la lave est sous ce point
 func plouf(p: Vector3, f := 1.0) -> void: Sons.jouer("lave" if lave else ("pouf_mer" if nues else "plouf"), p, f); eclaboussure(Vector3(p.x, eau, p.z), goutte)
 var dits := {}

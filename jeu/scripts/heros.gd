@@ -93,7 +93,7 @@ func _physics_process(dt: float) -> void:
 		elif plane: poser_ptero()
 		elif a_crever(): a_crever().crever()
 	if e.prendre("liane"): lacher() if lie else lancer()
-	if e.prendre("inverse") and lie: inverse = not inverse; ecart = (global_position - lie.global_position) if inverse else (lie.global_position - global_position); ecart = Vector3(0, -1.7, 0) if inverse and lie.is_in_group("vole") else ecart; Sons.jouer("liane", global_position)
+	if e.prendre("inverse") and lie and not lie.is_in_group("loin"): inverse = not inverse; ecart = (global_position - lie.global_position) if inverse else (lie.global_position - global_position); ecart = Vector3(0, -1.7, 0) if inverse and lie.is_in_group("vole") else ecart; Sons.jouer("liane", global_position)
 	if e.prendre("effacer"): tout_effacer()
 	_viser()
 	if e.prendre("peindre"): peindre()
@@ -227,12 +227,17 @@ func _viser() -> void:
 	if m.nues and id in PASSENT and not pose_ok and m.hauteur(global_position.x + but.x, global_position.z + but.z) < m.eau: refus = "Ça passe à travers ! Rien ne flotte sur la mer de nuages."
 	if id == "eventail" and pose_ok and _sur_du_mou(pose_pos): pose_ok = false; refus = "Elle éternue et saute par terre ! Il lui faut un sol dur."
 	voilee = false; if pose_ok and (m.lave or m.voiles) and not get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(global_position + Vector3.UP * 0.65, pose_pos + Vector3.UP * 0.3, 16)).is_empty(): pose_ok = false; voilee = true   # la main d'Ougo ne traverse pas un voile de vapeur
+	pointille = _un_pointille(id, global_position + but); if pointille: pose_pos = pointille.global_position; pose_ok = true; refus = ""; voilee = false; a_nouer = null
 	if not pose_ok: pose_pos = global_position + but; pose_pos.y = maxf(m.hauteur(pose_pos.x, pose_pos.z), global_position.y)
-	fantome.visible = proche == null or e.vise != null; fantome.global_position = pose_pos; fantome.rotation.y = atan2(but.x, but.z)
+	fantome.visible = proche == null or e.vise != null; fantome.global_position = pose_pos; fantome.rotation.y = pointille.rotation.y if pointille else atan2(but.x, but.z)
 	for q in Modele.maillages(fantome): q.material_override.set_shader_parameter("ok", (2.0 if a_nouer else 1.0) if pose_ok else 0.0)
 	if id == "eventail" and pose_ok and fantome.visible: _montrer_vent()
 	if id == "crabe" and pose_ok and fantome.visible: anneau.visible = true; anneau.global_position = pose_pos + ObjetArchipel.cote_de(fantome.rotation.y) * (1.5 + 0.5 * fmod(t, 1.0)) + Vector3.UP * 0.1; anneau.scale = Vector3.ONE * (0.75 - 0.35 * fmod(t, 1.0))
 	if id in ["grenouille", "chouette"] and pose_ok and fantome.visible: anneau.visible = true; anneau.global_position = (arrivee(pose_pos, but.normalized()) if id == "grenouille" else ObjetToundra.depose(m, pose_pos, but.normalized())) + Vector3.UP * 0.08; anneau.scale = Vector3.ONE * (1.0 + sin(t * 6.0) * 0.08)
+var pointille: Node3D = null   # le dessin commence que la main vient finir
+func _un_pointille(id: String, p: Vector3) -> Node3D:
+	for x in get_tree().get_nodes_in_group("pointilles"): if x.d.e == id and Vector2(p.x - x.global_position.x, p.z - x.global_position.z).length() < x.d.get("r", 1.5) + 0.4 and absf(x.global_position.y - global_position.y) < 2.4: return x
+	return null
 const PASSENT := ["rondin", "filant", "glacon", "os"]   # ce qui flotterait sur de l'eau
 func _sur_du_mou(p: Vector3) -> bool: var r := get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(p + Vector3.UP * 0.2, p + Vector3.DOWN * 0.3, 4)); return not r.is_empty() and r.collider is Objet and (r.collider.id == "nuagedodu" or r.collider.leger())
 func _montrer_vent() -> void: # tout le ruban est deja dessine, tournant compris
@@ -346,6 +351,7 @@ func peindre() -> void:
 		elif poils: m.hud.toast("Il y a des poils de chat partout ! La peinture ne tient pas.")
 		elif id == "geyser": m.astuce("geyser", "Un geyser ne perce que le vrai sol, bien plat.")
 		return
+	if not sur_lui and is_instance_valid(pointille) and pointille and not pointille.fini and pointille.d.e == id: geste = 0.45; Sons.jouer("peindre", global_position); pointille._remplir(null, self); pointille = null; return
 	if id in ["tortue", "geyser"]: var porte := _dessous(); for c in copies.duplicate(): if c.id == id and c not in porte: copies.erase(c); c.effacer()   # une seule tortue, un seul geyser a la fois
 	var garde: Array = (_dessous() if m.lave or m.nues or sur_nuage > 0.0 else []) + ([a_nouer] if id in ["oeufballon", "bulle"] and is_instance_valid(a_nouer) and a_nouer else [bulle] if sous and is_instance_valid(bulle) else [])   # au-dessus de la lave, ce qui porte Ougo ne s'efface pas
 	while cout_total() + int(i.cout) > Etat.ocre_max and not copies.is_empty(): # la plus ancienne s'efface
@@ -375,7 +381,7 @@ func _cherche_liane() -> Node3D:
 	for o in get_tree().get_nodes_in_group("liable"):
 		if o.is_queued_for_deletion() or (o is Objet and o.id == "filant" and o._dessus(global_position, 1.45)): continue   # jamais la feuille ou l'on se tient
 		if m.voiles and _rideau(o.global_position + Vector3.UP * 0.4): continue
-		var v: Vector3 = o.global_position - global_position; var l := Vector2(v.x, v.z).length(); var vol: bool = o.is_in_group("vole")
+		var v: Vector3 = o.global_position - global_position; var l := Vector2(v.x, v.z).length(); var vol: bool = o.is_in_group("vole") or o.is_in_group("loin")
 		if o is Objet and v.y < -0.25 and l < 1.3: continue   # ni la chose sous ses pieds
 		if l > (8.0 if vol else 6.5) or absf(v.y) > (6.0 if vol else 3.5): continue
 		var angle := devant().angle_to(Vector3(v.x, 0, v.z).normalized()) if l > 0.2 else 0.0
@@ -388,7 +394,7 @@ func lancer() -> void:
 	var o := _cherche_liane()
 	if o == null: Sons.jouer("non", global_position); return
 	lie = o; ecart = o.global_position - global_position; inverse = false; geste = 0.4; Sons.jouer("liane", global_position)
-	if not Etat.fait("liane_lancee"): Etat.faire("liane_lancee"); m.hud.toast("Accroché ! Marche : il te suit. Avec " + m.jeu.touche("inverse") + ", c'est toi qui le suis." if o is Objet else "Accroché ! Avec " + m.jeu.touche("inverse") + ", laisse-toi emmener.")
+	if not Etat.fait("liane_lancee"): Etat.faire("liane_lancee"); m.hud.toast("Accroché ! Marche : il te suit. Avec " + m.jeu.touche("inverse") + ", c'est toi qui le suis." if o is Objet else "Accroché ! Recule pour tirer." if o.is_in_group("loin") else "Accroché ! Avec " + m.jeu.touche("inverse") + ", laisse-toi emmener.")
 	if o is Objet: o.lie = self
 	if o is ObjetVolcan and o.id == "piment": var p := Vector3(ecart.x, 0, ecart.z); if p.length() < 2.8: p = (p.normalized() if p.length() > 0.2 else devant()) * 2.8; ecart = Vector3(p.x, ecart.y, p.z)   # au bout du fil, assez loin pour qu'un chat bondisse dessus sans ecraser Ougo
 var dit_mou := false

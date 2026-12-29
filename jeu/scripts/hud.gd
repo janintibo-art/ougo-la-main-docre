@@ -80,6 +80,9 @@ func but_dessin(f: String, p: Vector2, c: Color, e: float) -> void:
 		for z in [[1.0, ENCRE], [0.80, c]]: draw_circle(p + Vector2(-6, 3) * e, 13.5 * e * z[0], z[1], true, -1, true); draw_circle(p + Vector2(6, 1) * e, 14.5 * e * z[0], z[1], true, -1, true)
 		for x: float in [-6.0, 6.0]: draw_arc(p + Vector2(x, 0) * e, 3.6 * e, 0.3, PI - 0.3, 8, ENCRE, 2.2 * e, true)
 		return
+	if f == "tache": # une tache de couleur
+		for z in [[1.0, ENCRE], [0.80, c]]: for q: Array in [[0, 0, 13], [-11, 6, 6], [10, 8, 7], [8, -10, 5]]: draw_circle(p + Vector2(q[0], q[1]) * e, q[2] * e * z[0], z[1], true, -1, true)
+		return
 	if f == "porteur": # un vieux menhir, les yeux fermes
 		for z in [[1.0, ENCRE], [0.80, c]]: draw_circle(p + Vector2(0, -7) * e, 11.5 * e * z[0], z[1], true, -1, true); draw_circle(p + Vector2(0, 8) * e, 10.5 * e * z[0], z[1], true, -1, true)
 		for x: float in [-4.5, 4.5]: draw_arc(p + Vector2(x, -8) * e, 3.0 * e, 0.3, PI - 0.3, 8, ENCRE, 2.0 * e, true)

@@ -30,7 +30,7 @@ func construire(n: String) -> void:
 			"geyser", "pierre": # deja la avant Ougo : un geyser, et la vieille pierre qu'il fait danser
 				var x: Objet = ObjetVolcan.new() if o.g == "geyser" else Objet.new(); x.m = self; x.id = "geyser" if o.g == "geyser" else "bloc"; x.copie = false; x.position = p + Vector3.UP * (0.0 if o.g == "geyser" else 0.3); add_child(x); if o.g == "pierre": x.add_to_group("levables")
 				continue
-			"boss": boss = {"salamandre": Salamandre, "cerf": Cerf, "mammouth": Mammouth, "ronron": Ronron, "reine": Reine, "auvent": Auvent, "baleine": Baleine, "geants": Geants}.get(o.id, Boss).new(); boss.m = self; boss.d = o; boss.position = p; add_child(boss); continue
+			"boss": boss = {"salamandre": Salamandre, "cerf": Cerf, "mammouth": Mammouth, "ronron": Ronron, "reine": Reine, "auvent": Auvent, "baleine": Baleine, "geants": Geants, "blanc": Blanc}.get(o.id, Boss).new(); boss.m = self; boss.d = o; boss.position = p; add_child(boss); continue
 		if o.g == "ambre": o.id = "ambre_%s_%d" % [n, i]; i += 1
 		var x: Mecanisme = MecaForet.new() if o.g in MecaForet.GENRES else MecaPapier.new() if o.g in MecaPapier.FEUILLES else MecaPlateau.new() if o.g in MecaPlateau.PIERRES else MecaArchipel.new() if o.g in MecaArchipel.COQUES else MecaFalaises.new() if o.g in MecaFalaises.PLUMES else MecaDesert.new() if o.g in MecaDesert.SABLES else (MecaVolcan.new() if o.g in MecaVolcan.TRUCS else (MecaToundra.new() if o.g in MecaToundra.CHOSES else Mecanisme.new())); x.m = self; x.d = o; x.position = p; add_child(x)
 	blanc_r = []
@@ -203,7 +203,7 @@ func _process(dt: float) -> void:
 	noir = lerpf(noir, v, minf(1.0, dt * 3.0)); env.ambient_light_energy = amb * (1.0 - noir * 0.86); soleil.light_energy = ens * (1.0 - noir * 0.93)
 	for k in blanc_r.size():
 		var b: Array = d.blancs[k]
-		if Etat.fait(b[2]) and blanc_r[k] > 0.0: blanc_r[k] = maxf(0.0, blanc_r[k] - dt * 5.0); RenderingServer.global_shader_parameter_set(BLANCS[k], Vector4(b[0].x, 0, b[0].y, blanc_r[k]))
+		if Etat.fait(b[2]) and blanc_r[k] > 0.0: blanc_r[k] = maxf(0.0, blanc_r[k] - dt * (14.0 if b[2] == "blanc" else 5.0)); RenderingServer.global_shader_parameter_set(BLANCS[k], Vector4(b[0].x, 0, b[0].y, blanc_r[k]))
 
 func courant(p: Vector3) -> Vector3: # le plus fort des courants qui passent ici
 	var r := Vector3.ZERO; if not lagon: return r

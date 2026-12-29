@@ -236,7 +236,7 @@ func _viser() -> void:
 	if id in ["grenouille", "chouette"] and pose_ok and fantome.visible: anneau.visible = true; anneau.global_position = (arrivee(pose_pos, but.normalized()) if id == "grenouille" else ObjetToundra.depose(m, pose_pos, but.normalized())) + Vector3.UP * 0.08; anneau.scale = Vector3.ONE * (1.0 + sin(t * 6.0) * 0.08)
 var pointille: Node3D = null   # le dessin commence que la main vient finir
 func _un_pointille(id: String, p: Vector3) -> Node3D:
-	for x in get_tree().get_nodes_in_group("pointilles"): if x.d.e == id and Vector2(p.x - x.global_position.x, p.z - x.global_position.z).length() < x.d.get("r", 1.5) + 0.4 and absf(x.global_position.y - global_position.y) < 2.4: return x
+	for x in get_tree().get_nodes_in_group("pointilles"): if x.accepte(id) and Vector2(p.x - x.global_position.x, p.z - x.global_position.z).length() < x.d.get("r", 1.5) + 0.4 and absf(x.global_position.y - global_position.y) < 2.4: return x
 	return null
 const PASSENT := ["rondin", "filant", "glacon", "os"]   # ce qui flotterait sur de l'eau
 func _sur_du_mou(p: Vector3) -> bool: var r := get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(p + Vector3.UP * 0.2, p + Vector3.DOWN * 0.3, 4)); return not r.is_empty() and r.collider is Objet and (r.collider.id == "nuagedodu" or r.collider.leger())
@@ -287,7 +287,7 @@ func _viser_pont(id: String) -> void:
 		fantome = Modele.creer(id, 0.0, 0.0); fantome_id = id; m.add_child(fantome); var sm := ShaderMaterial.new(); sm.shader = preload("res://shaders/pose.gdshader")
 		for q in Modele.maillages(fantome): q.material_override = sm; q.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	var a := devant(); if e.vise is Vector3: a = e.vise - global_position; a.y = 0; a = a.normalized() if a.length() > 0.3 else devant()
-	travee = _travee(a) if au_sol else []; refus = ""; voilee = false; if m.voiles and not travee.is_empty(): refus = m.refus(id, travee[1]) + m.refus(id, travee[0]); voilee = _rideau(travee[1] + Vector3.UP * 0.3); if refus != "" or voilee: travee = []
+	travee = _travee(a) if au_sol and not m.d.has("sans_pont") else []; refus = ""; voilee = false; if m.voiles and not travee.is_empty(): refus = m.refus(id, travee[1]) + m.refus(id, travee[0]); voilee = _rideau(travee[1] + Vector3.UP * 0.3); if refus != "" or voilee: travee = []
 	pose_ok = not travee.is_empty()
 	var p: Vector3 = travee[0] if pose_ok else global_position + a * 0.6; var q2: Vector3 = travee[1] if pose_ok else global_position + a * 3.6; var d := q2 - p
 	fantome.visible = pose_ok and (proche == null or e.vise != null); fantome.global_transform = Transform3D(Basis.looking_at(-d.normalized()).scaled_local(Vector3(1.15, 1.0, d.length() / 3.0)), (p + q2) / 2.0 + Vector3.DOWN * 0.25)
@@ -346,11 +346,12 @@ func peindre() -> void:
 	if not sur_lui and not pose_ok:
 		Sons.jouer("non", global_position); if refus != "": m.hud.toast(refus)
 		elif voilee and m.voiles: m.hud.toast(m.d.get("voile_dit", "Les côtes de Grand-Père arrêtent la main d'Ougo."))
-		elif i.get("pont", false): m.hud.toast("Il faut un vide devant toi, et une autre rive à moins de huit pas.")
+		elif i.get("pont", false): m.hud.toast(m.d.sans_pont if m.d.has("sans_pont") else "Il faut un vide devant toi, et une autre rive à moins de huit pas.")
 		elif voilee: m.hud.toast("La vapeur brouille tout ! Ougo ne peut pas peindre de l'autre côté.")
-		elif poils: m.hud.toast("Il y a des poils de chat partout ! La peinture ne tient pas.")
+		elif poils: m.hud.toast(m.d.poils_dit if m.d.has("poils_dit") else "Il y a des poils de chat partout ! La peinture ne tient pas.")
 		elif id == "geyser": m.astuce("geyser", "Un geyser ne perce que le vrai sol, bien plat.")
 		return
+	if not sur_lui and is_instance_valid(pointille) and pointille and not pointille.fini and pointille.accepte(id) and pointille.d.e != id: Sons.jouer("non", global_position); m.eclaboussure(pointille.global_position + Vector3.UP * 0.6, Color("#cfc8e6"), 10); m.hud.toast("Non, ce n'est pas ça. La peinture coule et s'en va."); return
 	if not sur_lui and is_instance_valid(pointille) and pointille and not pointille.fini and pointille.d.e == id: geste = 0.45; Sons.jouer("peindre", global_position); pointille._remplir(null, self); pointille = null; return
 	if id in ["tortue", "geyser"]: var porte := _dessous(); for c in copies.duplicate(): if c.id == id and c not in porte: copies.erase(c); c.effacer()   # une seule tortue, un seul geyser a la fois
 	var garde: Array = (_dessous() if m.lave or m.nues or sur_nuage > 0.0 else []) + ([a_nouer] if id in ["oeufballon", "bulle"] and is_instance_valid(a_nouer) and a_nouer else [bulle] if sous and is_instance_valid(bulle) else [])   # au-dessus de la lave, ce qui porte Ougo ne s'efface pas

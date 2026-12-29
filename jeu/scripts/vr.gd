@@ -76,7 +76,7 @@ func _commandes(dt: float, h: Heros, menu: bool) -> void:
 		if pt is Vector2: dessus = hud.survol(pt)
 		nav -= dt; var st := sg if sg.length() > sd.length() else sd
 		if st.length() > 0.6 and nav <= 0.0: nav = 0.25; hud.nav(int(signf(st.x)) if absf(st.x) > absf(st.y) else 0, int(-signf(st.y)) if absf(st.y) >= absf(st.x) else 0)
-		if A or (tir and (dessus or hud.ecran == "carte")): hud.valider()
+		if A or (tir and (dessus or hud.ecran in ["carte", "fin"])): hud.valider()
 		elif (M or B or X) and jeu.joue: jeu.fermer()
 		return
 	if not jeu.joue or jeu.occupe: return

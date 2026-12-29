@@ -158,7 +158,7 @@ func _input(ev: InputEvent) -> void:
 		return
 	if hud.ecran != "":
 		if ev is InputEventMouseButton:
-			if ev.pressed and ev.button_index == MOUSE_BUTTON_LEFT and (hud.survol(ev.position) or hud.ecran == "carte"): hud.valider()
+			if ev.pressed and ev.button_index == MOUSE_BUTTON_LEFT and (hud.survol(ev.position) or hud.ecran in ["carte", "fin"]): hud.valider()
 			return
 		if ev is InputEventJoypadButton and ev.button_index in [JOY_BUTTON_DPAD_UP, JOY_BUTTON_DPAD_DOWN, JOY_BUTTON_DPAD_LEFT, JOY_BUTTON_DPAD_RIGHT]:
 			if ev.pressed: hud.nav(int(ev.button_index == JOY_BUTTON_DPAD_RIGHT) - int(ev.button_index == JOY_BUTTON_DPAD_LEFT), int(ev.button_index == JOY_BUTTON_DPAD_DOWN) - int(ev.button_index == JOY_BUTTON_DPAD_UP))

@@ -13,6 +13,18 @@ const VUES := {
 	"pl_gorge": {"reg": "plateau", "p": Vector3(3, 0.2, -61), "l": 0.0, "t": -0.1, "r": 9.0, "c": ["marcheur"], "vers": 3.1, "att": 40},
 	"pl_dessus": {"reg": "plateau", "p": Vector3(0, 0.2, 0), "haut": 150.0},
 	"va_archipel": {"reg": "vallee", "p": Vector3(-35.6, 1, 58), "l": 3.14, "t": -0.12, "r": 8.0, "att": 60, "c": ["bloc"], "faits": ["auroch", "auvent"], "vers": 0.0},
+	"co_marge": {"reg": "coeur", "p": Vector3(1.5, 0.2, 10.5), "l": 0.3, "t": -0.35, "r": 14.0, "c": ["bloc", "rondin"], "vers": 3.4, "faits": ["co_pt_1", "co_pli_1", "co_sec_1"], "att": 60},
+	"co_ouest": {"reg": "coeur", "p": Vector3(-34.6, 0.2, 13), "l": 1.35, "t": -0.35, "r": 11.0, "c": ["bloc", "eventail"], "vers": 4.7, "faits": ["co_pt_1", "co_pli_1", "co_sec_1", "co_pli_2", "co_pli_3"], "att": 60},
+	"co_vent": {"reg": "coeur", "p": Vector3(-44.4, 0.2, -4), "l": 1.2, "t": -0.35, "r": 11.0, "c": ["eventail", "bloc"], "vers": 4.4, "faits": ["co_pt_1", "co_pli_1", "co_sec_1", "co_page", "co_pli_4"], "att": 60},
+	"co_est": {"reg": "coeur", "p": Vector3(44.6, 0.2, 5), "l": -1.2, "t": -0.4, "r": 13.0, "c": ["grillon", "marcheur", "tambour"], "vers": 1.2, "faits": ["co_pt_1", "co_pli_1", "co_sec_1", "co_pt_5", "co_pt_7", "co_pt_6", "co_pt_8"], "att": 60},
+	"co_nord": {"reg": "coeur", "p": Vector3(-6, 0.2, -31), "l": 0.25, "t": -0.4, "r": 12.0, "c": ["bloc", "rondin"], "vers": 3.6, "faits": ["co_pt_1", "co_pli_1", "co_sec_1"], "att": 60},
+	"co_haut": {"reg": "coeur", "p": Vector3(0, 0.2, 4), "l": 0.0, "t": -1.1, "r": 75.0, "c": ["bloc", "rondin"], "vers": 3.1, "faits": ["co_pt_1", "co_pli_1", "co_sec_1", "co_page", "co_cahier", "co_gomme"], "att": 60},
+	"bl_un": {"reg": "blanche", "p": Vector3(1, 0.2, 27), "l": 0.2, "t": -0.35, "r": 11.0, "c": ["bloc", "eventail"], "vers": 3.1, "att": 60},
+	"bl_deux": {"reg": "blanche", "p": Vector3(1.4, 0.2, 0.8), "l": 0.3, "t": -0.3, "r": 10.0, "c": ["eventail", "bloc"], "vers": 3.4, "faits": ["bl_pli_1"], "att": 60},
+	"bl_blanc": {"reg": "blanche", "p": Vector3(1.0, 0.2, -23.5), "l": 0.12, "t": -0.12, "r": 12.0, "c": ["bloc", "graine"], "vers": 3.1, "faits": ["bl_pli_1", "bl_pli_2", "bl_des_1", "bl_des_2"], "att": 10},
+	"bl_main": {"reg": "blanche", "p": Vector3(0.6, 0.2, -32.5), "l": 0.25, "t": -0.3, "r": 11.0, "c": ["bloc", "graine"], "vers": 3.1, "faits": ["bl_pli_1", "bl_pli_2", "bl_des_1", "bl_des_2", "bl_des_3", "bl_des_4", "bl_des_5", "bl_des_6"], "att": 10},
+	"bl_apres": {"reg": "blanche", "p": Vector3(1.6, 0.2, -30), "l": 0.2, "t": -0.25, "r": 14.0, "c": ["bloc", "graine"], "vers": 3.1, "faits": ["bl_pli_1", "bl_pli_2", "bl_pt_1", "bl_des_1", "bl_des_2", "bl_des_3", "bl_des_4", "bl_des_5", "bl_des_6", "blanc"], "att": 60},
+	"bl_fin": {"reg": "blanche", "p": Vector3(1.6, 0.2, -30), "l": 0.2, "t": -0.25, "r": 14.0, "c": ["bloc", "graine"], "vers": 3.1, "faits": ["blanc"], "ecran": "fin", "att": 60},
 	"co_un": {"reg": "coeur", "p": Vector3(1, 0.2, 51.5), "l": 0.35, "t": -0.3, "r": 9.0, "c": ["rondin", "bloc"], "vers": 3.1, "att": 40},
 	"co_deux": {"reg": "coeur", "p": Vector3(0.6, 0.2, 40), "l": 0.35, "t": -0.15, "r": 9.0, "c": ["rondin", "bloc"], "vers": 3.1, "faits": ["co_pt_1"], "att": 40},
 	"co_trois": {"reg": "coeur", "p": Vector3(2, 0.2, 28.5), "l": 0.2, "t": -0.45, "r": 10.0, "c": ["bloc", "rondin"], "vers": 3.1, "faits": ["co_pt_1", "co_pli_1"], "att": 60},
@@ -260,7 +272,7 @@ func _ready() -> void:
 		if v.has("canne"): var h: Heros = j.heros; var tt: Objet = j.monde.creer_copie("tortue", v.canne, v.vers); h.copies.append(tt); h.global_position = tt.global_position + Vector3.UP * 0.7; await images(12); var pi: Objet = j.monde.creer_copie("piment", tt.global_position + Vector3(sin(v.vers) * 2.4, 1.2, cos(v.vers) * 2.4), 0.0); h.copies.append(pi); h.lie = pi; pi.lie = h; h.ecart = pi.global_position - h.global_position
 		if v.has("apprend"): j.hud.carte_empreinte(v.apprend)
 		await images(v.get("att", 26) if not v.get("ptero") else 14)
-		if v.has("ecran"): j.hud.ecran = v.ecran; j.hud.sel = v.get("sel", 3); await images(3)
+		if v.has("ecran"): j.hud.ecran = v.ecran; j.hud.sel = v.get("sel", 3); j.hud.t_fin = 9.0; await images(3)
 		if v.has("haut"): j.cam.far = 500; j.set_process(false); j.cam.global_position = Vector3(0, v.haut, 95); j.cam.look_at(Vector3(0, 0, 6)); j.hud.visible = false; await images(3)
 		await photo(n); j.set_process(true); j.hud.visible = true
 	print("FPS ", Engine.get_frames_per_second()); get_tree().quit()

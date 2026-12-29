@@ -1,7 +1,7 @@
 class_name Hud extends Control
 # Tout l'affichage dessine : vie, ocre, empreinte choisie, dialogues, menus, roue, carte. Sert aussi de panneau en VR.
 const ENCRE := Color("#2b1220"); const PEAU := Color("#ffe6bf"); const OCRE := Color("#e8501f"); const JAUNE := Color("#ffc23a")
-const TERRES := ["vallee", "marais", "foret", "toundra", "volcan", "desert", "falaises", "archipel", "plateau"]   # celles qu'on peut visiter, dans l'ordre du plan
+const TERRES := ["vallee", "marais", "foret", "toundra", "volcan", "desert", "falaises", "archipel", "plateau", "coeur"]   # celles qu'on peut visiter, dans l'ordre du plan
 const PLAN := [["Vallée des Fougères", 0.50, 0.66, "#ff9a5c"], ["Marais aux Champilampes", 0.20, 0.72, "#3ce0c8"], ["Forêt des Arbres-Dragons", 0.80, 0.72, "#2cc79b"], ["Toundra des Mammoutons", 0.50, 0.42, "#a5b8ff"], ["Volcan Ronron", 0.80, 0.30, "#ff5b3a"], ["Désert des Os qui chantent", 0.84, 0.51, "#ffd166"], ["Falaises des Ptéroplumes", 0.17, 0.50, "#ff8ab0"], ["Archipel des Coquilles", 0.50, 0.90, "#2fb4ff"], ["Plateau des Géants", 0.22, 0.27, "#b98cff"], ["Le Cœur du Blanc", 0.51, 0.14, "#ffffff"]]
 var jeu; var police: FontVariation; var icones := {}; var t := 0.0
 var lignes: Array = []; var qui := ""; var lettre := 0.0; var apres := Callable()
@@ -117,10 +117,11 @@ func _draw() -> void:
 	var S := size; zones.clear()
 	if jeu == null: return
 	if ecran == "titre": _titre(S)
-	elif jeu.heros and jeu.joue and ecran != "carte": _jeu(S)
+	elif jeu.heros and jeu.joue and ecran not in ["carte", "fin"]: _jeu(S)
 	if ecran == "menu" or ecran == "titre": _menu(S)
 	elif ecran == "roue": _roue(S)
 	elif ecran == "carte": _carte(S)
+	elif ecran == "fin": _fin(S)
 	if voile > 0.0 and not vr: draw_rect(Rect2(Vector2.ZERO, S), Color(0.97, 0.93, 0.95, voile))
 
 func _jeu(S: Vector2) -> void:
@@ -231,13 +232,25 @@ func _carte(S: Vector2) -> void:
 	if cartes.has(jeu.monde.nom):
 		draw_texture_rect(cartes[jeu.monde.nom], q, false); draw_rect(q, ENCRE, false, 4.0); txt(Vector2(q.get_center().x, q.position.y + 30), "N", 28, OCRE, HORIZONTAL_ALIGNMENT_CENTER, -1, 9); var f := func(p: Vector2) -> Vector2: return q.position + (p / 160.0 + Vector2(0.5, 0.5)) * q.size
 		for l in dc.mots: txt(f.call(l[0]) + Vector2(0, 26), l[1], 17, ENCRE, HORIZONTAL_ALIGNMENT_CENTER, -1, 6)
-		for l in dc.buts: but_dessin("caillou" if l[0].begins_with("pg_caillou") else "perle" if l[1] == "perle" and dc.get("lagon", false) else "main" if l[0].begins_with("main_") else ("fleur" if l[0].begins_with("fleur_") else ("cristal" if l[0].begins_with("cristal_") else ("patte" if l[0].begins_with("patte_") else ("voix" if l[0].begins_with("voix_") else ("plume" if l[0].begins_with("fa_vent_") else "lampe"))))), f.call(l[1]), Color(l[2]) if Etat.fait(l[0]) else Color("#d8ccd8"), 0.76)
+		for l in dc.buts: but_dessin("tache" if l[0].begins_with("co_") else "caillou" if l[0].begins_with("pg_caillou") else "perle" if l[1] == "perle" and dc.get("lagon", false) else "main" if l[0].begins_with("main_") else ("fleur" if l[0].begins_with("fleur_") else ("cristal" if l[0].begins_with("cristal_") else ("patte" if l[0].begins_with("patte_") else ("voix" if l[0].begins_with("voix_") else ("plume" if l[0].begins_with("fa_vent_") else "lampe"))))), f.call(l[1]), Color(l[2]) if Etat.fait(l[0]) else Color("#d8ccd8"), 0.76)
 		var p: Vector2 = f.call(Vector2(jeu.heros.global_position.x, jeu.heros.global_position.z)); draw_circle(p, 12 + sin(t * 6) * 2, ENCRE, true, -1, true); draw_circle(p, 8, OCRE, true, -1, true)
 	else: txt(q.get_center(), "Sous la terre, pas de carte.", 24, ENCRE, HORIZONTAL_ALIGNMENT_CENTER)
 	var m := Rect2(r.position + Vector2(710, 90), Vector2(640, 610)); txt(m.position + Vector2(0, -26), "Le monde d'Ougo", 32, OCRE)
 	for i in PLAN.size():
 		var vue: bool = i == 0 or (i < TERRES.size() and Etat.fait("vu_" + TERRES[i])); var z: Array = PLAN[i]; var p := m.position + Vector2(z[1], z[2]) * m.size; var pts := PackedVector2Array(); for k in 24: var a := k * TAU / 24; pts.append(p + Vector2(cos(a) * 72, sin(a) * 42) * (1 + sin(a * 3 + i) * 0.12 + sin(a * 7 + i * 2) * 0.05))
 		draw_colored_polygon(pts, Color(z[3]) if vue else Color("#efe6e6")); pts.append(pts[0]); draw_polyline(pts, ENCRE, 3.0 if vue else 2.0, true); txt(p + Vector2(0, 60), z[0], 15, ENCRE, HORIZONTAL_ALIGNMENT_CENTER, -1, 5, Color("#f7dcb0")); if not vue: txt(p + Vector2(0, 9), "effacé", 17, Color("#a795a5"), HORIZONTAL_ALIGNMENT_CENTER)
+func ouvrir_fin() -> void: jeu.get_tree().paused = true; ecran = "fin"; Input.mouse_mode = Input.MOUSE_MODE_VISIBLE; t_fin = 0.0
+var t_fin := 0.0
+const MAINS_FIN := [["L'Auroch", "#ff6f61"], ["La Salamandre", "#5fd08a"], ["Le Grand Cerf", "#8fbf4a"], ["Le Mammouth", "#8f86e8"], ["Ronron", "#ff8a4a"], ["La Reine", "#f0b040"], ["Le Vieux Ptéro", "#ff8fa8"], ["La Baleine", "#35b8e0"], ["Les Géants", "#a07ae0"]]
+func _fin(S: Vector2) -> void: # la derniere page : une main pour chaque gardien, et celle du Blanc au milieu
+	t_fin += 1.0 / 60.0; var r := Rect2(S / 2 - Vector2(700, 380), Vector2(1400, 760)); peau(r, Color("#fff6e4"), 3.0); var c := r.get_center()
+	txt(Vector2(c.x, r.position.y + 84), "Le monde a retrouvé ses couleurs", 46, OCRE, HORIZONTAL_ALIGNMENT_CENTER)
+	for i in 9:
+		var k := clampf(t_fin * 1.6 - i * 0.35, 0.0, 1.0); if k <= 0.0: continue
+		var a := -PI / 2 + i * TAU / 9.0; var p := c + Vector2(cos(a) * 460, 20 + sin(a) * 205); main_dessin(p, 46 * (1.35 - 0.35 * k), Color(MAINS_FIN[i][1])); txt(p + Vector2(0, 54), MAINS_FIN[i][0], 19, ENCRE, HORIZONTAL_ALIGNMENT_CENTER)
+	var g := clampf(t_fin * 1.2 - 4.0, 0.0, 1.0); if g > 0.0: main_dessin(c + Vector2(-70, 20), 92 * (1.35 - 0.35 * g), OCRE); main_dessin(c + Vector2(82, 34), 62 * (1.35 - 0.35 * g), Color("#c9bfe6"))
+	if g > 0.0: txt(c + Vector2(0, 112), "Ougo et le Blanc", 24, ENCRE, HORIZONTAL_ALIGNMENT_CENTER)
+	txt(Vector2(c.x, r.end.y - 70), "OUGO, la Main d'Ocre. Une aventure dessinée du bout des doigts.", 24, ENCRE, HORIZONTAL_ALIGNMENT_CENTER); txt(Vector2(c.x, r.end.y - 32), "Merci d'avoir joué. Il reste des œufs, des crayons et de l'ambre à trouver !", 20, OCRE, HORIZONTAL_ALIGNMENT_CENTER)
 func colonnes() -> int: return 4 if Etat.connus.size() <= 16 else 5
 func nav(dx: int, dy: int) -> void:
 	var n := zones.size()
@@ -249,4 +262,4 @@ func survol(p: Vector2) -> bool:
 func valider() -> void:
 	if ecran in ["menu", "titre"] and sel < menu.l.size(): Sons.jouer("dalle", jeu.oreille(), 0.5); menu.l[sel][1].call()
 	elif ecran == "roue": Etat.choisi = sel; Etat.change.emit(); jeu.fermer()
-	elif ecran == "carte": jeu.fermer()
+	elif ecran in ["carte", "fin"]: jeu.fermer()

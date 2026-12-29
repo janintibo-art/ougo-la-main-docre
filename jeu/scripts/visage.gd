@@ -1,7 +1,7 @@
 class_name Visage extends Node
 # Des yeux qui clignent, et qui rient. Les paupieres sont deux petites pieces posees sur les yeux, montrees seulement quand il le faut.
 const TOUS := ["tete", Vector3(0.135, 0.330, 0.315), Vector3(0.049, 0.070, 0.031)]   # la tete commune des villageois
-const PEAUX := {"ougo": "#f5a978", "bassine": "#eda77f", "bourdon": "#e2a175", "bigorneau": "#8a5236", "pilou": "#d99a6c", "nacre": "#6f3f2a", "braisette": "#f2ab81", "chasseur": "#aa653d", "floc": "#e2a175", "flocon": "#905638", "givre": "#db9b78", "goutte": "#cb8b6c", "meme": "#db8e63", "moufle": "#c57a4d", "pepin": "#905638", "pip": "#c57a4d", "roselin": "#aa653d", "seve": "#b67149"}
+const PEAUX := {"ougo": "#f5a978", "bassine": "#eda77f", "bourdon": "#e2a175", "bigorneau": "#8a5236", "pilou": "#d99a6c", "nacre": "#6f3f2a", "braisette": "#f2ab81", "chasseur": "#aa653d", "floc": "#e2a175", "flocon": "#905638", "givre": "#db9b78", "goutte": "#cb8b6c", "meme": "#db8e63", "moufle": "#c57a4d", "pepin": "#905638", "pip": "#c57a4d", "roselin": "#aa653d", "seve": "#b67149", "grondin": "#c98a62", "caillette": "#8a5236", "tempo": "#5f3524"}
 const AUTRES := {   # piece, centre d'un oeil, demi-tailles, peau
 	"ficelle": ["tete", Vector3(0.093, 0.328, 0.291), Vector3(0.074, 0.103, 0.039), "#ecb16d"], "grain": ["tete", Vector3(0.096, 0.302, 0.301), Vector3(0.062, 0.076, 0.026), "#cb835a"],
 	"ploum": ["tete", Vector3(0.070, 0.207, 0.203), Vector3(0.057, 0.071, 0.028), "#9a6240"], "rondine": ["tete", Vector3(0.103, 0.316, 0.300), Vector3(0.074, 0.089, 0.036), "#95583b"],

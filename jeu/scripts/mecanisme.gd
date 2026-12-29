@@ -26,7 +26,7 @@ func _ready() -> void:
 			corps = Modele.creer(d.m); corps.scale = Vector3.ONE * float(d.get("s", 1.0)); add_child(corps); _solide(cylindre(0.35, 1.3), 0.65, 4); add_to_group("interactif"); portee = 2.2; if d.has("bain") and Etat.fait("ronron"): position = d.bain; position.y = m.hauteur(position.x, position.z) + 0.05; portee = 3.6   # les bains fument de nouveau
 			for n in corps.get_children(): n.set_meta("p", n.position)
 			visage = Visage.poser(corps, d.m)
-		"dalle": corps = Modele.creer("dalle"); add_child(corps)
+		"dalle": corps = Modele.creer("dalle"); add_child(corps); corps.scale = Vector3.ONE * float(d.get("s", 1.0))
 		"porte": corps = Modele.creer("porte"); add_child(corps); _solide(boite(Vector3(4.2, 14, 0.6)), 7.0); if Etat.fait(id): _ouvrir(true)
 		"ronces": corps = Modele.creer("ronces"); add_child(corps); add_to_group("brulables"); _solide(boite(Vector3(4.4, 14, 0.9)), 7.0); if Etat.fait(id): queue_free()
 		"fissure": corps = Modele.creer("fissure"); add_child(corps); corps.scale = Vector3(1.15, 1.1, 1.1); _solide(boite(Vector3(4.4, 14, 1.2)), 7.0); add_to_group("fissures"); if Etat.fait(id): queue_free()
@@ -267,4 +267,4 @@ func _physics_process(dt: float) -> void:
 				if int(trajet) % n != i: trajet = float(int(trajet) % n); reste = 3.0 if int(trajet) == 0 else (2.0 if int(trajet) == 3 else 0.0)
 			i = int(trajet) % n; a = pts[i]; b = pts[(i + 1) % n]; global_position = a.lerp(b, fposmod(trajet, 1.0)) + Vector3.UP * sin(t * 2.0) * 0.12
 			rotation.y = lerp_angle(rotation.y, atan2(b.x - a.x, b.z - a.z), dt * 3.0); corps.get_node("aileG").rotation.z = sin(t * 40.0) * 0.35; corps.get_node("aileD").rotation.z = -sin(t * 40.0) * 0.35
-func _sur(p: Vector3) -> bool: var v := p - global_position; return absf(v.y) < 0.8 and Vector2(v.x, v.z).length() < 1.05
+func _sur(p: Vector3) -> bool: var v := p - global_position; return absf(v.y) < 0.8 and Vector2(v.x, v.z).length() < (1.05 if not d.has("s") else 0.68)

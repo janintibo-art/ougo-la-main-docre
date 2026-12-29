@@ -25,6 +25,8 @@ func construire(n: String) -> void:
 				if Etat.fait(o.id): p += Vector3(5.5, 0, 3.0); p.y = cuit.hauteur(p.x, p.z)
 				var b := Objet.new(); b.m = self; b.id = "boulet"; b.copie = false; b.position = p + Vector3.UP * 1.15; add_child(b); continue
 			"pont": var po := Pont.new(); po.m = self; po.copie = false; po.a = o.de; po.b = o.vers; add_child(po); continue
+			"marcheur", "pierreorage": # un menhir qui marchait deja sans nous
+				var mh := ObjetPlateau.new(); mh.m = self; mh.id = "marcheur" if o.g == "marcheur" else "orage"; mh.copie = false; mh.rotation.y = o.get("a", 0.0); mh.position = p + Vector3.UP * 0.2; add_child(mh); mh.set_meta("nom", o.get("id", "")); continue
 			"geyser", "pierre": # deja la avant Ougo : un geyser, et la vieille pierre qu'il fait danser
 				var x: Objet = ObjetVolcan.new() if o.g == "geyser" else Objet.new(); x.m = self; x.id = "geyser" if o.g == "geyser" else "bloc"; x.copie = false; x.position = p + Vector3.UP * (0.0 if o.g == "geyser" else 0.3); add_child(x); if o.g == "pierre": x.add_to_group("levables")
 				continue

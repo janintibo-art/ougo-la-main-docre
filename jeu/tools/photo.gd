@@ -2,9 +2,14 @@ extends Node
 # Captures : godot res://tools/photo.tscn -- nom1 nom2 ...  (resultat dans captures/)
 var j: Jeu
 const VUES := {
-	"pl_menhir": {"reg": "plateau", "p": Vector3(-43.6, 0.2, 9.5), "l": 2.5, "t": -0.12, "r": 5.5, "c": ["marcheur"], "vers": -1.6, "f": [["marcheur", Vector3(-46, 0.1, 10)]], "att": 60},
-	"pl_miroir": {"reg": "plateau", "p": Vector3(44.5, 0.2, 8.5), "l": 0.25, "t": -0.4, "r": 8.0, "c": ["miroir"], "vers": 0.6, "f": [["miroir", Vector3(48, 0.1, 6)]], "att": 300},
-	"pl_dessus": {"reg": "plateau", "p": Vector3(6, 0.2, 34), "l": 0.3, "t": -0.4, "r": 14.0, "c": ["marcheur", "miroir", "orage"], "att": 40},
+	"pl_menhir": {"reg": "plateau", "p": Vector3(-50.5, 0.2, 14.5), "l": 1.3, "t": -0.2, "r": 9.0, "c": ["marcheur"], "vers": -1.6, "f": [["marcheur", Vector3(-53, 0.1, 17)]], "att": 60},
+	"pl_sillon": {"reg": "plateau", "p": Vector3(-38, 0.2, 2), "l": 0.9, "t": -0.6, "r": 14.0, "c": ["marcheur"], "vers": 0.0, "att": 200},
+	"pl_miroir": {"reg": "plateau", "p": Vector3(45.5, 0.2, 10), "l": 0.5, "t": -0.35, "r": 11.0, "c": ["miroir"], "vers": 0.6, "f": [["miroir", Vector3(49, 0.1, 6)]], "att": 300},
+	"pl_village": {"reg": "plateau", "p": Vector3(5, 0.2, 31), "l": 3.3, "t": -0.3, "r": 13.0, "c": ["marcheur"], "vers": 0.0, "att": 40},
+	"pl_geants": {"reg": "plateau", "p": Vector3(3, 0.2, 22), "l": 0.1, "t": 0.02, "r": 10.0, "c": ["marcheur"], "vers": 3.1, "att": 40},
+	"pl_marmite": {"reg": "plateau", "p": Vector3(-34, -1.5, -40), "l": 1.2, "t": -0.45, "r": 14.0, "c": ["orage"], "vers": -1.6, "f": [["orage", Vector3(-37, -1.5, -35.5)]], "att": 300},
+	"pl_rang": {"reg": "plateau", "p": Vector3(44, 0.2, -36.5), "l": 0.0, "t": -0.7, "r": 13.0, "c": ["marcheur"], "vers": 3.1, "att": 40},
+	"pl_dessus": {"reg": "plateau", "p": Vector3(0, 0.2, 0), "haut": 150.0},
 	"va_archipel": {"reg": "vallee", "p": Vector3(-35.6, 1, 58), "l": 3.14, "t": -0.12, "r": 8.0, "att": 60, "c": ["bloc"], "faits": ["auroch", "auvent"], "vers": 0.0},
 	"na_bouton": {"reg": "nacre", "p": Vector3(1.5, -4, 33), "l": 0.25, "t": 0.02, "r": 6.0, "c": ["bulle", "bloc"], "bulle": true, "att": 40},
 	"na_entree": {"reg": "nacre", "p": Vector3(0, -4, 33), "l": 0.2, "t": -0.1, "r": 9.0, "c": ["bulle", "bloc"], "bulle": true, "vers": 3.1, "att": 40},

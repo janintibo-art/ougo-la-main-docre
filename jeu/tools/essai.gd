@@ -1418,17 +1418,60 @@ func e150() -> void: # la Baleine quittee au milieu : elle reprend son souffle, 
 	w._pop(0); w._pop(1); h.global_position = w.global_position + Vector3(0, 0.6, -1.0); for i in 3: await tic(40); w.agir(h); await tic(20 if i == 2 else 420)
 	j.charger("nacre", h.sur); h = j.heros; await tic(60); w = j.monde.boss; verif("quitter pendant le dernier souffle ne bloque rien", not h.bloque and w.coups == 0 and not Etat.fait("baleine"))
 	Etat.faire("baleine"); j.charger("nacre", Vector3(34, 0.6, 11)); h = j.heros; await tic(90); verif("apres : la salle est vide et calme", h.au_sol and not j.monde.boss.corps.visible); j.charger("archipel", Vector3(3.4, 0.6, 12.6)); h = j.heros; await tic(60); verif("dehors, Ougo est au sec : %s" % h.global_position, h.au_sol and not h.sous)
-func e151() -> void: # le menhir : un pas par coup de tonnerre, et il pese comme trois
-	await partie("plateau", Vector3(-46, 0.2, 6), ["marcheur", "bloc"]); await tic(20); await aller(-46, 12, 0.3, 5.0); var b := await peins_la("bloc", Vector2(-46, 20), 60); verif("une pierre ne suffit pas", b != null and not j.monde.est_actif("pg_d1")); await coup("effacer", 20)
-	h.global_position = Vector3(-46, 0.1, 5.6); await tic(20); var x := await peins_la("marcheur", Vector2(-46, 20), 20); verif("un menhir peint", x != null); var z0: float = x.global_position.z; var c0: int = Tonnerre.de(j.monde).coups
-	verif("il ecrase la dalle : %s" % x.global_position, await attendre(func() -> bool: return j.monde.est_actif("pg_d1"), 24.0)); var n: int = Tonnerre.de(j.monde).coups - c0; verif("un pas par coup (%.2f m en %d coups)" % [x.global_position.z - z0, n], absf((x.global_position.z - z0) - n * 1.5) < 1.6 and absf(x.global_position.x + 46) < 0.1)
-	await tourner(-46, 20); await attendre(func() -> bool: return x.marche <= 0.0 and Tonnerre.de(j.monde).t < 2.0, 6.0); h.global_position = Vector3(-46, 0.1, x.global_position.z + 1.7); await tic(4); var z1: float = x.global_position.z; await tic(320); verif("Ougo devant : il attend poliment (%.2f)" % (x.global_position.z - z1), absf(x.global_position.z - z1) < 0.1)
-func e152() -> void: # le miroir tourne l'eclair d'un quart de tour, jusqu'a l'oeil
-	await partie("plateau", Vector3(45, 0.2, 7), ["miroir", "orage"]); await tic(330); verif("sans miroir, rien", not j.monde.est_actif("pg_o1"))
-	h.global_position = Vector3(46.5, 0.1, 6); await tic(10); var x := await peins_la("miroir", Vector2(60, 6), 10); h.global_position = Vector3(46, 0.1, 1); verif("un miroir en %s" % (x.global_position if x else null), x != null); verif("l'oeil s'ouvre", await attendre(func() -> bool: return j.monde.est_actif("pg_o1"), 5.0)); await tic(700); verif("il reste ouvert de coup en coup", j.monde.est_actif("pg_o1"))
-	await coup("effacer", 420); verif("sans le miroir, il se referme", not j.monde.est_actif("pg_o1"))
-	h.global_position = Vector3(44, 0.1, 6); var vie := Etat.vie; await tic(320); verif("l'eclair ne blesse pas Ougo : %s" % h.global_position, Etat.vie == vie and h.global_position.x > 44.3)
-func e153() -> void: # la pierre d'orage : pleine, partagee, puis pale
-	await partie("plateau", Vector3(41, 0.2, 6), ["orage"]); await tic(10); var a := await peins_la("orage", Vector2(60, 6), 10); await tourner(41, 20); verif("vide", a != null and not a.pleine()); h.global_position = Vector3(41, 0.1, 9); verif("l'eclair la remplit", await attendre(func() -> bool: return a.pleine(), 5.0))
-	h.global_position = Vector3(a.global_position.x, 0.1, a.global_position.z + 3.2); await tic(5); var b := await peins_la("orage", Vector2(a.global_position.x, 0), 30); verif("sa voisine se remplit aussi", b != null and b.pleine() and b.charge_ < a.charge_)
-	a.global_position = Vector3(48, 0.1, 16.7); await tic(20); verif("elle reveille l'oeil", j.monde.est_actif("pg_o1")); await tic(1000); verif("puis elle palit, et l'oeil se referme", not a.pleine() and not j.monde.est_actif("pg_o1"))
+func menhir_(nom: String) -> ObjetPlateau: # un menhir qui etait la avant Ougo
+	for x in get_tree().get_nodes_in_group("menhirs"): if x.m == j.monde and x.get_meta("nom", "") == nom: return x
+	return null
+func a_cote(x: float, z: float, y := 0.15) -> void: h.global_position = Vector3(x, j.monde.hauteur(x, z) + y, z); h.velocity = Vector3.ZERO; await tic(12)
+func tape(x: ObjetPlateau, n := 1) -> void: # attendre qu'il ait fini son pas, venir a cote, taper
+	await attendre(func() -> bool: return x.marche <= 0.0 and x.vire <= 0.0 and Tonnerre.de(j.monde).t < 2.2, 8.0); var p := x.global_position - x.global_basis.z * 1.5; h.global_position = Vector3(p.x, j.monde.sommet(p, p.y + 2.0, p.y - 2.0) + 0.1, p.z); h.velocity = Vector3.ZERO; await tic(6); await tourner(x.global_position.x, x.global_position.z); await tic(4); verif("on peut lui taper l'epaule", h.proche == x); for i in n: await coup("agir", 4)
+	h.global_position = Vector3(-38, 0.2, 10) if x.global_position.x < 0.0 else Vector3(44, 0.2, -36); h.velocity = Vector3.ZERO   # puis on se pousse : devant lui, il attendrait poliment
+	await tic(20 + 32 * n)
+func bute(x: ObjetPlateau) -> bool: # il marche jusqu'a ce que deux coups de suite ne le bougent plus
+	var c: int = Tonnerre.de(j.monde).coups; var f: int = x.fait_; var vus := 0
+	for i in 24:
+		await attendre(func() -> bool: return Tonnerre.de(j.monde).coups > c, 5.0); c = Tonnerre.de(j.monde).coups; await tic(70); vus = vus + 1 if x.fait_ == f else 0; f = x.fait_
+		if vus >= 2: return true
+	return false
+func e151() -> void: # le premier pas : la haie, puis la dalle dure
+	await partie("plateau", Vector3(-52, 0.2, 17), ["marcheur", "bloc"]); await tic(20); j.auto = true; await aller(-58.5, 17, 0.3, 4.0); verif("la haie arrete Ougo : %s" % h.global_position, h.global_position.x > -57.0)
+	await a_cote(-52, 17); var x := await peins_la("marcheur", Vector2(-60, 17), 20); verif("un menhir devant la haie", x != null); verif("il couche la haie", await attendre(func() -> bool: return Etat.fait("pg_haie"), 12.0)); var c0: int = Tonnerre.de(j.monde).coups; var x0: float = x.global_position.x
+	verif("il ecrase la dalle", await attendre(func() -> bool: return Etat.fait("pg_pas"), 40.0)); var n: int = Tonnerre.de(j.monde).coups - c0; verif("un pas par coup (%.2f m en %d coups)" % [x0 - x.global_position.x, n], absf((x0 - x.global_position.x) - n * 1.5) < 1.7 and absf(x.global_position.z - 17) < 0.15)
+	await coup("effacer", 20); await a_cote(-61, 17); var b := await peins_la("bloc", Vector2(-70, 17), 30); verif("on passe derriere lui", b != null); await a_cote(-65.6, 17); await tic(20); verif("Ougo seul ne pese pas assez", not j.monde.etats.get("pg_pas", false))
+func e152() -> void: # un coin, puis deux coins
+	await partie("plateau", Vector3(46, 0.2, 9), ["miroir", "orage"]); await tic(330); verif("sans miroir, rien", not Etat.fait("pg_oeil_1"))
+	await a_cote(47.5, 6); var x := await peins_la("miroir", Vector2(60, 6), 10); await a_cote(45, 1.5); verif("un miroir en %s" % (x.global_position if x else null), x != null); verif("le premier oeil s'ouvre", await attendre(func() -> bool: return Etat.fait("pg_oeil_1"), 5.0)); await coup("effacer", 10)
+	await a_cote(52.5, 32.6); var a := await peins_la("miroir", Vector2(70, 32.6), 10); await a_cote(55.6, 23.6); var b := await peins_la("miroir", Vector2(40, 23.6), 10); await a_cote(50, 27); await tic(300); verif("de face et a droite, l'eclair part au sud : l'oeil attend", a != null and b != null and not Etat.fait("pg_oeil_2")); await coup("effacer", 10)
+	await a_cote(54, 34.1); a = await peins_la("miroir", Vector2(54, 20), 10); await a_cote(55.5, 23.6); b = await peins_la("miroir", Vector2(40, 23.6), 10); await a_cote(50, 27); verif("deux miroirs font le tour : %s %s" % [a.global_position, b.global_position], await attendre(func() -> bool: return Etat.fait("pg_oeil_2"), 5.0))
+	verif("la main se detend", await attendre(func() -> bool: return meca("pg_caillou_2").ouvert >= 1.0, 4.0)); await a_cote(55, 14); await tourner(57, 14); await tic(6); await coup("agir", 30); verif("le deuxieme caillou", Etat.fait("pg_caillou_2"))
+	await a_cote(43, 6); var vie := Etat.vie; await tic(320); verif("l'eclair ne blesse pas Ougo : %s" % h.global_position, Etat.vie == vie and h.global_position.x > 43.3)
+func e153() -> void: # la pierre d'orage : de proche en proche, jusque dans le dos du totem
+	await partie("plateau", Vector3(-43.6, -1.4, -36), ["orage"]); await tic(10); var a := await peins_la("orage", Vector2(-60, -36), 10); await a_cote(-45, -33.6); verif("l'eclair la remplit", a != null and await attendre(func() -> bool: return a.pleine(), 5.0)); verif("l'oeil dort encore", not Etat.fait("pg_oeil_3"))
+	for q: Vector2 in [Vector2(-46.4, -34.3), Vector2(-48.3, -34.7), Vector2(-50.2, -35.6), Vector2(-52.2, -36.0), Vector2(-54.0, -36.0)]:
+		if Etat.fait("pg_oeil_3"): break
+		await a_cote(q.x + 1.45, q.y); var b := await peins_la("orage", Vector2(-70, q.y), 14); verif("de proche en proche %s" % q, b != null and b.pleine())
+	verif("il s'ouvre dans le dos du totem", await attendre(func() -> bool: return Etat.fait("pg_oeil_3"), 2.0)); await tic(1500); verif("puis elles palissent toutes", h.copies.all(func(c: Node) -> bool: return not c.pleine()))
+func e154() -> void: # deux yeux d'un coup
+	await partie("plateau", Vector3(-39.5, -1.4, -34.5), ["orage", "miroir"], ["pg_oeil_3"]); await tic(10); await a_cote(-38.6, -35.6); var a := await peins_la("orage", Vector2(-20, -35.6), 10); await a_cote(-38.6, -33.9); var b := await peins_la("orage", Vector2(-20, -33.9), 10); await a_cote(-40, -33)
+	verif("les deux pierres brillent, l'oeil proche s'ouvre", a != null and b != null and await attendre(func() -> bool: return a.pleine() and b.pleine() and j.monde.est_actif("pg_oeil_5"), 5.0)); verif("l'autre pas encore", not Etat.fait("pg_accord"))
+	await a_cote(-43, -34.5); var x := await peins_la("miroir", Vector2(-43, -50), 10); verif("le miroir", x != null and h.copies.size() == 3); await a_cote(-40, -40); verif("les deux ensemble", await attendre(func() -> bool: return Etat.fait("pg_accord"), 5.0)); await tic(150); await a_cote(-37.1, -45); await tourner(-35, -45); await tic(6); await coup("agir", 30); verif("le troisieme caillou", Etat.fait("pg_caillou_3"))
+func e155() -> void: # le sillon : le vieux menhir, et trois tapes
+	await partie("plateau", Vector3(-38, 0.2, 9), ["bloc"]); var x := menhir_("pg_vieux"); verif("il va au bout tout seul", await bute(x)); verif("premier coude : %s" % x.global_position, absf(x.global_position.x + 42) < 0.2 and absf(x.global_position.z - 6) < 0.2)
+	await tape(x); verif("il remonte", await bute(x)); verif("deuxieme coude : %s" % x.global_position, absf(x.global_position.x + 42) < 0.2 and absf(x.global_position.z + 1.5) < 0.25); await tape(x, 3)
+	verif("il trouve sa dalle : %s" % x.global_position, await attendre(func() -> bool: return Etat.fait("pg_tour"), 30.0)); verif("la main attend l'autre dalle", not meca("pg_caillou_1").actif); Etat.faire("pg_pas"); await tic(200); await a_cote(-45, 22); await tourner(-47, 22); await tic(6); await coup("agir", 30); verif("le premier caillou", Etat.fait("pg_caillou_1"))
+func e156() -> void: # le Rang d'Oignons
+	await partie("plateau", Vector3(44, 0.2, -36), ["bloc"]); var a := menhir_("pg_oignon_1"); var b := menhir_("pg_oignon_2"); var c := menhir_("pg_oignon_3")
+	await bute(c); await tape(c, 3); await bute(c); verif("le premier garde le mur : %s" % c.global_position, c.global_position.distance_to(Vector3(49.25, c.global_position.y, -49.25)) < 0.2)
+	await bute(a); await tape(a); await bute(a); await tape(a); await bute(a); verif("le deuxieme se serre derriere : %s" % a.global_position, a.global_position.distance_to(Vector3(47.75, a.global_position.y, -49.25)) < 0.2 and not Etat.fait("pg_rang"))
+	await tape(b, 2); await bute(b); await tape(b); await bute(b); verif("le troisieme aussi : %s" % b.global_position, b.global_position.distance_to(Vector3(46.25, b.global_position.y, -49.25)) < 0.2); verif("en rang d'oignons", Etat.fait("pg_rang")); await tic(60); verif("l'oeuf est la", meca("pg_oeuf_rang").visible)
+func e157() -> void: # les gens, les cailloux perdus, le troc
+	await partie("plateau", Vector3(6, 0.2, 31), ["bloc"]); for id in ["pg_grondin", "pg_caillette", "pg_tempo"]: verif(id + " parle", j.monde.region.parler(j.monde, meca(id)).size() > 1)
+	for i in range(1, 6):
+		var x := meca("pg_petit_%d" % i); await a_cote(x.global_position.x + 1.2, x.global_position.z); verif("petit caillou %d accessible : %s" % [i, h.global_position], h.au_sol and absf(h.global_position.y - x.global_position.y) < 0.8); await tourner(x.global_position.x, x.global_position.z); await tic(6); await coup("agir", 12); verif("ramasse", Etat.fait("pg_petit_%d" % i))
+	var v := Etat.vie_max; j.monde.region.parler(j.monde, meca("pg_caillette")); verif("une flamme", Etat.vie_max == v + 1); Etat.ambres = 21; var o := Etat.ocre_max; j.monde.region.parler(j.monde, meca("pg_grondin")); verif("un pot", Etat.ocre_max == o + 1 and Etat.ambres == 1)
+	for f in ["pg_haie", "pg_pas", "pg_tour"]: Etat.faire(f)
+	j.charger("plateau", Vector3(-55, 0.2, 17)); h = j.heros; j.auto = true; await tic(20); verif("la haie reste couchee", await aller(-62, 17, 0.5, 5.0))
+func e158() -> void: # Ougo se met en travers d'un menhir : personne n'est coince, et le menhir garde sa ligne
+	await partie("plateau", Vector3(-50, 0.2, 14), ["marcheur"]); await a_cote(-50, 10); var x := await peins_la("marcheur", Vector2(-50, 30), 20); var z0: float = x.global_position.z; var x0: float = x.global_position.x
+	for i in 8:
+		await attendre(func() -> bool: return x.marche > 0.4, 4.0); h.global_position = x.global_position + Vector3([0.5, -0.4, 0.0, 0.9][i % 4], 0.1, 1.15); h.velocity = Vector3.ZERO; await tic(110)
+	var pas: float = (x.global_position.z - z0) / 1.5; verif("toujours sur sa ligne : %s" % x.global_position, absf(x.global_position.x - x0) < 0.12); verif("un nombre rond de pas (%.2f)" % pas, absf(pas - roundf(pas)) < 0.1); verif("Ougo va bien : %s" % h.global_position, h.au_sol and h.global_position.y > -0.5 and h.global_position.y < 3.5)

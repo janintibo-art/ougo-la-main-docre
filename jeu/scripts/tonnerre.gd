@@ -1,7 +1,7 @@
 class_name Tonnerre extends Node3D
 # Le battement du plateau : toutes les trois secondes, les totems lancent leur eclair et les menhirs font un pas.
 # L'eclair va droit. Le miroir le tourne. La pierre d'orage le garde. Tout le reste l'arrete.
-const TEMPS := 3.2; const PORTEE := 26.0; const HAUT := 0.62; const REBONDS := 8
+const TEMPS := 3.2; const PORTEE := 45.0; const HAUT := 0.62; const REBONDS := 8
 var m; var t := 0.0; var coups := 0; var pointille: MeshInstance3D; var coup: MeshInstance3D; var vue := 0.0; var lueur := 0.0; var mat: StandardMaterial3D; var chemins: Array = []
 static func de(monde: Node3D) -> Tonnerre: # un seul par terre, cree quand on en a besoin
 	for x in monde.get_children(): if x is Tonnerre: return x
@@ -54,7 +54,8 @@ func _frapper() -> void:
 				_barre(st, p, q, 0.10); p = q
 			pres = minf(pres, h.global_position.distance_to(Geometry3D.get_closest_point_to_segment(h.global_position, a, b)))
 		_toucher(c)
-	coup.mesh = st.commit(); lueur = 0.45; Sons.jouer("eclair", chemins[0].pts[0], 0.8 if pres < 12.0 else 0.4); Sons.jouer("tonnerre", h.global_position, 0.6)
+	coup.mesh = st.commit(); lueur = 0.45; if pres < 30.0: Sons.jouer("eclair", h.global_position, 0.7 * (1.0 - pres / 32.0))
+	Sons.jouer("tonnerre", h.global_position, 0.55 if pres < 30.0 else 0.22)
 func _toucher(c: Dictionary) -> void:
 	var o: Object = c.bout; if o == null or not is_instance_valid(o): return
 	m.eclaboussure(c.pts[-1], Color("#fff3b0"), 8)

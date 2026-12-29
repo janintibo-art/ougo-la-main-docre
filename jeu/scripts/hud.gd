@@ -76,6 +76,10 @@ func but_dessin(f: String, p: Vector2, c: Color, e: float) -> void:
 	if f == "perle": # une perle dans sa coquille ouverte
 		for z in [[1.0, ENCRE], [0.74, Color("#fff0d8")]]: for i in 5: var a := PI * (1.1 + 0.2 * i); draw_circle(p + Vector2(cos(a) * 13.0, sin(a) * 12.0 + 3.0) * e, 7.0 * e * z[0], z[1], true, -1, true)
 		draw_circle(p + Vector2(0, 4) * e, 11.5 * e, ENCRE, true, -1, true); draw_circle(p + Vector2(0, 4) * e, 9.0 * e, c, true, -1, true); draw_circle(p + Vector2(-3, 1) * e, 2.6 * e, Color.WHITE, true, -1, true); return
+	if f == "caillou": # un caillou de Geant, qui dort
+		for z in [[1.0, ENCRE], [0.80, c]]: draw_circle(p + Vector2(-6, 3) * e, 13.5 * e * z[0], z[1], true, -1, true); draw_circle(p + Vector2(6, 1) * e, 14.5 * e * z[0], z[1], true, -1, true)
+		for x: float in [-6.0, 6.0]: draw_arc(p + Vector2(x, 0) * e, 3.6 * e, 0.3, PI - 0.3, 8, ENCRE, 2.2 * e, true)
+		return
 	if f == "voix": # Grande Voix : une conque
 		for z in [[2.8, ENCRE], [0.0, c]]:
 			draw_circle(p + Vector2(4, 3) * e, (12.5 + z[0]) * e, z[1], true, -1, true); draw_circle(p + Vector2(-8, -5) * e, (7.5 + z[0]) * e, z[1], true, -1, true); draw_circle(p + Vector2(-14.5, -12) * e, (4.0 + z[0]) * e, z[1], true, -1, true)
@@ -220,7 +224,7 @@ func _carte(S: Vector2) -> void:
 	if cartes.has(jeu.monde.nom):
 		draw_texture_rect(cartes[jeu.monde.nom], q, false); draw_rect(q, ENCRE, false, 4.0); txt(Vector2(q.get_center().x, q.position.y + 30), "N", 28, OCRE, HORIZONTAL_ALIGNMENT_CENTER, -1, 9); var f := func(p: Vector2) -> Vector2: return q.position + (p / 160.0 + Vector2(0.5, 0.5)) * q.size
 		for l in dc.mots: txt(f.call(l[0]) + Vector2(0, 26), l[1], 17, ENCRE, HORIZONTAL_ALIGNMENT_CENTER, -1, 6)
-		for l in dc.buts: but_dessin("perle" if l[1] == "perle" and dc.get("lagon", false) else "main" if l[0].begins_with("main_") else ("fleur" if l[0].begins_with("fleur_") else ("cristal" if l[0].begins_with("cristal_") else ("patte" if l[0].begins_with("patte_") else ("voix" if l[0].begins_with("voix_") else ("plume" if l[0].begins_with("fa_vent_") else "lampe"))))), f.call(l[1]), Color(l[2]) if Etat.fait(l[0]) else Color("#d8ccd8"), 0.76)
+		for l in dc.buts: but_dessin("caillou" if l[0].begins_with("pg_caillou") else "perle" if l[1] == "perle" and dc.get("lagon", false) else "main" if l[0].begins_with("main_") else ("fleur" if l[0].begins_with("fleur_") else ("cristal" if l[0].begins_with("cristal_") else ("patte" if l[0].begins_with("patte_") else ("voix" if l[0].begins_with("voix_") else ("plume" if l[0].begins_with("fa_vent_") else "lampe"))))), f.call(l[1]), Color(l[2]) if Etat.fait(l[0]) else Color("#d8ccd8"), 0.76)
 		var p: Vector2 = f.call(Vector2(jeu.heros.global_position.x, jeu.heros.global_position.z)); draw_circle(p, 12 + sin(t * 6) * 2, ENCRE, true, -1, true); draw_circle(p, 8, OCRE, true, -1, true)
 	else: txt(q.get_center(), "Sous la terre, pas de carte.", 24, ENCRE, HORIZONTAL_ALIGNMENT_CENTER)
 	var m := Rect2(r.position + Vector2(710, 90), Vector2(640, 610)); txt(m.position + Vector2(0, -26), "Le monde d'Ougo", 32, OCRE)

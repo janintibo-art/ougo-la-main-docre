@@ -37,7 +37,7 @@ func _ready() -> void:
 				o.tour = 2 if fini else DEPART[i]; o.angle = o._but(); o._tourne(1.0)
 		"totemt": corps = Modele.creer("totemt"); add_child(corps); rotation.y = d.n * PI / 2.0; _solide(cylindre(0.72, 2.0), 1.0); add_to_group("interactif"); portee = 1.8; Modele.param(corps.get_node("tete"), "couleur", CHOEUR[d.n].lerp(Color.WHITE, 0.25))
 		"course":
-			corps = Modele.creer("fanion"); add_child(corps); add_to_group("interactif"); portee = 2.0; _solide(cylindre(0.2, 2.5), 1.25); d.pts = d.pts.map(func(p: Vector3) -> Vector3: return p - Vector3.UP * 0.9 if d.get("air", false) else Vector3(p.x, (maxf(m.hauteur(p.x, p.z), m.eau) if m.lave else m.hauteur(p.x, p.z)) + p.y, p.z))
+			corps = Modele.creer("fanion"); add_child(corps); add_to_group("interactif"); portee = 2.0; _solide(cylindre(0.2, 2.5), 1.25); d.pts = d.pts.map(func(p: Vector3) -> Vector3: return p - Vector3.UP * 0.9 if d.get("air", false) else Vector3(p.x, (maxf(m.hauteur(p.x, p.z), m.eau) if m.lave or m.lagon else m.hauteur(p.x, p.z)) + p.y, p.z))
 			anneau = MeshInstance3D.new(); var to := TorusMesh.new(); to.inner_radius = 1.05; to.outer_radius = 1.4; anneau.mesh = to; anneau.material_override = BulleBlanche.uni(Color("#ffd23f")); anneau.top_level = true; anneau.visible = false; add_child(anneau)
 		"voyage": corps = Modele.creer("pierrevoyage"); add_child(corps); _solide(boite(Vector3(1.3, 2.6, 0.7)), 1.3); add_to_group("interactif"); portee = 2.2; actif = Etat.fait("voyage_" + id); _lum(Color("#ff8a4a"), 1.4, 5.0); _main()
 

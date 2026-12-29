@@ -112,7 +112,8 @@ const PIERRES := {"vallee_village": ["Village de la Vallée", "vallee", Vector3(
 	"toundra_village": ["Moufleville", "toundra", Vector3(-7.4, 0, 17.4), 1.0], "toundra_nord": ["Le Grand Sommeil", "toundra", Vector3(7.6, 0, -48.6), 0.7],
 	"volcan_village": ["Bouillotte-les-Bains", "volcan", Vector3(-9.0, 0, -16), 1.6], "volcan_sud": ["Le Panier", "volcan", Vector3(6.4, 0, 54.6), 0.0],
 	"desert_village": ["Côtelette-les-Dunes", "desert", Vector3(-7.2, 0, 4.4), 1.6], "desert_est": ["La Tête de Grand-Père", "desert", Vector3(51.2, 0, 4.2), 1.6],
-	"fa_village": ["Nid-sur-Nid", "falaises", Vector3(5.0, 0, 21.0), 1.6], "fa_sommet": ["Le Grand Perchoir", "falaises", Vector3(48.6, 0, -30.4), PI]}
+	"fa_village": ["Nid-sur-Nid", "falaises", Vector3(5.0, 0, 21.0), 1.6], "fa_sommet": ["Le Grand Perchoir", "falaises", Vector3(48.6, 0, -30.4), PI],
+	"ar_village": ["Port-Coquille", "archipel", Vector3(-12.0, 0, -30), 1.6], "ar_porte": ["L'Île Blanche, au fond", "archipel", Vector3(3.6, 0, 23.4), PI]}
 func pierres() -> Array: return PIERRES.keys().filter(func(k: String) -> bool: return Etat.fait("voyage_" + k))
 func voyager() -> void:
 	get_tree().paused = true; Input.mouse_mode = Input.MOUSE_MODE_VISIBLE; var l: Array = []

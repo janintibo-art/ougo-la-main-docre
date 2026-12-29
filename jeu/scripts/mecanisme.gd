@@ -13,8 +13,8 @@ func _ready() -> void:
 	g = d.g; id = d.get("id", ""); rotation.y = d.get("a", 0.0)
 	match g:
 		"source":
-			add_to_group("interactif"); portee = 2.3 if id != "tortue" else 3.2
-			var bete: bool = id in ["raptounet", "mammouton", "ptero", "luciole", "chouette"]
+			add_to_group("interactif"); portee = 2.3 if id not in ["tortue", "nautile"] else 3.4
+			var bete: bool = id in ["raptounet", "mammouton", "ptero", "luciole", "chouette", "bulle"]
 			corps = Modele.creer(id); add_child(corps); position.y += {"ptero": 0.35, "luciole": 1.1, "chouette": 0.9}.get(id, 0.0)
 			if not bete: _solide(boite(Empreintes.TOUT[id].boite), Empreintes.TOUT[id].h, 4)
 			if id in ["feu", "champilampe", "luciole"]: add_to_group("lumiere"); _lum(Color({"feu": "#ff9a4a", "champilampe": "#6ff5e0", "luciole": "#f4ff9a"}[id]), 1.1 if id != "luciole" else 0.1, 7.0)
@@ -181,6 +181,8 @@ func _physics_process(dt: float) -> void:
 				corps.position.y = absf(sin(t * 2.2)) * 0.05; corps.get_node("tete").rotation.z = sin(t * 1.3) * 0.12
 				if su: var v := h.global_position - global_position; if v.length() < 7.0: rotation.y = lerp_angle(rotation.y, atan2(v.x, v.z), dt * 3.0)
 			if id == "luciole": corps.position = Vector3(sin(t * 0.9) * 0.4, sin(t * 2.1) * 0.15, cos(t * 0.7) * 0.4); corps.rotation.y = t * 0.6; corps.get_node("aileG").rotation.z = sin(t * 38.0) * 0.4; corps.get_node("aileD").rotation.z = -sin(t * 38.0) * 0.4
+			if id == "bulle": corps.position.y = 0.25 + sin(t * 1.4) * 0.12; corps.get_node("poisson").rotation.y = sin(t * 0.8) * 0.9
+			if id == "nautile": global_position.y = m.eau + sin(t * 1.5) * 0.03; corps.rotation.x = sin(t * 1.2) * 0.03
 			if id == "filant": global_position.y = maxf(m.eau, m.hauteur(global_position.x, global_position.z)) + 0.02 + sin(t * 1.6) * 0.02
 			if id == "grenouille": corps.get_node("corps").position.y = 0.3 + absf(sin(t * 2.6)) * 0.05; if fmod(t, 6.0) < dt: Sons.jouer("croa", global_position, 0.35)
 			if id == "ptero": corps.position.y = sin(t * 2) * 0.1; corps.get_node("aileG").rotation.z = sin(t * 3) * 0.35; corps.get_node("aileD").rotation.z = -sin(t * 3) * 0.35
@@ -197,7 +199,7 @@ func _physics_process(dt: float) -> void:
 		"dalle":
 			var ok := h.au_sol and _sur(h.global_position)
 			if not ok: for o in get_tree().get_nodes_in_group("poids"): if _sur(o.global_position) and (global_position.y > m.eau - 0.3 or absf(o.global_position.y - global_position.y) < 0.3): ok = true; break   # sous l'eau, ce qui flotte au-dessus ne pese pas
-			if ok != actif: actif = ok; m.etats[id] = ok; Sons.jouer("dalle", global_position, 1.0 if ok else 0.6)
+			if ok != actif: actif = ok; m.etats[id] = ok; Sons.jouer("dalle", global_position, 1.0 if ok else 0.6); if ok and d.has("fait") and not Etat.fait(d.fait): Etat.faire(d.fait); Sons.jouer("resolu", global_position); m.jeu.garder()
 			var p: Node3D = corps.get_node("plateau"); p.position.y = lerpf(p.position.y, -0.13 if actif else 0.0, dt * 14.0)
 		"porte":
 			var ouvre := _conditions() or Etat.fait(d.get("libre", ""))
@@ -220,7 +222,7 @@ func _physics_process(dt: float) -> void:
 			m.etats[id] = actif; lumiere.visible = actif; var s := (0.45 + 0.55 * clampf(reste / 12.0, 0, 1) if not Etat.fait(d.get("fait", "cercle")) else 1.0) if actif else 0.01; var f: Node3D = corps.get_node("flamme"); f.scale = f.scale.lerp(Vector3(s, s * (1.0 + sin(t * 9.0) * 0.15), s), dt * 8.0); f.rotation.y = t
 		"oeil":
 			var ok := _eclairee(d.get("lum", 4.0)) or Etat.fait(d.get("fait", "pg1"))
-			if ok != actif: actif = ok; m.etats[id] = ok; Sons.jouer("dalle" if ok else "non", global_position)
+			if ok != actif: actif = ok; m.etats[id] = ok; Sons.jouer("dalle" if ok else "non", global_position); if ok and d.get("garde", false): Etat.faire(d.fait); Sons.jouer("resolu", global_position); m.jeu.garder()
 			corps.get_node("paupiere").rotation.x = lerpf(corps.get_node("paupiere").rotation.x, -2.2 if actif else 0.0, dt * 6.0)
 		"oeuf":
 			if not visible and _conditions(): visible = true; coll.collision_layer = 1; Modele.pop(corps); Sons.jouer("resolu", global_position); m.eclaboussure(global_position + Vector3.UP, Color("#ffe27a"))

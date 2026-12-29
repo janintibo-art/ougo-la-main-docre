@@ -10,6 +10,7 @@ func _ready() -> void:
 	collision_layer = 4; collision_mask = 1 | 4 | 2; safe_margin = 0.01; floor_max_angle = deg_to_rad(50); depart = global_position
 	var c := CollisionShape3D.new()
 	if id == "boulet": info = {"cout": 0}; var s := SphereShape3D.new(); s.radius = 1.12; c.shape = s
+	elif id == "ancre": info = {"cout": 0, "boite": Vector3(1.3, 1.5, 0.8), "h": 0.75}; var s := BoxShape3D.new(); s.size = info.boite; c.shape = s; c.position.y = 0.75
 	elif id == "galetboudeur": info = {"cout": 0}; var s := CylinderShape3D.new(); s.radius = 1.2; s.height = 2.6; c.shape = s; c.position.y = 1.3
 	else: info = Empreintes.TOUT[id]
 	if id == "filant": var s := CylinderShape3D.new(); s.radius = 1.3; s.height = 0.24; c.shape = s
@@ -38,6 +39,7 @@ func _physics_process(dt: float) -> void:
 	if enfoui > 0.0: _ramper(dt); return
 	if leger(): _planer(dt); return
 	if m.lave and _brule(dt): return
+	if id == "feu" and m.lagon and global_position.y < m.eau - 0.4: Sons.jouer("gresille", global_position); m.eclaboussure(global_position + Vector3.UP * 0.5, Color("#e4fdff"), 14); m.astuce("feueau", "Pschit ! Sous l'eau, le feu s'éteint."); m.heros.copies.erase(self); effacer(); return
 	if id == "luciole": _voleter(dt); return
 	if id == "filant": _filer(dt); return
 	agrippe = maxf(0.0, agrippe - dt); var flot: Vector3 = m.courant(global_position) if m.lagon and agrippe == 0.0 else Vector3.ZERO
@@ -57,7 +59,8 @@ func _physics_process(dt: float) -> void:
 	if flotte: # au-dessus de l'eau il se cale au niveau, meme si son bout touche la rive
 		var tire: bool = is_instance_valid(lie) and lie != null; var nage := fond < eau - 0.25 and global_position.y < eau + (0.3 if m.lave else 0.6) and not (tire and global_position.y > eau)
 		collision_mask = 0 if nage and not tire and flot == Vector3.ZERO else (1 if id != "os" else 5)
-		if nage: global_position.y = lerpf(global_position.y, eau - float(info.get("cale", 0.42)) + sin(t * 1.5) * 0.015, 0.2); velocity.y = 0.0; lance = Vector3.ZERO
+		if nage and m.lagon: global_position.y = move_toward(global_position.y, eau - float(info.get("cale", 0.42)) + sin(t * 1.5) * 0.015, 2.4 * dt); velocity.y = 0.0; lance = Vector3.ZERO
+		elif nage: global_position.y = lerpf(global_position.y, eau - float(info.get("cale", 0.42)) + sin(t * 1.5) * 0.015, 0.2); velocity.y = 0.0; lance = Vector3.ZERO
 	if velocity.length() > 0.02: move_and_slide()
 	if fond > (eau + 0.3 if flotte else eau - 0.5) and global_position.y < fond - (0.7 if flotte else 0.35): _remonter()
 	if lance != Vector3.ZERO and (is_on_floor() or is_on_wall()): lance = Vector3.ZERO; velocity = Vector3.ZERO; Sons.jouer("dalle", global_position, 0.7); m.poussiere(global_position)

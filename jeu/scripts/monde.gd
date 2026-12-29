@@ -82,13 +82,14 @@ func _libre(p: Vector2, r: float) -> bool:
 	for g in geants: if p.distance_to(g) < 4.4 + r: return false
 	return true
 var geants: Array[Vector2] = []; var plats: Array = []   # plats : les mares de sable, ou rien ne pousse
+const MARINS := ["corailbranche", "corailplume", "corailboule", "algue", "etoilemer"]
 func _decor() -> void:
 	for o in d.objets: if o.g == "geant": geants.append(o.p)
 	for o in d.objets: if o.g in ["mare", "sel"]: plats.append([o.get("t"), o.p, o.get("r", 0.0)])
 	var r := RandomNumberGenerator.new(); r.seed = 7; var T: float = cuit.taille; var lim: float = minf(d.bord + 4.0, T / 2 - 1)
 	var solides := StaticBody3D.new(); solides.collision_layer = 1; solides.collision_mask = 0; add_child(solides); var occ: Array[Vector3] = []
 	for n in d.decor:
-		var grand: bool = n in ["arbre_boule", "arbre_dragon", "saule", "menhir", "rocher", "stalagmite", "souche", "paletuvier", "arbre_fougere", "sapin", "pic", "rocneige", "parasol", "orgue", "rocvolcan", "palmos", "cactusrond", "rocsable", "cristalorange", "arbremort", "pinpenche", "rocstrate", "cristalplume"]; var rayon: float = {"pinpenche": 1.6, "rocstrate": 1.3, "cristalplume": 0.7, "touffeplume": 0.5, "palmos": 1.4, "cactusrond": 0.8, "rocsable": 1.1, "cristalorange": 0.7, "arbremort": 1.0, "rosesable": 0.5, "osselet": 0.4, "parasol": 1.4, "orgue": 1.5, "rocvolcan": 1.1, "boulemousse": 0.5, "cailloulave": 0.4, "arbre_boule": 1.5, "arbre_dragon": 1.5, "saule": 1.6, "paletuvier": 2.6, "menhir": 0.9, "rocher": 1.1, "stalagmite": 0.6, "souche": 1.3, "arbre_fougere": 1.4, "crosse": 0.5, "sapin": 1.3, "pic": 0.7, "rocneige": 1.1, "buisson": 0.5}.get(n, 0.2); var nage: bool = n in ["nenuphar", "lotus"]; var pieds: bool = n in ["roseau", "paletuvier"]
+		var grand: bool = n in ["arbre_boule", "arbre_dragon", "saule", "menhir", "rocher", "stalagmite", "souche", "paletuvier", "arbre_fougere", "sapin", "pic", "rocneige", "parasol", "orgue", "rocvolcan", "palmos", "cactusrond", "rocsable", "cristalorange", "arbremort", "pinpenche", "rocstrate", "cristalplume", "cocotier"]; var rayon: float = {"pinpenche": 1.6, "rocstrate": 1.3, "cristalplume": 0.7, "touffeplume": 0.5, "palmos": 1.4, "cactusrond": 0.8, "rocsable": 1.1, "cristalorange": 0.7, "arbremort": 1.0, "rosesable": 0.5, "osselet": 0.4, "parasol": 1.4, "orgue": 1.5, "rocvolcan": 1.1, "boulemousse": 0.5, "cailloulave": 0.4, "arbre_boule": 1.5, "arbre_dragon": 1.5, "saule": 1.6, "paletuvier": 2.6, "menhir": 0.9, "rocher": 1.1, "stalagmite": 0.6, "souche": 1.3, "arbre_fougere": 1.4, "crosse": 0.5, "sapin": 1.3, "pic": 0.7, "rocneige": 1.1, "buisson": 0.5}.get(n, 0.2); var nage: bool = n in ["nenuphar", "lotus"]; var pieds: bool = n in ["roseau", "paletuvier"]
 		var lots := {}; var pose := 0; var essai := 0
 		while pose < d.decor[n] and essai < d.decor[n] * 12:
 			essai += 1; var p := Vector2(r.randf_range(-lim, lim), r.randf_range(-lim, lim)); var h := cuit.hauteur(p.x, p.y)
@@ -103,6 +104,8 @@ func _decor() -> void:
 					for q in occ: if Vector2(q.x, q.y).distance_to(p) < q.z + rayon: pris = true; break
 					if pris: continue
 					occ.append(Vector3(p.x, p.y, rayon))
+			elif n in MARINS:
+				if h > eau - 2.2 or not _libre(p, 0.5) or cuit.pente(p.x, p.y) > 0.5 or cuit.teinte(p.x, p.y).r > 0.4: continue
 			else:
 				if h < eau + 0.35: continue
 				var c := cuit.teinte(p.x, p.y)
@@ -110,7 +113,7 @@ func _decor() -> void:
 				if c.r > (0.35 if grand else 0.6) or (c.g > 0.5 and n != "rocher"): continue
 				if cuit.pente(p.x, p.y) > (0.55 if grand else 0.75) or not _libre(p, rayon if grand else -1.5 if n in PETITS else 0.0): continue
 				if d.get("sombre", false) and h > 3.0 and n != "stalagmite": continue
-				if n.begins_with("arbre") or n in ["saule", "sapin", "parasol", "palmos", "pinpenche"]:
+				if n.begins_with("arbre") or n in ["saule", "sapin", "parasol", "palmos", "pinpenche", "cocotier"]:
 					var plat := true
 					for a in 8: if absf(cuit.hauteur(p.x + cos(a * 0.785) * 2.6, p.y + sin(a * 0.785) * 2.6) - h) > 1.0: plat = false
 					if not plat: continue
@@ -129,13 +132,14 @@ func _decor() -> void:
 				if n in ["rocher", "rocneige", "rocvolcan", "rocsable", "rocstrate"]: var f := SphereShape3D.new(); f.radius = 1.0 * s; c.shape = f; c.position = tr.origin + Vector3.UP * 0.2
 				else: c.shape = Mecanisme.cylindre({"menhir": 0.55, "stalagmite": 0.4, "souche": 0.95, "paletuvier": 0.5, "pic": 0.5, "orgue": 1.0, "cactusrond": 0.55, "cristalorange": 0.5}.get(n, 0.35) * s, 3.0 if n != "souche" else 2.0); c.position = tr.origin + Vector3.UP * (1.5 if n != "souche" else -0.15)
 				solides.add_child(c)
-		var ma: Mesh = Modele.maillage(n) if Etat.finesse == 2 else Modele.allege(Modele.maillage(n), mini(2 - Etat.finesse, {"pissenlit": 1, "herbelongue": 0, "herbedoree": 0, "fleurbraise": 1, "herbesable": 0, "fleursable": 1}.get(n, 2))); var vent: float = {"pinpenche": 0.012, "touffeplume": 0.05, "pissenlit": 0.05, "herbelongue": 0.06, "herbe": 0.05, "fougere": 0.025, "fleur": 0.05, "arbre_boule": 0.012, "arbre_dragon": 0.008, "saule": 0.012, "arbre_fougere": 0.014, "crosse": 0.02, "clochette": 0.035, "roseau": 0.03, "paletuvier": 0.008, "sapin": 0.006, "brindille": 0.05, "perceneige": 0.04, "parasol": 0.008, "herbedoree": 0.05, "fleurbraise": 0.04, "herbesable": 0.05, "fleursable": 0.04, "palmos": 0.007}.get(n, 0.0); var petit: bool = n in PETITS; var brille: float = 0.75 if n == "lueurs" else 0.0
+		var ma: Mesh = Modele.maillage(n) if Etat.finesse == 2 else Modele.allege(Modele.maillage(n), mini(2 - Etat.finesse, {"pissenlit": 1, "herbelongue": 0, "herbedoree": 0, "fleurbraise": 1, "herbesable": 0, "fleursable": 1}.get(n, 2))); var vent: float = {"pinpenche": 0.012, "touffeplume": 0.05, "algue": 0.09, "corailplume": 0.03, "cocotier": 0.012, "pissenlit": 0.05, "herbelongue": 0.06, "herbe": 0.05, "fougere": 0.025, "fleur": 0.05, "arbre_boule": 0.012, "arbre_dragon": 0.008, "saule": 0.012, "arbre_fougere": 0.014, "crosse": 0.02, "clochette": 0.035, "roseau": 0.03, "paletuvier": 0.008, "sapin": 0.006, "brindille": 0.05, "perceneige": 0.04, "parasol": 0.008, "herbedoree": 0.05, "fleurbraise": 0.04, "herbesable": 0.05, "fleursable": 0.04, "palmos": 0.007}.get(n, 0.0); var petit: bool = n in PETITS; var brille: float = 0.75 if n == "lueurs" else 0.0
 		for cle in lots:
 			var mm := MultiMesh.new(); mm.transform_format = MultiMesh.TRANSFORM_3D; mm.mesh = ma; mm.instance_count = lots[cle].size()
 			for i in lots[cle].size(): mm.set_instance_transform(i, lots[cle][i])
-			var mi := MultiMeshInstance3D.new(); mi.multimesh = mm; mi.material_override = Modele.mat(vent, brille, 0.0 if petit else 0.022, 0.0, n in ["arbre_boule", "arbre_dragon", "saule", "paletuvier", "arbre_fougere", "sapin", "parasol", "palmos", "pinpenche"]); (flottants if nage else self).add_child(mi)
+			var mi := MultiMeshInstance3D.new(); mi.multimesh = mm; mi.material_override = Modele.mat(vent, brille, 0.0 if petit else 0.022, 0.0, n in ["arbre_boule", "arbre_dragon", "saule", "paletuvier", "arbre_fougere", "sapin", "parasol", "palmos", "pinpenche", "cocotier"]); (flottants if nage else self).add_child(mi)
 			if petit: mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; mi.visibility_range_end = [34.0, 42.0, 62.0][Etat.finesse]; mi.visibility_range_end_margin = 6.0
 			elif Etat.finesse < 2 and n in ["fougere", "champignon", "crosse", "clochette", "roseau", "lotus", "buisson", "boulemousse", "cailloulave", "osselet", "rosesable", "touffeplume"]: mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; mi.visibility_range_end = [60.0, 80.0][Etat.finesse]; mi.visibility_range_end_margin = 8.0
+			elif n in MARINS: mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; mi.visibility_range_end = [44.0, 52.0, 70.0][Etat.finesse]; mi.visibility_range_end_margin = 6.0
 			elif Etat.finesse < 2: Modele.ombre_simple(mi)
 
 func _camp(o: Dictionary, p: Vector3) -> void:
@@ -203,10 +207,12 @@ func courant(p: Vector3) -> Vector3: # le plus fort des courants qui passent ici
 	return r
 func _sous_l_eau(dt: float) -> void: # la vue passe sous la surface : brume bleue et courte, et la nappe vue d'en dessous
 	var c := get_viewport().get_camera_3d(); if c == null: return
+	nappe.visible = not (heros.sous and c.global_position.y > eau)   # casque, vue maquette : on regarde Ougo a travers la surface
 	var but := 1.0 if c.global_position.y < eau else 0.0; if absf(sous_vue - but) > 0.001: sous_vue = move_toward(sous_vue, but, dt * 4.0)
 	elif sous_vue == but and env.has_meta("sous") and env.get_meta("sous") == but: return
 	env.set_meta("sous", sous_vue); env.fog_light_color = Color(pal.brume).lerp(Color(pal.get("fond", "#2f9fc8")), sous_vue); env.fog_depth_begin = lerpf(pal.brume_de, 5.0, sous_vue); env.fog_depth_end = lerpf(pal.brume_a, 46.0, sous_vue); env.fog_density = lerpf(pal.brume_d, 0.96, sous_vue); env.fog_sky_affect = sous_vue
-	if dome: dome.visible = sous_vue < 0.5; env.background_color = env.fog_light_color   # casque seul : le ciel est une boule dessinee, on l'eteint sous l'eau
+	if dome: dome.visible = sous_vue < 0.5
+	env.background_color = env.fog_light_color   # casque seul : le ciel est une boule dessinee, on l'eteint sous l'eau
 # ------------------------------------------------------------ l'eau monte et descend
 func _physics_process(dt: float) -> void:
 	if heros == null: return

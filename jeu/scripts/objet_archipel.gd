@@ -27,9 +27,10 @@ func _bulle(dt: float) -> void:
 	var s := 1.0 if hote is Heros else 1.12; if t > 0.4: corps.scale = Vector3(1.0 + 0.02 * sin(t * 2.6), 1.0 - 0.02 * sin(t * 2.6), 1.0 + 0.02 * sin(t * 2.6)) * s
 	global_position = hote.global_position + Vector3.DOWN * (0.12 if hote is Heros else 0.25); corps.get_node("reflets").rotation.y = sin(t * 0.7) * 0.2
 	corps.visible = not (m.jeu.premiere_personne and hote is Heros)
-func crever() -> void:
+func crever(accident := false) -> void: # accident : une epine, pas la main d'Ougo
 	if mort: return
-	creve = true; Sons.jouer("oeuf_pop", global_position); m.eclaboussure(global_position + Vector3.UP * 0.8, Color("#d8fbff"), 16); m.heros.copies.erase(self); effacer()
+	var sauve: bool = accident and hote == m.heros and m.heros.sous
+	creve = true; Sons.jouer("oeuf_pop", global_position); m.eclaboussure(global_position + Vector3.UP * 0.8, Color("#d8fbff"), 16); m.heros.copies.erase(self); effacer(); if sauve: m.heros.regonfler()
 func effacer() -> void:
 	var o := hote; hote = null
 	if pilote: _debarquer(Vector3.ZERO)

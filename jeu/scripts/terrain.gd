@@ -55,6 +55,9 @@ static func _ligne(r: Dictionary, j: int, n: int, pas: float, T: float, lh: Arra
 				"boite":   # centre, demi-tailles, hauteur
 					var q: Vector2 = (p - f[1]).abs() - f[2]; var d: float = Vector2(maxf(q.x, 0), maxf(q.y, 0)).length() + minf(maxf(q.x, q.y), 0) + o
 					if d < 2.0: h = lerpf(h, f[3] + w * 0.5, _dans(d, 0.45))
+				"anneau":  # centre, rayon, demi-epaisseur, hauteur, angle de la breche, demi-ouverture : un recif rond, la breche affleure sous l'eau
+					var v: Vector2 = p - f[1]; var d: float = absf(v.length() - f[2]) - f[3] + o * 0.18
+					if d < 2.0: var e := absf(angle_difference(v.angle(), f[5])); h = lerpf(h, lerpf(-1.3, f[4] + w * 0.5, smoothstep(f[6] - 0.03, f[6] + 0.05, e)), _dans(d, 0.4))
 				"couloir": # de, a, demi-largeur, hauteur
 					var d: float = _seg(p, f[1], f[2]).x - f[3] + o * 0.08
 					if d < 2.0: h = lerpf(h, f[4], _dans(d, 0.35))

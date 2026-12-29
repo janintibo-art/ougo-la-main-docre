@@ -1,7 +1,7 @@
 class_name Hud extends Control
 # Tout l'affichage dessine : vie, ocre, empreinte choisie, dialogues, menus, roue, carte. Sert aussi de panneau en VR.
 const ENCRE := Color("#2b1220"); const PEAU := Color("#ffe6bf"); const OCRE := Color("#e8501f"); const JAUNE := Color("#ffc23a")
-const TERRES := ["vallee", "marais", "foret", "toundra", "volcan", "desert", "falaises"]   # celles qu'on peut visiter, dans l'ordre du plan
+const TERRES := ["vallee", "marais", "foret", "toundra", "volcan", "desert", "falaises", "archipel"]   # celles qu'on peut visiter, dans l'ordre du plan
 const PLAN := [["Vallée des Fougères", 0.50, 0.66, "#ff9a5c"], ["Marais aux Champilampes", 0.20, 0.72, "#3ce0c8"], ["Forêt des Arbres-Dragons", 0.80, 0.72, "#2cc79b"], ["Toundra des Mammoutons", 0.50, 0.42, "#a5b8ff"], ["Volcan Ronron", 0.80, 0.30, "#ff5b3a"], ["Désert des Os qui chantent", 0.84, 0.51, "#ffd166"], ["Falaises des Ptéroplumes", 0.17, 0.50, "#ff8ab0"], ["Archipel des Coquilles", 0.50, 0.90, "#2fb4ff"], ["Plateau des Géants", 0.22, 0.27, "#b98cff"], ["Le Cœur du Blanc", 0.51, 0.14, "#ffffff"]]
 var jeu; var police: FontVariation; var icones := {}; var t := 0.0
 var lignes: Array = []; var qui := ""; var lettre := 0.0; var apres := Callable()
@@ -138,6 +138,7 @@ func _jeu(S: Vector2) -> void:
 	if lignes.is_empty():
 		var ty := S.y - 192; var inv := ""
 		if h.proche and is_instance_valid(h.proche): inv = jeu.touche("agir") + "  " + h.proche.invite()
+		elif h.monture == null and h.a_crever(): inv = jeu.touche("agir") + "  Crever la bulle"
 		elif h.monture is ObjetDesert: inv = jeu.touche("agir") + "  Sortir de la coquille"
 		elif h.monture: inv = jeu.touche("saut") + ("  Sauter du scarabée" if h.monture.ecorce else "  Sauter du nautile" if h.monture.id == "nautile" else "  Sauter du traîneau      Recule pour freiner")
 		elif h.canne: inv = ("Stick gauche" if jeu.vr or jeu.manette else "Flèches") + "  Guider la tortue      " + jeu.touche("saut") + "  Descendre      " + jeu.touche("liane") + "  Lâcher"

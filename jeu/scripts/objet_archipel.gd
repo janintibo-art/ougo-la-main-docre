@@ -76,7 +76,8 @@ func _voguer(dt: float) -> void:
 		var a := Vector3(d.x, 0, d.y).normalized(); bord = bord + dt if d.length() > 0.5 and not _eau_libre(a, 1.7) else 0.0
 		if bord > 0.3: var q := _rive(a); bord = 0.0; if q != Vector3.ZERO: _debarquer(a); return
 	else: _embarquer(dt)
-	velocity.x = move_toward(velocity.x, v.x, 9.0 * dt); velocity.z = move_toward(velocity.z, v.z, 9.0 * dt); velocity.y = (y - p0.y) * 6.0; move_and_slide(); vit = Vector2(velocity.x, velocity.z).length()
+	velocity.x = move_toward(velocity.x, v.x, 9.0 * dt); velocity.z = move_toward(velocity.z, v.z, 9.0 * dt); velocity.y = (y - p0.y) * 6.0; move_and_slide(); var pas := global_position - p0; var large := v.length() * dt + 0.06; if pas.length() > large: global_position = p0 + pas.normalized() * large   # une paroi le repousse : en douceur, la vue du casque suit
+	vit = Vector2(velocity.x, velocity.z).length()
 	if global_position.y > m.eau + 0.5: global_position.y = m.eau + 0.5
 	rotation.y = cap; corps.rotation.x = lerpf(corps.rotation.x, -vit * 0.014 + sin(t * 1.3) * 0.02, dt * 4.0); corps.get_node("voile").rotation.y = sin(t * 1.9) * 0.10; corps.get_node("voile").scale.z = 1.0 + vit * 0.10
 	for x in charge: if x is Objet and not x.is_on_floor(): x.global_position += global_position - p0

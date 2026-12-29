@@ -1401,3 +1401,13 @@ func e148() -> void: # la porte de la vallee : fermee avant le Vieux Ptero, puis
 	verif("dans l'archipel", await attendre(func() -> bool: return j.monde.nom == "archipel", 8.0)); h = j.heros; await tic(60); verif("les pieds au sec : %s" % h.global_position, h.au_sol and not h.sous)
 	await aller(0, -73, 0.6, 5.0); if j.monde.nom == "archipel": await coup("agir", 10)
 	verif("retour dans la vallee", await attendre(func() -> bool: return j.monde.nom == "vallee", 8.0)); h = j.heros; await tic(60); verif("devant la porte : %s" % h.global_position, h.au_sol and absf(h.global_position.x + 36.0) < 2.0)
+func e149() -> void: # chaque empreinte peinte sous l'eau : rien ne casse, rien ne blesse, Ougo marche encore apres
+	var mal := []; var rien := []
+	for id in Empreintes.TOUT:
+		if id == "bulle": continue
+		await au_fond(6, -45, [id, "bulle"]); Etat.vie = 4; Etat.ocre_max = 9; choisir(id); await tourner(20, -45); await tic(8); var n := h.copies.size(); await coup("peindre", 120)
+		if h.copies.size() <= n: rien.append(id)
+		var p0 := h.global_position; h.e.dir = Vector2(-1, 0); await tic(120); h.e.dir = Vector2.ZERO; await tic(20)
+		if Etat.vie < 4 or h.global_position.distance_to(p0) < 1.5 or not is_finite(h.global_position.x) or not h.sous: mal.append([id, Etat.vie, p0.snappedf(0.1), h.global_position.snappedf(0.1), h.sous, h.plane != null])
+		await coup("effacer", 30); if h.bulle == null and h.sous: mal.append([id, "bulle perdue"])
+	print("   . ne se peint pas : ", rien); verif("sous l'eau, tout va bien %s" % [mal], mal.is_empty())

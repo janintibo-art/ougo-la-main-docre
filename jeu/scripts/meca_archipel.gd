@@ -41,7 +41,7 @@ func pousse_en(p: Vector3) -> Vector3: # ce que ce courant donne ici
 	return mieux
 func _barriere() -> void: # un mur de corail qui s'arrete sous l'eau : on ne passe que dessous
 	var bas: float = m.hauteur(d.p.x, d.p.y); position.y = m.eau - 1.45 if not (d.has("cond") or d.has("sous")) else bas + float(d.get("sous", 0.0)); depart = position.y; var n := roundi(d.l / 3.0); actif = d.has("cond") and (Etat.fait(id) if d.get("garde", false) else _conditions()); ouvert = 1.0 if actif else 0.0; position.y = depart - 5.4 * ouvert
-	for i in n: var o := Modele.creer("barrierecorail", 0.0, 0.02); add_child(o); o.position.x = (i - (n - 1) / 2.0) * 3.0; o.rotation.y = PI * (i % 2)
+	for i in n: var o := Modele.creer("barrierecorail", 0.0, 0.02); add_child(o); Modele.effacable(o, 0.02); o.position.x = (i - (n - 1) / 2.0) * 3.0; o.rotation.y = PI * (i % 2)
 	_solide(boite(Vector3(d.l, 14.0, 0.7)), 7.0, 1 | 16); if actif: coll.collision_layer = 0; corps_visible(false)
 func corps_visible(v: bool) -> void: for o in get_children(): if o is Node3D and not o is StaticBody3D: o.visible = v
 func _bulles() -> void: # une colonne de bulles : ici, il y a quelque chose

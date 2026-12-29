@@ -7,3 +7,4 @@ livraison/*.exe
 outils/quest/
 livraison/*.apk
 livraison/*.idsig
+captures/p[0-9].jpg

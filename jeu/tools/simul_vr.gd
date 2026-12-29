@@ -7,6 +7,7 @@ func _ready() -> void:
 		var t: XRPositionalTracker = XRPositionalTracker.new() if n[0] == "head" else XRControllerTracker.new(); t.name = n[0]; t.type = n[1]; XRServer.add_tracker(t); tr[n[0]] = t
 	_tete(); _mains(Vector3(0, -0.3, -1)); j = load("res://jeu.tscn").instantiate(); add_child(j); v = j.vr; await images(30)
 	verif("casque pris en compte, menu titre", v != null and j.hud.ecran == "titre"); await photo("vr_titre")
+	if "archipel" in OS.get_cmdline_user_args(): await cliquer(0); await images(20); await _archipel(); _fin(); return
 	if "falaises" in OS.get_cmdline_user_args(): await cliquer(0); await images(20); await _falaises(); _fin(); return
 	if "desert" in OS.get_cmdline_user_args(): await cliquer(0); await images(20); await _desert(); _fin(); return
 	if "volcan" in OS.get_cmdline_user_args(): await cliquer(0); await images(20); await _volcan(); _fin(); return   # seulement la derniere terre
@@ -78,7 +79,7 @@ func _ready() -> void:
 	j.charger("toundra", Vector3(-4, 0, 30)); h = j.heros; h.bloque = false; v.cap = 0.0; regard = 0.0; _tete(); v.recentrer(); await images(40); Etat.choisi = Etat.connus.find("chouette"); viser(Vector3(-4, 0.0, 28.4)); await images(12); verif("rond d'arrivee de la chouette", h.anneau.visible and h.anneau.global_position.distance_to(h.pose_pos) > 6.0)
 	entree("right_hand", "trigger", 1.0); await images(4); entree("right_hand", "trigger", 0.0); await images(20); entree("right_hand", "grip", 1.0); await images(4); entree("right_hand", "grip", 0.0); await images(6); entree("left_hand", "grip", 1.0); await images(4); entree("left_hand", "grip", 0.0); var y0 := h.global_position.y; await images(170); ecart = (v.cam.global_position - v._voulu()).length()
 	verif("chouette : la vue vole avec Ougo (%.1f m plus haut, %.2f m d'ecart)" % [h.global_position.y - y0, ecart], h.global_position.y - y0 > 2.0 and ecart < 0.6); await photo("vr_chouette"); await images(260); verif("puis il se pose %s lie %s sol %s" % [h.global_position, h.lie, h.au_sol], h.au_sol and h.lie == null)
-	await _volcan(); await _desert(); await _falaises(); _fin()
+	await _volcan(); await _desert(); await _falaises(); await _archipel(); _fin()
 func _fin() -> void:
 	print("== VR %s" % ("TOUT BON" if rates == 0 else "%d ECHECS" % rates)); get_tree().quit(0 if rates == 0 else 1)
 func _volcan() -> void:
@@ -111,6 +112,17 @@ func _falaises() -> void: # le village, le premier envol, le nuage qui traverse,
 	j.charger("falaises", Vector3(8, 0.1, -15.2)); h = j.heros; h.bloque = false; v.cap = 0.0; v.recentrer(); await images(6); suivre(); await images(400); verif("le nuage traverse (z %.1f, pas de %.2f m)" % [h.global_position.z, bond], h.global_position.z < -21.0 and bond < 0.35); suivi = false; await photo("vr_nuage"); await bouton("left_hand", "by_button")
 	j.charger("nid", Vector3(29.5, 5, -42)); h = j.heros; h.bloque = false; v.cap = -PI / 2; v.recentrer(); var b: Auvent = j.monde.boss; b.coups = 2; b._couleur(); b.global_position = Vector3(25.5, 5, -37.2); b.etat = "bord"; await images(40); await photo("vr_rocher"); suivre(); for i in 400: h.e.dir = Vector2(1, 0); await images(1); if b.etat == "aile": break
 	h.e.dir = Vector2.ZERO; await images(40); verif("Auvent rattrape Ougo (%s, pas de %.2f m)" % [b.etat, bond], b.etat == "aile" and h.au_sol and bond < 0.35); suivi = false; await photo("vr_aile")
+func _archipel() -> void: # la bulle au fond, des yeux d'Ougo puis en maquette ; le nautile ; la Baleine
+	var h: Heros; Etat.neuf(); for q in ["bloc", "bulle", "crabe", "nautile"]: Etat.apprendre(q)
+	Etat.reglages.vr_doux = true; j.charger("archipel", Vector3(-6, 1.1, -34)); h = j.heros; h.bloque = false; if j.premiere_personne: await bouton("left_hand", "by_button")
+	v.cap = PI; v.recentrer(); await images(60); await photo("vr_archipel")
+	j.charger("archipel", Vector3(0, -9, -45)); h = j.heros; h.bloque = false; v.cap = PI; v.recentrer(); await images(60); verif("maquette au fond : Ougo est dans sa bulle", h.sous and h.bulle != null); await photo("vr_fond_maquette")
+	await bouton("left_hand", "by_button"); v.recentrer(); await images(30); await photo("vr_fond"); suivre(); var p0 := h.global_position; for i in 300: h.e.dir = Vector2(0.7, 0.7); await images(1)
+	h.e.dir = Vector2.ZERO; var ecart := (v.cam.global_position - v._voulu()).length(); verif("marcher au fond (%.1f m, pas de %.2f m, %.2f m d'ecart)" % [h.global_position.distance_to(p0), bond, ecart], h.global_position.distance_to(p0) > 6.0 and bond < 0.35 and ecart < 0.5)
+	bond = 0.0; h.e.tenir_saut = true; h.e.coup("saut"); await images(200); h.e.tenir_saut = false; verif("grand saut mou (pas de %.2f m)" % bond, bond < 0.35); suivi = false
+	j.charger("archipel", Vector3(-6, 1.1, -34)); h = j.heros; h.bloque = false; await images(10); var na: Node3D = j.monde.creer_copie("nautile", Vector3(0, j.monde.eau, 34), PI / 2); h.copies.append(na); await images(4); na.pilote = true; h.monter(na); v.cap = -PI / 2; v.recentrer(); await images(30); suivre(); p0 = h.global_position; for i in 240: h.e.dir = Vector2(1, 0); await images(1)
+	h.e.dir = Vector2.ZERO; ecart = (v.cam.global_position - v._voulu()).length(); verif("le nautile : la vue avance avec Ougo (%.1f m, %.2f m d'ecart, pas de %.2f m)" % [h.global_position.distance_to(p0), ecart, bond], h.global_position.distance_to(p0) > 5.0 and ecart < 0.5 and bond < 0.35); await photo("vr_nautile"); suivi = false
+	j.charger("nacre", Vector3(34, 0.6, 10)); h = j.heros; h.bloque = false; v.cap = PI; incl = -0.3; _tete(); v.recentrer(); await images(60); await photo("vr_baleine"); incl = 0.0; _tete(); await bouton("left_hand", "by_button")
 var suivi := false; var bond := 0.0; var cam0 := Vector3.ZERO   # plus grand pas de la vue d'une image a l'autre, les yeux ouverts
 func suivre() -> void: suivi = true; bond = 0.0; cam0 = v.cam.global_position
 func verif(q: String, ok: bool) -> void:

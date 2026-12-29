@@ -1,4 +1,4 @@
-**Version 0.7.1**, des sauvegardes plus sûres et des visages vivants.
+**Version 0.8.0**, l'Archipel des Coquilles.
 
 **Un jeu d'aventure et d'énigmes, pour PC Windows, PC VR, Quest 2 et Quest 3.** Ougo est un petit homme préhistorique. Sa main d'ocre se souvient des choses qu'elle touche, et il les repeint où il veut pour résoudre les énigmes.
 
@@ -9,6 +9,15 @@
 - `OUGO-Quest.apk` : pour un Quest 2, un Quest 3 ou un Quest 3S, sans PC. À installer avec SideQuest. Il s'installe par-dessus la version d'avant, en gardant la partie.
 
 Un seul fichier suffit, et ceux du PC ne s'installent pas. Les commandes sont dans le menu « Commandes » du jeu. Une partie commencée avec une version d'avant continue dans celle-ci.
+
+**Nouveau dans la 0.8.0**
+
+- L'Archipel des Coquilles, derrière une nouvelle porte au sud-ouest du village de la vallée. Elle s'ouvre quand le Vieux Ptéro est soigné. C'est un lagon : une partie des énigmes se joue au fond de l'eau.
+- Trois empreintes : la bulle, qui donne de l'air à Ougo ou fait remonter ce qui est lourd, le crabe de travers, qui porte tout sans craindre le courant, et le nautile-voilier, un petit bateau vivant que l'on dirige.
+- Trois Perles à retrouver, des courants, des oursins qui crèvent les bulles et une épave.
+- Port-Coquille, un village dans les coquillages, des bernard-l'ermite sans maison, une course en bateau et d'autres secrets.
+- Le Palais de Nacre, trois salles sous l'eau, et sa gardienne, la Baleine Pâle.
+- Cinq nouvelles musiques et de nouveaux bruitages.
 
 **Nouveau dans la 0.7.1**
 
@@ -72,7 +81,9 @@ Un seul fichier suffit, et ceux du PC ne s'installent pas. Les commandes sont da
 - Le Désert des Os qui chantent, ses trois Grandes Voix, et la tête de Grand-Père avec la Reine Scorpion.
 - En VR : le monde vu comme une maquette, ou dans la peau d'Ougo.
 
-Avec les Falaises des Ptéroplumes, ce sont les sept premières des dix terres prévues.
+- Les Falaises des Ptéroplumes, leurs trois Grands Vents, et le nid d'Auvent, le Vieux Ptéro.
+
+Avec l'Archipel des Coquilles, ce sont les huit premières des dix terres prévues.
 
 **Si Windows bloque le jeu** : sur la fenêtre bleue, choisir « Informations complémentaires », puis « Exécuter quand même ». Le jeu n'a pas de signature payante.
 

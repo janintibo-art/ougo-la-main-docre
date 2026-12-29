@@ -20,6 +20,8 @@ Jeu d'aventure et d'énigmes pour PC Windows, PC VR, Quest 2 et Quest 3. Ougo es
 | ![Le grillon qui n'aime pas les visites](captures/de_plage.jpg) | ![La Reine Scorpion](captures/cr_reine.jpg) |
 | ![Nid-sur-Nid, le village des falaises](captures/fa_village.jpg) | ![Un nuage à peindre au bord du vide](captures/fa_tour.jpg) |
 | ![L'arrivée aux Falaises](captures/fa_entree.jpg) | ![Auvent, le Vieux Ptéro](captures/ni_boss.jpg) |
+| ![Port-Coquille, le village du lagon](captures/ar_village.jpg) | ![Une bulle pour marcher au fond](captures/na_courant.jpg) |
+| ![L'Anneau et ses courants](captures/ar_anneau.jpg) | ![La Baleine Pâle](captures/na_boss.jpg) |
 
 ## Télécharger
 
@@ -45,7 +47,9 @@ Les deux `.exe` pèsent environ 200 Mo et se lancent sans installation, l'APK p�
 - La tête de Grand-Père Long-Cou, avec sa gardienne, la Reine Scorpion.
 - Les Falaises des Ptéroplumes, au-dessus d'une mer de nuages où tomber ne fait pas mal : du vent que l'on fabrique, trois Grands Vents à dénouer, un village dans les nids, des oisillons qui n'osent pas sauter et une course.
 - Le nid d'Auvent, avec son gardien, le Vieux Ptéro.
-- Vingt-six empreintes : bloc, rondin, tambour bondissant, feu de camp, champilampe, Raptounet, Mammouton, Ptéroplume, nénuphar filant, grenouille ressort, luciole, liane-pont, graine géante, scarabée porteur, glaçon, traîneau, chouette des neiges, tortue de basalte, piment boum, geyser, grillon timide, os-relais, coquille-berceau, éventail de plumes, nuage dodu, œuf-ballon.
+- L'Archipel des Coquilles, un lagon où l'on marche au fond dans une bulle : des courants, des oursins, trois Perles à retrouver, un village de coquillages, des bernard-l'ermite sans maison et une course en bateau.
+- Le Palais de Nacre, avec sa gardienne, la Baleine Pâle.
+- Vingt-neuf empreintes : bloc, rondin, tambour bondissant, feu de camp, champilampe, Raptounet, Mammouton, Ptéroplume, nénuphar filant, grenouille ressort, luciole, liane-pont, graine géante, scarabée porteur, glaçon, traîneau, chouette des neiges, tortue de basalte, piment boum, geyser, grillon timide, os-relais, coquille-berceau, éventail de plumes, nuage dodu, œuf-ballon, bulle, crabe de travers, nautile-voilier.
 - Des pierres de voyage pour passer d'une terre à l'autre.
 - Une liane pour tirer les choses, ou pour se laisser emmener.
 - Deux vues en VR : le monde comme une maquette, ou dans la peau d'Ougo.
@@ -90,7 +94,7 @@ Il faut Godot 4.8 avec ses modèles d'export Windows, à placer dans `outils/god
 - `outils/photo.sh village riviere` fait des captures.
 - `outils/exporter.sh` fabrique `OUGO-PC.exe` et `OUGO-VR.exe`.
 - `outils/quest.sh` fabrique `OUGO-Quest.apk`, et `outils/quest_controle.sh` le vérifie. Il faut en plus les outils Android ; le début du fichier dit lesquels. L'image y est allégée : moins d'herbe, ombres plus simples. `FINESSE=0 RENDU=mobile outils/photo.sh village` montre sur PC ce que verra un Quest 2.
-- `source_3d/modeles.py` fabrique tous les modèles, `outils/sons.py` tous les sons, sauf ceux du volcan, faits par `outils/sons_volcan.py`, ceux du désert, faits par `outils/sons_desert.py`, et ceux des falaises, faits par `outils/sons_falaises.py`.
+- `source_3d/modeles.py` fabrique tous les modèles, `outils/sons.py` tous les sons, sauf ceux du volcan, faits par `outils/sons_volcan.py`, ceux du désert, faits par `outils/sons_desert.py`, ceux des falaises, faits par `outils/sons_falaises.py`, et ceux de l'archipel, faits par `outils/sons_archipel.py`.
 
 Personnages, modèles, musiques, textes et énigmes sont des créations originales.
 

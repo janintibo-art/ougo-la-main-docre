@@ -1309,3 +1309,10 @@ func e131() -> void: # des parties abimees expres : rien ne se perd
 	ecrire.call(Etat.fichier, "{\"connus\":["); Etat.neuf(); j.titre(); await tic(3); j.continuer(); await tic(3); h = j.heros; verif("tout illisible : on le dit, sans recommencer", not j.joue and "illisible" in j.hud.menu.titre and lire.call(Etat._a_cote("abimee")) == "{\"connus\":["); j.hud.menu.l[1][1].call(); await tic(3); verif("et on demande avant d'effacer", "efface" in j.hud.menu.titre)
 	Etat.oublier(); ecrire.call(Etat.fichier, "{\"v\":1,\"connus\":[\"bloc\"],\"choisi\":0,\"ocre_max\":5,\"vie_max\":5,\"vie\":1,\"ambres\":3,\"faits\":{\"auroch\":true},\"region\":\"vallee\",\"pos\":[0,0,20]}"); verif("une vieille partie se relit", Etat.charger() and Etat.secouru == "" and Etat.ocre_max == 5 and Etat.vie == 2 and Etat.ambres == 3)
 	Etat.pos = Vector3(NAN, 0, 0); verif("une place impossible n'est jamais ecrite", not Etat.sauver() and "\"ocre_max\":5" in lire.call(Etat.fichier)); Etat.pos = Vector3.ZERO
+func e132() -> void: # les yeux vivent : tout le monde cligne, et rit quand il faut
+	await partie("vallee", Vector3(1, 0, 20.5), ["bloc"]); var v: Visage = h.visage; verif("Ougo a des paupieres", v != null and not v.rieur.visible); var vus := 0; var t := 0
+	while t < 700: await tic(1); t += 1; if v.baisse.visible: vus += 1
+	verif("il cligne, sans dormir : %d sur 700" % vus, vus > 0 and vus < 140); j.hud.gain("Essai", "Bravo"); await tic(3); verif("une trouvaille le fait rire", v.rieur.visible and not v.baisse.visible)
+	var n := 0; for o in get_tree().get_nodes_in_group("interactif"): if o is Mecanisme and o.g == "pnj": n += 1; verif("%s a des paupieres" % o.d.nom, o.visage != null)
+	verif("des habitants au village : %d" % n, n > 1)
+	for r in ["vallee", "marais", "foret", "toundra", "volcan", "desert", "falaises"]: for q in Monde.donnees(r).objets: if q.g == "pnj": verif("%s, %s : yeux connus" % [r, q.m], Visage.PEAUX.has(q.m) or Visage.AUTRES.has(q.m))

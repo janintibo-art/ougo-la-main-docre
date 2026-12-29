@@ -2,7 +2,7 @@ class_name Mecanisme extends Node3D
 # Tout ce qui repond au joueur : dalles, portes, ronces, vasques, yeux de cristal, oeufs, habitants, passages...
 const COULEURS := {"rouge": Color("#ff4b2b"), "jaune": Color("#ffc928"), "bleue": Color("#2fb4ff")}
 var m; var d: Dictionary; var g := ""; var id := ""; var portee := 0.0
-var corps: Node3D; var t := randf() * 6.0; var actif := false; var fini := false; var coll: StaticBody3D; var reste := 0.0; var k := 0.0; var trajet := 0.0; var lumiere: OmniLight3D
+var visage: Visage; var corps: Node3D; var t := randf() * 6.0; var actif := false; var fini := false; var coll: StaticBody3D; var reste := 0.0; var k := 0.0; var trajet := 0.0; var lumiere: OmniLight3D
 
 func _solide(forme: Shape3D, y: float, couche := 1) -> void:
 	coll = StaticBody3D.new(); coll.collision_layer = couche; coll.collision_mask = 0; var c := CollisionShape3D.new(); c.shape = forme; c.position.y = y; coll.add_child(c); add_child(coll)
@@ -25,6 +25,7 @@ func _ready() -> void:
 		"pnj":
 			corps = Modele.creer(d.m); corps.scale = Vector3.ONE * float(d.get("s", 1.0)); add_child(corps); _solide(cylindre(0.35, 1.3), 0.65, 4); add_to_group("interactif"); portee = 2.2; if d.has("bain") and Etat.fait("ronron"): position = d.bain; position.y = m.hauteur(position.x, position.z) + 0.05; portee = 3.6   # les bains fument de nouveau
 			for n in corps.get_children(): n.set_meta("p", n.position)
+			visage = Visage.poser(corps, d.m)
 		"dalle": corps = Modele.creer("dalle"); add_child(corps)
 		"porte": corps = Modele.creer("porte"); add_child(corps); _solide(boite(Vector3(4.2, 14, 0.6)), 7.0); if Etat.fait(id): _ouvrir(true)
 		"ronces": corps = Modele.creer("ronces"); add_child(corps); add_to_group("brulables"); _solide(boite(Vector3(4.4, 14, 0.9)), 7.0); if Etat.fait(id): queue_free()

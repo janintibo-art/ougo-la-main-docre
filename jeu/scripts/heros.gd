@@ -17,7 +17,7 @@ var monture: Objet = null; var travee: Array = []   # scarabee qui grimpe ; bout
 var glisse := false; var souffle := Vector3.ZERO     # les pieds sur la glace ; le vent qui le pousse
 var calme := 0.0; var poils := false; var refus := ""; var couvre: ObjetDesert; var voilee := false; var tortue: ObjetVolcan = null; var canne := false; var cap_canne := 0.0; var roussi := 0.0   # la tortue sous ses pieds ; le piment pendu devant elle ; les plumes au-dessus de la lave
 var sur_nuage := 0.0; var prete := false; var perche: Node3D; var apercu: Ruban; var a_nouer: Node3D; var poufs: Array = []; var ancre := Vector3.ZERO   # un nuage sous ses pieds ; un pteroplume prete ; le vent de la visee ; ce que l'oeuf-ballon va tenir ; les chutes dans la mer de nuages
-var au_sol := false; var t_air := 0.0; var chute := 0.0; var pas_t := 0.0
+var visage: Visage; var au_sol := false; var t_air := 0.0; var chute := 0.0; var pas_t := 0.0
 
 func _ready() -> void:
 	collision_layer = 2; collision_mask = 1 | 4 | 16; floor_max_angle = deg_to_rad(52); floor_snap_length = 0.35; safe_margin = 0.02
@@ -25,6 +25,7 @@ func _ready() -> void:
 	corps = Modele.creer("ougo", 0.0, 0.02); add_child(corps)
 	Modele.param(corps, "vif", 1.0)
 	for n in corps.get_children(): P[n.name] = n; n.set_meta("p", n.position)
+	visage = Visage.poser(corps, "ougo")
 	liane = MeshInstance3D.new(); liane.mesh = ImmediateMesh.new(); liane.top_level = true; liane.visible = false
 	var mt := StandardMaterial3D.new(); mt.albedo_color = Color("#4fd68a"); mt.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED; mt.cull_mode = BaseMaterial3D.CULL_DISABLED; liane.material_override = mt; add_child(liane); repere = Repere.new(); add_child(repere)
 	anneau = MeshInstance3D.new(); anneau.top_level = true; var to := TorusMesh.new(); to.inner_radius = 0.62; to.outer_radius = 0.80; anneau.mesh = to; var ma := mt.duplicate(); ma.albedo_color = Color("#ffe45e"); anneau.material_override = ma; anneau.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; anneau.visible = false; add_child(anneau)

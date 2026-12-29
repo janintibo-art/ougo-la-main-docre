@@ -228,4 +228,6 @@ func danse_en(p: Vector3) -> bool: var x: MecaDesert = mare_sous(p); return x !=
 # ------------------------------------------------------------ gardiens et habitants : chaque terre a ses textes
 func boss_fini() -> void: Sons.musique(d.get("musique_fin", d.musique)); etats["fin"] = true; region.gardien_soigne(self)
 func plus_tard(s: float, f: Callable) -> void: get_tree().create_timer(s, false).timeout.connect(func() -> void: if is_inside_tree(): f.call())
-func parler(x: Mecanisme) -> void: hud.parler(x.d.nom, region.parler(self, x))
+func parler(x: Mecanisme) -> void:
+	if x.visage: x.visage.joie(1.1)   # content de te voir
+	hud.parler(x.d.nom, region.parler(self, x))

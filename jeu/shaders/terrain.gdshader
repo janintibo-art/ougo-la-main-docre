@@ -35,8 +35,10 @@ void fragment() {
 		pre = mix(pre, ice * mix(0.94, 1.05, tr.r), gl); pre = mix(pre, vec3(0.97, 0.98, 1.0), smoothstep(0.02, 0.3, gl) * (1.0 - smoothstep(0.7, 0.98, gl)));
 	}
 	// falaises en strates peintes
-	float s = pm.y * 0.95 + (tg.r - 0.5) * 2.0 + (tr.g - 0.5) * 0.7; float k = fract(s);
-	vec3 r = mix(roche_a, roche_b, smoothstep(0.42, 0.5, k) - smoothstep(0.90, 0.98, k)); r = mix(r, roche_c, smoothstep(0.10, 0.03, k));
+	// de larges couches qui ondulent a peine ; par endroits elles s'effacent dans un grand aplat, pour laisser l'oeil se reposer
+	float s = pm.y * 0.50 + sin(pm.x * 0.13 + pm.z * 0.09) * 0.42 + sin(pm.z * 0.21 - pm.x * 0.15 + 1.7) * 0.22 + (tr.g - 0.5) * 0.22; float k = fract(s);
+	float net = smoothstep(-0.35, 0.45, sin(pm.x * 0.083 - pm.z * 0.061 + pm.y * 0.16) + sin(pm.z * 0.117 + pm.x * 0.047 - pm.y * 0.11 + 2.0) * 0.8);
+	vec3 r = mix(roche_a, roche_b, mix(0.45, smoothstep(0.40, 0.50, k) - smoothstep(0.90, 0.98, k), mix(0.30, 1.0, net))); r = mix(r, roche_c, smoothstep(0.07, 0.03, k) * smoothstep(0.35, 0.75, net) * 0.8);
 	r *= mix(0.86, 1.12, tr.r);
 	float pente = nm.y + (tr.b - 0.5) * 0.10;
 	vec3 c = mix(r, pre, smoothstep(0.74, 0.80, pente));

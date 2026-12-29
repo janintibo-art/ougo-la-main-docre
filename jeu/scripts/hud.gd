@@ -29,9 +29,9 @@ func _process(dt: float) -> void:
 		if int(lettre) / 5 != av / 5 and lettre < str(lignes[0]).length(): Sons.jouer("mot", jeu.oreille(), 0.5)
 	queue_redraw()
 func toast(s: String) -> void: avis = s; avis_t = 4.5
-func gain(a: String, b: String) -> void: g1 = a; g2 = b; g_t = 4.0; g_d = 5.0; g_id = ""
+func gain(a: String, b: String) -> void: g1 = a; g2 = b; g_t = 4.0; g_d = 5.0; g_id = ""; jeu.heros.visage.joie()
 func carte_liane() -> void: g1 = "La liane d'Ougo"; g2 = jeu.touche("liane") + " accrocher une chose et la tirer      " + jeu.touche("inverse") + " se laisser emmener par elle"; g_t = 9.0; g_d = 9.0; g_id = "liane"; Sons.jouer("gagne", jeu.oreille(), 0.6)
-func carte_empreinte(id: String) -> void: g1 = "Empreinte apprise : " + Empreintes.TOUT[id].nom; g2 = Empreintes.TOUT[id].aide; g_t = 5.0; g_d = 5.0; g_id = id
+func carte_empreinte(id: String) -> void: g1 = "Empreinte apprise : " + Empreintes.TOUT[id].nom; g2 = Empreintes.TOUT[id].aide; g_t = 5.0; g_d = 5.0; g_id = id; jeu.heros.visage.joie()
 func parler(n: String, l: Array, f := Callable()) -> void: qui = n; lignes = l.duplicate(); lettre = 0.0; apres = f; jeu.heros.bloque = true
 func suite() -> void:
 	if lignes.is_empty(): return

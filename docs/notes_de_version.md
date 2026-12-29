@@ -1,4 +1,4 @@
-**Version 0.7.1**, des sauvegardes plus sûres.
+**Version 0.7.1**, des sauvegardes plus sûres et des visages vivants.
 
 **Un jeu d'aventure et d'énigmes, pour PC Windows, PC VR, Quest 2 et Quest 3.** Ougo est un petit homme préhistorique. Sa main d'ocre se souvient des choses qu'elle touche, et il les repeint où il veut pour résoudre les énigmes.
 
@@ -9,6 +9,11 @@
 - `OUGO-Quest.apk` : pour un Quest 2, un Quest 3 ou un Quest 3S, sans PC. À installer avec SideQuest. Il s'installe par-dessus la version d'avant, en gardant la partie.
 
 Un seul fichier suffit, et ceux du PC ne s'installent pas. Les commandes sont dans le menu « Commandes » du jeu. Une partie commencée avec une version d'avant continue dans celle-ci.
+
+**Nouveau dans la 0.7.1**
+
+- Ougo et tous les habitants clignent des yeux, et rient quand ils sont contents.
+- Les falaises et les parois des grottes sont plus calmes : de larges couches douces à la place des zigzags.
 
 **Corrigé dans la 0.7.1**
 

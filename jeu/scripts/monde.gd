@@ -30,7 +30,7 @@ func construire(n: String) -> void:
 				continue
 			"boss": boss = {"salamandre": Salamandre, "cerf": Cerf, "mammouth": Mammouth, "ronron": Ronron, "reine": Reine, "auvent": Auvent}.get(o.id, Boss).new(); boss.m = self; boss.d = o; boss.position = p; add_child(boss); continue
 		if o.g == "ambre": o.id = "ambre_%s_%d" % [n, i]; i += 1
-		var x: Mecanisme = MecaForet.new() if o.g in MecaForet.GENRES else MecaFalaises.new() if o.g in MecaFalaises.PLUMES else MecaDesert.new() if o.g in MecaDesert.SABLES else (MecaVolcan.new() if o.g in MecaVolcan.TRUCS else (MecaToundra.new() if o.g in MecaToundra.CHOSES else Mecanisme.new())); x.m = self; x.d = o; x.position = p; add_child(x)
+		var x: Mecanisme = MecaForet.new() if o.g in MecaForet.GENRES else MecaArchipel.new() if o.g in MecaArchipel.COQUES else MecaFalaises.new() if o.g in MecaFalaises.PLUMES else MecaDesert.new() if o.g in MecaDesert.SABLES else (MecaVolcan.new() if o.g in MecaVolcan.TRUCS else (MecaToundra.new() if o.g in MecaToundra.CHOSES else Mecanisme.new())); x.m = self; x.d = o; x.position = p; add_child(x)
 	blanc_r = []
 	for k in 3:
 		var b: Array = d.get("blancs", []); var z := Vector4.ZERO
@@ -170,7 +170,7 @@ func creer_copie(id: String, p: Vector3, a: float) -> Node3D:
 	elif id in ["glacon", "traineau", "chouette"]: o = ObjetToundra.new()
 	elif id in ["tortue", "piment", "geyser"]: o = ObjetVolcan.new()
 	elif id in ["grillon", "os", "coquille"]: o = ObjetDesert.new()
-	elif id in ["bulle"]: o = ObjetArchipel.new()
+	elif id in ["bulle", "crabe", "nautile"]: o = ObjetArchipel.new()
 	elif id in ["eventail", "nuagedodu", "oeufballon"]: o = ObjetFalaises.new()
 	else: o = Objet.new()
 	o.m = self; o.id = id; o.position = p + Vector3.UP * 0.03; o.rotation.y = a; add_child(o); return o
@@ -197,6 +197,10 @@ func _process(dt: float) -> void:
 		var b: Array = d.blancs[k]
 		if Etat.fait(b[2]) and blanc_r[k] > 0.0: blanc_r[k] = maxf(0.0, blanc_r[k] - dt * 5.0); RenderingServer.global_shader_parameter_set(BLANCS[k], Vector4(b[0].x, 0, b[0].y, blanc_r[k]))
 
+func courant(p: Vector3) -> Vector3: # le plus fort des courants qui passent ici
+	var r := Vector3.ZERO; if not lagon: return r
+	for f: MecaArchipel in get_tree().get_nodes_in_group("flots"): var v: Vector3 = f.pousse_en(p); if v.length() > r.length(): r = v
+	return r
 func _sous_l_eau(dt: float) -> void: # la vue passe sous la surface : brume bleue et courte, et la nappe vue d'en dessous
 	var c := get_viewport().get_camera_3d(); if c == null: return
 	var but := 1.0 if c.global_position.y < eau else 0.0; if absf(sous_vue - but) > 0.001: sous_vue = move_toward(sous_vue, but, dt * 4.0)

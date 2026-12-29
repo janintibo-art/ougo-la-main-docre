@@ -18,7 +18,9 @@ static func donnees() -> Dictionary:
 		["chemin", [V.call(0, -68), V.call(0, -45), V.call(6, -38), V.call(0, -8)], 1.6],
 	],
 	"decor": {}, "libre": [],
-	"objets": [{"g": "ambre", "p": V.call(3, -47)}, {"g": "ambre", "p": V.call(0, -20)}],
+	"objets": [{"g": "ambre", "p": V.call(3, -47)}, {"g": "ambre", "p": V.call(0, -20)},
+		{"g": "flot", "pts": [V.call(-22, -14), V.call(22, -14)], "l": 3.0, "v": 5.6, "bas": true},
+		{"g": "flot", "pts": [V.call(20, -52), V.call(26, -34), V.call(22, -8), V.call(26, 20)], "l": 3.5, "v": 4.5}],
 	}
 static func objectif(_m: Monde) -> String: return "Essai : entre dans l'eau avec une bulle"
 static func gardien_soigne(_m: Monde) -> void: pass

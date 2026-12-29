@@ -17,7 +17,7 @@ var monture: Objet = null; var travee: Array = []   # scarabee qui grimpe ; bout
 var glisse := false; var souffle := Vector3.ZERO     # les pieds sur la glace ; le vent qui le pousse
 var calme := 0.0; var poils := false; var refus := ""; var couvre: ObjetDesert; var voilee := false; var tortue: ObjetVolcan = null; var canne := false; var cap_canne := 0.0; var roussi := 0.0   # la tortue sous ses pieds ; le piment pendu devant elle ; les plumes au-dessus de la lave
 var sur_nuage := 0.0; var prete := false; var perche: Node3D; var apercu: Ruban; var a_nouer: Node3D; var poufs: Array = []; var ancre := Vector3.ZERO   # un nuage sous ses pieds ; un pteroplume prete ; le vent de la visee ; ce que l'oeuf-ballon va tenir ; les chutes dans la mer de nuages
-var visage: Visage; var bulle: ObjetArchipel; var sous := false; var au_sol := false; var t_air := 0.0; var chute := 0.0; var pas_t := 0.0
+var visage: Visage; var bulle: ObjetArchipel; var sous := false; var agrippe := 0.0; var au_sol := false; var t_air := 0.0; var chute := 0.0; var pas_t := 0.0
 
 func _ready() -> void:
 	collision_layer = 2; collision_mask = 1 | 4 | 16; floor_max_angle = deg_to_rad(52); floor_snap_length = 0.35; safe_margin = 0.02
@@ -50,6 +50,7 @@ func _physics_process(dt: float) -> void:
 		if global_position.distance_to(but) > 7.0: lacher()
 	else:
 		glisse = au_sol and m.sur_glace(global_position); souffle = m.vent(global_position) if not bloque else Vector3.ZERO   # le vent attend la fin de la lecture
+		if m.lagon: agrippe = maxf(0.0, agrippe - dt); if sous and agrippe == 0.0 and not bloque: souffle = m.courant(global_position)
 		if souffle.length() > 3.0 and velocity.length() > 4.0: porte = 0.2   # casque : les bords de la vue se ferment quand le vent l'emporte
 		var acc := ((7.0 if d.length() > 0.1 or souffle != Vector3.ZERO else 2.6) if glisse else 50.0) if au_sol else 24.0
 		if glisse: var n := get_floor_normal(); if Vector2(n.x, n.z).length() > 0.09: velocity.x += n.x * G * 0.9 * dt; velocity.z += n.z * G * 0.9 * dt; if velocity.length() > 4.0: porte = 0.2   # la pente gelee l'emporte
@@ -229,6 +230,7 @@ func _viser() -> void:
 	fantome.visible = proche == null or e.vise != null; fantome.global_position = pose_pos; fantome.rotation.y = atan2(but.x, but.z)
 	for q in Modele.maillages(fantome): q.material_override.set_shader_parameter("ok", (2.0 if a_nouer else 1.0) if pose_ok else 0.0)
 	if id == "eventail" and pose_ok and fantome.visible: _montrer_vent()
+	if id == "crabe" and pose_ok and fantome.visible: anneau.visible = true; anneau.global_position = pose_pos + ObjetArchipel.cote_de(fantome.rotation.y) * (1.5 + 0.5 * fmod(t, 1.0)) + Vector3.UP * 0.1; anneau.scale = Vector3.ONE * (0.75 - 0.35 * fmod(t, 1.0))
 	if id in ["grenouille", "chouette"] and pose_ok and fantome.visible: anneau.visible = true; anneau.global_position = (arrivee(pose_pos, but.normalized()) if id == "grenouille" else ObjetToundra.depose(m, pose_pos, but.normalized())) + Vector3.UP * 0.08; anneau.scale = Vector3.ONE * (1.0 + sin(t * 6.0) * 0.08)
 const PASSENT := ["rondin", "filant", "glacon", "os"]   # ce qui flotterait sur de l'eau
 func _sur_du_mou(p: Vector3) -> bool: var r := get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(p + Vector3.UP * 0.2, p + Vector3.DOWN * 0.3, 4)); return not r.is_empty() and r.collider is Objet and (r.collider.id == "nuagedodu" or r.collider.leger())

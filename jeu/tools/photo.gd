@@ -6,6 +6,9 @@ const VUES := {
 	"ar_plage": {"reg": "archipel", "p": Vector3(0, 0, -60), "l": 3.3, "t": -0.4, "r": 9.0, "c": ["bulle", "bloc"]},
 	"ar_fond": {"reg": "archipel", "p": Vector3(0, -4, -42), "l": 3.3, "t": -0.3, "r": 8.0, "c": ["bulle", "bloc"], "bulle": true, "f": [["bloc", Vector3(-2.2, -4.4, -38)]], "att": 40},
 	"ar_fond2": {"reg": "archipel", "p": Vector3(3, -4, -22), "l": 0.5, "t": -0.12, "r": 9.0, "c": ["bulle", "bloc"], "bulle": true, "att": 40},
+	"ar_crabe": {"reg": "archipel", "p": Vector3(2.5, -4.5, -17), "l": -0.5, "t": -0.32, "r": 8.0, "c": ["luciole"], "bulle": true, "f": [["crabe", Vector3(-1.2, -4.6, -16)], ["champilampe", Vector3(-1.2, -3.88, -16)]], "att": 24},
+	"ar_nautile": {"reg": "archipel", "p": Vector3(1.5, 0, -57), "l": 2.3, "t": -0.42, "r": 8.0, "c": ["luciole"], "f": [["nautile", Vector3(16, -0.45, -44)]], "bord": true, "att": 60},
+	"ar_flot": {"reg": "archipel", "p": Vector3(1.5, 0, -57), "l": 0.5, "t": -0.55, "r": 13.0, "c": ["luciole"], "f": [["nautile", Vector3(24, -0.45, -36)]], "bord": true, "att": 60},
 	"ar_dessus": {"reg": "archipel", "p": Vector3(0, 0, -58), "l": 3.4, "t": -0.9, "r": 60.0, "c": ["bulle", "bloc"]},
 	"depart": {"p": Vector3(0, 0, 63.5), "l": 0.35, "t": -0.6, "r": 9.0},
 	"copie": {"p": Vector3(-0.5, 0, 59.2), "l": 0.5, "t": -0.5, "r": 8.0, "c": ["bloc"], "f": [["bloc", Vector3(-0.6, 0, 57.3)]]},
@@ -207,6 +210,7 @@ func _ready() -> void:
 		if v.has("vie"): Etat.vie_max = v.vie; Etat.vie = v.vie - 1; Etat.ocre_max = 7
 		j.charger(v.get("reg", "vallee"), v.p); j.hud.ecran = ""; j.hud.voile = 0.0; j.joue = true; j.heros.bloque = false; j.hud.avis_t = 0; j.heros.corps.rotation.y = v.get("vers", PI); j.lacet = v.get("l", 0.3); j.tangage = v.get("t", -0.5); j.recul = v.get("r", 9.0); j.recul_vu = j.recul
 		for f in v.get("f", []): var o := j.monde.creer_copie(f[0], f[1], PI if f[0] != "rondin" else 0.05); j.heros.copies.append(o)
+		if v.get("bord"): var na: Objet = j.heros.copies[0]; await images(4); na.pilote = true; j.heros.monter(na)
 		if v.get("bulle"): var bu: ObjetArchipel = j.monde.creer_copie("bulle", j.heros.global_position, 0.0); j.heros.copies.append(bu); bu.tenir(j.heros)
 		if v.has("coups"): j.monde.boss.coups = v.coups; j.monde.boss._couleur(); j.monde.boss.global_position = j.monde.boss.centre + Vector3.UP * (4.2 if v.coups == 2 else 0.0); j.monde.boss.etat = "guette"; j.monde.boss.chrono = 9.0
 		if v.has("saut"): var au: Auvent = j.monde.boss; au.coups = 2; au._couleur(); au.global_position = Vector3(25.5, 5, -37.2); au.etat = "bord"

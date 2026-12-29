@@ -28,6 +28,8 @@ const TOUT := {
 	"nuagedodu": {"nom": "Nuage dodu", "cout": 1, "d": 2.2, "boite": Vector3(2.2, 0.5, 2.2), "h": 0.25, "aide": "Il porte un ami. Tout seul, il s'ennuie et ne bouge pas. Donne-lui du vent !"},
 	"oeufballon": {"nom": "Œuf-ballon", "cout": 1, "d": 1.5, "boite": Vector3(0.7, 0.9, 0.7), "h": 0.45, "aide": "Il se noue à ce qui est lourd, et le rend léger. Efface-le : tout redevient lourd."},
 	"bulle": {"nom": "Bulle", "cout": 1, "d": 1.4, "aide": "Elle garde l'air : marche au fond ! Collée à une pierre noyée, elle la fait monter."},
+	"crabe": {"nom": "Crabe de travers", "cout": 1, "d": 1.6, "boite": Vector3(1.15, 0.7, 0.95), "h": 0.35, "aide": "Chargé, il part à droite de ton regard, puis revient. Aucun courant ne le bouge."},
+	"nautile": {"nom": "Nautile-voilier", "cout": 2, "d": 2.6, "boite": Vector3(1.5, 0.5, 2.3), "h": 0.08, "flotte": true, "cale": 0.02, "eau": true, "aide": "Un petit bateau vivant. Saute dedans et guide-le sur l'eau profonde."},
 	"ptero": {"nom": "Ptéroplume", "cout": 2, "d": 0.0, "aide": "Tiens-le et saute de haut pour planer."},
 }
 # Ce que la lave fait de chaque chose ; tout le reste coule. « Elle porte le basalte, brule les plantes, roussit les plumes. »

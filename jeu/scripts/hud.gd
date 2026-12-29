@@ -139,7 +139,7 @@ func _jeu(S: Vector2) -> void:
 		var ty := S.y - 192; var inv := ""
 		if h.proche and is_instance_valid(h.proche): inv = jeu.touche("agir") + "  " + h.proche.invite()
 		elif h.monture is ObjetDesert: inv = jeu.touche("agir") + "  Sortir de la coquille"
-		elif h.monture: inv = jeu.touche("saut") + ("  Sauter du scarabée" if h.monture.ecorce else "  Sauter du traîneau      Recule pour freiner")
+		elif h.monture: inv = jeu.touche("saut") + ("  Sauter du scarabée" if h.monture.ecorce else "  Sauter du nautile" if h.monture.id == "nautile" else "  Sauter du traîneau      Recule pour freiner")
 		elif h.canne: inv = ("Stick gauche" if jeu.vr or jeu.manette else "Flèches") + "  Guider la tortue      " + jeu.touche("saut") + "  Descendre      " + jeu.touche("liane") + "  Lâcher"
 		elif h.lie: inv = jeu.touche("inverse") + ("  Redevenir le guide      " if h.inverse else "  Se laisser emmener      ") + jeu.touche("liane") + "  Lâcher"
 		elif h.plane: inv = "Saute de haut en tenant " + jeu.touche("saut") + " pour planer      " + jeu.touche("peindre") + "  Lâcher"

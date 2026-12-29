@@ -10,6 +10,7 @@ uniform vec3 roche_a : source_color = vec3(0.80, 0.42, 0.42);
 uniform vec3 roche_b : source_color = vec3(0.96, 0.62, 0.42);
 uniform vec3 roche_c : source_color = vec3(0.55, 0.30, 0.50);
 uniform vec3 vase : source_color = vec3(0.3, 0.35, 0.55);
+uniform float lagon_h = -100.0;   // au-dessous, on est sous l'eau : sable clair, reflets de lumiere
 uniform float vase_h = -100.0;   // au-dessous, c'est de la vase
 uniform vec3 glace_a : source_color = vec3(0.62, 0.92, 1.0);
 uniform vec3 glace_b : source_color = vec3(0.30, 0.62, 0.95);
@@ -44,6 +45,10 @@ void fragment() {
 	vec3 c = mix(r, pre, smoothstep(0.74, 0.80, pente));
 	float encre = smoothstep(0.66, 0.73, pente) * (1.0 - smoothstep(0.79, 0.86, pente));
 	c = mix(c, vec3(0.20, 0.06, 0.13), encre * 0.8);
+	if (pm.y < lagon_h) { // les reflets du soleil dansent sur le fond
+		float a = texture(traits, pm.xz * 0.045 + vec2(TIME * 0.010, 0.0)).g; float b = texture(traits, pm.xz * 0.06 - vec2(0.0, TIME * 0.013)).b; float pf = smoothstep(0.0, 5.0, lagon_h - pm.y);
+		c = mix(c, c * vec3(0.42, 0.74, 0.90), 0.45 + 0.45 * pf) + vec3(0.22, 0.32, 0.28) * (1.0 - smoothstep(0.012, 0.045, abs(a - b))) * smoothstep(0.5, 0.8, nm.y) * smoothstep(0.0, 0.8, lagon_h - pm.y);
+	}
 	ALBEDO = effacer(c, pm, bruit_monde(pm), tr.r);
 	ROUGHNESS = 1.0;
 }

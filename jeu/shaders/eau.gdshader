@@ -1,5 +1,5 @@
 shader_type spatial;
-render_mode specular_disabled, unshaded;
+render_mode specular_disabled, unshaded, cull_disabled;
 #include "res://shaders/commun.gdshaderinc"
 uniform sampler2D hauteurs : filter_linear, repeat_disable;
 uniform float taille = 160.0;
@@ -25,5 +25,6 @@ void fragment() {
 		float cr = texture(traits, pm.xz * 0.032 + vec2(TIME * 0.004, TIME * 0.003)).r + n * 0.35; c = mix(c, c * vec3(0.66, 0.50, 0.62), smoothstep(0.86, 0.90, cr)); c = mix(c, trait, (smoothstep(0.82, 0.86, cr) - smoothstep(0.86, 0.90, cr)) * 0.7); ecume *= 0.9;
 	}
 	c = mix(c, bord, ecume);
+	if (!FRONT_FACING) c = mix(clair, trait, (1.0 - smoothstep(0.02, 0.09, ride)) * 0.8 + 0.25);   // d'en dessous : un plafond de lumiere qui danse
 	ALBEDO = effacer(c, pm, bruit_monde(pm), 0.5);
 }

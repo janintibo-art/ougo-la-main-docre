@@ -2,7 +2,7 @@ class_name Objet extends CharacterBody3D
 # Chose qu'on peut peindre, empiler, tirer a la liane : bloc, rondin, tambour, feu, champilampe, pteroplume, boulet.
 var m; var id := ""; var copie := true; var lie: Heros = null; var tenu := false; var vol := false
 var corps: Node3D; var info: Dictionary; var t := 0.0; var depart := Vector3.ZERO; var flamme: Node3D; var mort := false; var brule := 0.0
-var haut := 0.0; var pousse := 0.0; var forme: CollisionShape3D; var ecorce: Mecanisme; var grimpe := 0.0   # graine qui pousse ; scarabee qui grimpe
+var bulle: Node3D; var monte := 0.0; var haut := 0.0; var pousse := 0.0; var forme: CollisionShape3D; var ecorce: Mecanisme; var grimpe := 0.0   # graine qui pousse ; scarabee qui grimpe
 var porteur: Node3D   # la chouette qui l'emporte
 var lance := Vector3.ZERO; var attente := 0.0; var vit := 0.0; var cible: Node3D   # lance par une grenouille ; glisse du nenuphar
 const LUMIERES := {"feu": ["#ff9a4a", 1.5, 7.0], "champilampe": ["#6ff5e0", 1.8, 9.0], "luciole": ["#f2ff9a", 1.9, 9.5]}
@@ -40,6 +40,7 @@ func _physics_process(dt: float) -> void:
 	if m.lave and _brule(dt): return
 	if id == "luciole": _voleter(dt); return
 	if id == "filant": _filer(dt); return
+	if m.lagon and is_instance_valid(bulle) and bulle and _en_bulle(dt): return
 	if id == "graine" and _pousser(dt): return
 	if id == "scarabee" and _porter(dt): return
 	if id == "grenouille": _ressort(dt)
@@ -58,10 +59,13 @@ func _physics_process(dt: float) -> void:
 	if velocity.length() > 0.02: move_and_slide()
 	if fond > (eau + 0.3 if flotte else eau - 0.5) and global_position.y < fond - (0.7 if flotte else 0.35): _remonter()
 	if lance != Vector3.ZERO and (is_on_floor() or is_on_wall()): lance = Vector3.ZERO; velocity = Vector3.ZERO; Sons.jouer("dalle", global_position, 0.7); m.poussiere(global_position)
-	if global_position.y < eau - 1.3 and fond < eau - 0.5 and not flotte:
+	if global_position.y < eau - 1.3 and fond < eau - 0.5 and not flotte and not m.lagon:
 		m.plouf(global_position)
 		if copie: effacer()
 		else: global_position = depart; velocity = Vector3.ZERO
+func _en_bulle(dt: float) -> bool: # une bulle la tient : elle monte, puis elle flotte, le dos au sec
+	var but: float = m.eau - (float(info.boite.y) - 0.35 if info.has("boite") else 0.8); if global_position.y > but + 0.4: return false
+	monte = move_toward(monte, 1.4, dt * 1.5); velocity = Vector3(0, clampf((but + sin(t * 1.5) * 0.03 - global_position.y) * 4.0, -1.0, monte), 0); move_and_slide(); return true
 var cuisson := 0.0
 func _brule(dt: float) -> bool: # sur la lave, les plantes brulent et la glace fond : elles ne portent jamais Ougo
 	var sort: String = Empreintes.LAVE.get(id, "coule")

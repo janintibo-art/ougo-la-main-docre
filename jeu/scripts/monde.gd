@@ -1,6 +1,6 @@
 class_name Monde extends Node3D
 # Construit une region entiere a partir de ses donnees, et rend service a tout ce qui y vit.
-var jeu; var hud; var heros: Heros; var nom := ""; var d: Dictionary; var cuit: TerrainCuit; var eau := -0.45; var lave := false; var voiles := false; var nues := false; var goutte := Color("#9df5ee"); var terre: StaticBody3D   # lave : la nappe brule ; goutte : couleur des eclaboussures
+var jeu; var hud; var heros: Heros; var nom := ""; var d: Dictionary; var cuit: TerrainCuit; var eau := -0.45; var lave := false; var voiles := false; var nues := false; var lagon := false; var dome: MeshInstance3D; var sous_vue := 0.0; var goutte := Color("#9df5ee"); var terre: StaticBody3D   # lave : la nappe brule ; goutte : couleur des eclaboussures
 var etats := {}; var camps := {}; var env: Environment; var soleil: DirectionalLight3D; var noir := 0.0; var blanc_r: Array = []; var boss: Node3D
 var region: GDScript; var pal: Dictionary; var penombre := 0.0   # penombre : obscurite voulue par un gardien
 var basse := false; var nappe: MeshInstance3D; var nappe_mat: ShaderMaterial; var flottants: Node3D   # l'eau qui monte et descend
@@ -11,7 +11,7 @@ var ciel_mat: ShaderMaterial; var aurore := Vector3.ZERO; var neige: CPUParticle
 static func donnees(n: String) -> Dictionary: return load("res://scripts/regions/%s.gd" % n).donnees()
 
 func construire(n: String) -> void:
-	nom = n; region = load("res://scripts/regions/%s.gd" % n); d = region.donnees(); eau = d.eau; lave = d.get("lave", false); voiles = d.get("voiles", false); nues = d.get("nues", false); if nues: goutte = Color("#ffe3ec")
+	nom = n; region = load("res://scripts/regions/%s.gd" % n); d = region.donnees(); eau = d.eau; lave = d.get("lave", false); voiles = d.get("voiles", false); nues = d.get("nues", false); lagon = d.get("lagon", false); if nues: goutte = Color("#ffe3ec")
 	if lave: goutte = Color("#ff9a5a")
 	cuit = load("res://mondes/%s.res" % n); pal = Palettes.TOUT[d.get("palette", "jour")]
 	_ciel(); _sol(); _decor()
@@ -43,7 +43,7 @@ func _ciel() -> void:
 	if pal.has("neige"): _neiger(pal.neige)
 	if Etat.finesse == 2: var s := Sky.new(); s.sky_material = sm; s.radiance_size = Sky.RADIANCE_SIZE_128; s.process_mode = Sky.PROCESS_MODE_QUALITY; env.sky = s; env.background_mode = Environment.BG_SKY
 	else: # dessine en dernier, autour de la camera
-		var bo := SphereMesh.new(); bo.radius = 320.0; bo.height = 640.0; bo.radial_segments = 24; bo.rings = 12; var dome := MeshInstance3D.new(); dome.mesh = bo; sm.render_priority = 100; dome.material_override = sm; dome.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; dome.custom_aabb = AABB(Vector3.ONE * -900, Vector3.ONE * 1800); add_child(dome)
+		var bo := SphereMesh.new(); bo.radius = 320.0; bo.height = 640.0; bo.radial_segments = 24; bo.rings = 12; dome = MeshInstance3D.new(); dome.mesh = bo; sm.render_priority = 100; dome.material_override = sm; dome.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; dome.custom_aabb = AABB(Vector3.ONE * -900, Vector3.ONE * 1800); add_child(dome)
 		env.background_mode = Environment.BG_COLOR; env.background_color = Color(pal.brume)
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR; env.ambient_light_color = Color(pal.amb); env.ambient_light_energy = pal.amb_e
 	env.tonemap_mode = Environment.TONE_MAPPER_LINEAR; env.adjustment_enabled = true; env.adjustment_saturation = 1.08; env.adjustment_contrast = 1.03
@@ -73,7 +73,7 @@ func _sol() -> void:
 	if lave: me.set_shader_parameter("lave", 1.0); me.set_shader_parameter("trait", Color(pal.trait[0])); me.set_shader_parameter("bord", Color(pal.trait[1]))
 	flottants = Node3D.new(); flottants.position.y = eau; add_child(flottants)
 	if d.bord < 500.0: # au-dela du bord, une page blanche
-		var f := MeshInstance3D.new(); var q := PlaneMesh.new(); q.size = Vector2.ONE * 900; f.mesh = q; f.position.y = eau - 3.2; var mf := StandardMaterial3D.new(); mf.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED; mf.albedo_color = Color(pal.page); f.material_override = mf; add_child(f)
+		var f := MeshInstance3D.new(); var q := PlaneMesh.new(); q.size = Vector2.ONE * 900; f.mesh = q; f.position.y = eau - (3.2 if not lagon else 8.0); var mf := StandardMaterial3D.new(); mf.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED; mf.albedo_color = Color(pal.page); f.material_override = mf; add_child(f)
 
 func _libre(p: Vector2, r: float) -> bool:
 	for l in d.libre: if p.distance_to(l[0]) < l[1] + r: return false
@@ -170,6 +170,7 @@ func creer_copie(id: String, p: Vector3, a: float) -> Node3D:
 	elif id in ["glacon", "traineau", "chouette"]: o = ObjetToundra.new()
 	elif id in ["tortue", "piment", "geyser"]: o = ObjetVolcan.new()
 	elif id in ["grillon", "os", "coquille"]: o = ObjetDesert.new()
+	elif id in ["bulle"]: o = ObjetArchipel.new()
 	elif id in ["eventail", "nuagedodu", "oeufballon"]: o = ObjetFalaises.new()
 	else: o = Objet.new()
 	o.m = self; o.id = id; o.position = p + Vector3.UP * 0.03; o.rotation.y = a; add_child(o); return o
@@ -190,11 +191,18 @@ func _process(dt: float) -> void:
 	v = maxf(v, penombre)
 	if neige: neige.global_position = heros.global_position + Vector3(-1.5, 8.0, -0.5)
 	if pal.has("aurore"): var au := _aurores(); if aurore != au: aurore = aurore.move_toward(au, dt * 0.35); ciel_mat.set_shader_parameter("aurore", aurore)
+	if lagon: _sous_l_eau(dt)
 	noir = lerpf(noir, v, minf(1.0, dt * 3.0)); env.ambient_light_energy = amb * (1.0 - noir * 0.86); soleil.light_energy = ens * (1.0 - noir * 0.93)
 	for k in blanc_r.size():
 		var b: Array = d.blancs[k]
 		if Etat.fait(b[2]) and blanc_r[k] > 0.0: blanc_r[k] = maxf(0.0, blanc_r[k] - dt * 5.0); RenderingServer.global_shader_parameter_set(BLANCS[k], Vector4(b[0].x, 0, b[0].y, blanc_r[k]))
 
+func _sous_l_eau(dt: float) -> void: # la vue passe sous la surface : brume bleue et courte, et la nappe vue d'en dessous
+	var c := get_viewport().get_camera_3d(); if c == null: return
+	var but := 1.0 if c.global_position.y < eau else 0.0; if absf(sous_vue - but) > 0.001: sous_vue = move_toward(sous_vue, but, dt * 4.0)
+	elif sous_vue == but and env.has_meta("sous") and env.get_meta("sous") == but: return
+	env.set_meta("sous", sous_vue); env.fog_light_color = Color(pal.brume).lerp(Color(pal.get("fond", "#2f9fc8")), sous_vue); env.fog_depth_begin = lerpf(pal.brume_de, 5.0, sous_vue); env.fog_depth_end = lerpf(pal.brume_a, 46.0, sous_vue); env.fog_density = lerpf(pal.brume_d, 0.96, sous_vue); env.fog_sky_affect = sous_vue
+	if dome: dome.visible = sous_vue < 0.5; env.background_color = env.fog_light_color   # casque seul : le ciel est une boule dessinee, on l'eteint sous l'eau
 # ------------------------------------------------------------ l'eau monte et descend
 func _physics_process(dt: float) -> void:
 	if heros == null: return

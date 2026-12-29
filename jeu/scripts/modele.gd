@@ -24,6 +24,7 @@ static func creer(nom: String, vent := 0.0, contour := 0.016) -> Node3D:
 		if Etat.finesse < 2: m.lod_bias = 0.25 if nom in ["geant", "arbremere"] else 0.3 if nom in AERIENS else 0.6; if nom in ["geant", "arbremere", "cabane", "igloo", "tronccouche", "hutte", "hutteronde", "huttecote"] or nom in AERIENS: ombre_simple(m, 4 if nom in ["geant", "arbremere"] else 2)   # casque seul : formes simplifiees plus tot
 	if nom == "graine": n.get_node("tige").scale.y = 0.25; for i in 3: n.get_node("pousse%d" % i).visible = false
 	for c: Array in [["os", "flammeb"], ["boutos", "flammeb"], ["coquille", "nez"], ["coquille", "antennes"], ["grillon", "cache"]]: if nom == c[0]: n.get_node(c[1]).visible = false
+	if nom == "bulle": var sb := ShaderMaterial.new(); sb.shader = preload("res://shaders/bulle.gdshader"); n.get_node("peau").material_override = sb; n.get_node("peau").cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	if nom == "glacon": n.get_node("plaque").visible = false
 	if nom in ["tortue", "piment"]: n.get_node("eveil").visible = false; if nom == "tortue": n.get_node("braise").visible = false
 	return n

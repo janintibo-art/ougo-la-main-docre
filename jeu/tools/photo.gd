@@ -3,6 +3,10 @@ extends Node
 var j: Jeu
 const VUES := {
 	"titre": {}, "commandes": {},
+	"ar_plage": {"reg": "archipel", "p": Vector3(0, 0, -60), "l": 3.3, "t": -0.4, "r": 9.0, "c": ["bulle", "bloc"]},
+	"ar_fond": {"reg": "archipel", "p": Vector3(0, -4, -42), "l": 3.3, "t": -0.3, "r": 8.0, "c": ["bulle", "bloc"], "bulle": true, "f": [["bloc", Vector3(-2.2, -4.4, -38)]], "att": 40},
+	"ar_fond2": {"reg": "archipel", "p": Vector3(3, -4, -22), "l": 0.5, "t": -0.12, "r": 9.0, "c": ["bulle", "bloc"], "bulle": true, "att": 40},
+	"ar_dessus": {"reg": "archipel", "p": Vector3(0, 0, -58), "l": 3.4, "t": -0.9, "r": 60.0, "c": ["bulle", "bloc"]},
 	"depart": {"p": Vector3(0, 0, 63.5), "l": 0.35, "t": -0.6, "r": 9.0},
 	"copie": {"p": Vector3(-0.5, 0, 59.2), "l": 0.5, "t": -0.5, "r": 8.0, "c": ["bloc"], "f": [["bloc", Vector3(-0.6, 0, 57.3)]]},
 	"village": {"p": Vector3(1.5, 0, 21), "l": 0.3, "t": -0.45, "r": 13.0, "c": ["bloc", "feu", "tambour"], "vers": 3.0},
@@ -203,6 +207,7 @@ func _ready() -> void:
 		if v.has("vie"): Etat.vie_max = v.vie; Etat.vie = v.vie - 1; Etat.ocre_max = 7
 		j.charger(v.get("reg", "vallee"), v.p); j.hud.ecran = ""; j.hud.voile = 0.0; j.joue = true; j.heros.bloque = false; j.hud.avis_t = 0; j.heros.corps.rotation.y = v.get("vers", PI); j.lacet = v.get("l", 0.3); j.tangage = v.get("t", -0.5); j.recul = v.get("r", 9.0); j.recul_vu = j.recul
 		for f in v.get("f", []): var o := j.monde.creer_copie(f[0], f[1], PI if f[0] != "rondin" else 0.05); j.heros.copies.append(o)
+		if v.get("bulle"): var bu: ObjetArchipel = j.monde.creer_copie("bulle", j.heros.global_position, 0.0); j.heros.copies.append(bu); bu.tenir(j.heros)
 		if v.has("coups"): j.monde.boss.coups = v.coups; j.monde.boss._couleur(); j.monde.boss.global_position = j.monde.boss.centre + Vector3.UP * (4.2 if v.coups == 2 else 0.0); j.monde.boss.etat = "guette"; j.monde.boss.chrono = 9.0
 		if v.has("saut"): var au: Auvent = j.monde.boss; au.coups = 2; au._couleur(); au.global_position = Vector3(25.5, 5, -37.2); au.etat = "bord"
 		if v.has("nid"): var au: Auvent = j.monde.boss; au.coups = 1; au._couleur(); au.global_position = au.PILIER + Vector3.UP * 0.35; au.etat = "boude"

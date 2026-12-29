@@ -205,6 +205,7 @@ func _camera(dt: float) -> void:
 		var q := pivot + dir * (loin * i / 18.0)
 		if monde.hauteur(q.x, q.z) > q.y - 0.35 or (monde.boss is Ronron and q.distance_to(monde.boss.global_position + Vector3.UP * 1.8) < 2.7 and not (monde.boss.global_position + Vector3.UP * 1.8).distance_to(pivot) < 2.0): l = maxf(loin * (i - 1) / 18.0, 1.6); break
 	recul_vu = lerpf(recul_vu, l, 1 - exp(-(18.0 if l < recul_vu else 3.0) * dt)); var serre := 0.0 if titre_ else clampf((4.6 - recul_vu) / 3.0, 0.0, 1.0)   # dos au mur : la camera passe au-dessus de sa tete et regarde plus loin devant
+	if heros.sous: var yv := pivot.y + dir.y * recul_vu; if yv > monde.eau - 0.5: recul_vu = clampf((monde.eau - 0.5 - pivot.y) / maxf(dir.y, 0.05), 2.6, recul_vu); dir.y = minf(dir.y, (monde.eau - 0.5 - pivot.y) / recul_vu)   # la vue reste sous la surface
 	cam.global_position = pivot + dir * recul_vu + Vector3.UP * 0.95 * serre + Vector3(sin(t * 61), cos(t * 53), 0) * secousse * 0.25
 	cam.look_at(pivot + Vector3.UP * (0.3 + 1.8 * maxf(hausse, ls)) - Vector3(dir.x, 0, dir.z) * 2.0 * serre)
 	cam.h_offset = lerpf(cam.h_offset, -2.1 if titre_ else 0.0, 1.0 if titre_ else dt * 4.0)

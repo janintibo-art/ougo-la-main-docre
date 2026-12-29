@@ -33,4 +33,4 @@ const TOUT := {
 	"ptero": {"nom": "Ptéroplume", "cout": 2, "d": 0.0, "aide": "Tiens-le et saute de haut pour planer."},
 }
 # Ce que la lave fait de chaque chose ; tout le reste coule. « Elle porte le basalte, brule les plantes, roussit les plumes. »
-const LAVE := {"tortue": "flotte", "rondin": "brule", "filant": "brule", "graine": "brule", "champilampe": "brule", "glacon": "fond", "piment": "boum", "lianepont": "meche", "ptero": "roussit", "chouette": "refuse", "luciole": "", "grillon": "coule", "os": "brule", "coquille": "coule", "eventail": "coule", "nuagedodu": "fond", "oeufballon": "boum"}
+const LAVE := {"tortue": "flotte", "rondin": "brule", "filant": "brule", "graine": "brule", "champilampe": "brule", "glacon": "fond", "piment": "boum", "lianepont": "meche", "ptero": "roussit", "chouette": "refuse", "luciole": "", "grillon": "coule", "os": "brule", "coquille": "coule", "eventail": "coule", "nuagedodu": "fond", "oeufballon": "boum", "nautile": "coule", "crabe": "coule", "bulle": "boum"}

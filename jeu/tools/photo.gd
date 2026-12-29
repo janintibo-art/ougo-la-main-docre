@@ -2,8 +2,8 @@ extends Node
 # Captures : godot res://tools/photo.tscn -- nom1 nom2 ...  (resultat dans captures/)
 var j: Jeu
 const VUES := {
-	"va_archipel": {"reg": "vallee", "p": Vector3(-35.6, 1, 58), "l": 3.14, "t": -0.12, "r": 8.0, "att": 40, "f": ["auroch", "auvent"]},
-	"na_bouton": {"reg": "nacre", "p": Vector3(5, -4, 25), "l": -2.2, "t": -0.02, "r": 9.0, "c": ["bulle", "bloc"], "bulle": true, "att": 40},
+	"va_archipel": {"reg": "vallee", "p": Vector3(-35.6, 1, 58), "l": 3.14, "t": -0.12, "r": 8.0, "att": 60, "c": ["bloc"], "faits": ["auroch", "auvent"], "vers": 0.0},
+	"na_bouton": {"reg": "nacre", "p": Vector3(1.5, -4, 33), "l": 0.25, "t": 0.02, "r": 6.0, "c": ["bulle", "bloc"], "bulle": true, "att": 40},
 	"na_entree": {"reg": "nacre", "p": Vector3(0, -4, 33), "l": 0.2, "t": -0.1, "r": 9.0, "c": ["bulle", "bloc"], "bulle": true, "vers": 3.1, "att": 40},
 	"na_courant": {"reg": "nacre", "p": Vector3(0, -4, -9), "l": 0.0, "t": -0.15, "r": 7.0, "c": ["crabe", "bloc"], "bulle": true, "vers": 3.1, "att": 40},
 	"na_deux": {"reg": "nacre", "p": Vector3(28, -4, -30), "l": 0.5, "t": -0.15, "r": 9.0, "c": ["bulle", "bloc"], "bulle": true, "vers": 3.1, "att": 40},

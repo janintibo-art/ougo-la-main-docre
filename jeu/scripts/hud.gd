@@ -16,7 +16,7 @@ func _ready() -> void:
 	for id in Empreintes.TOUT: _icone(id)
 func _icone(id: String) -> void: # photo du modele, prise une seule fois
 	var v := SubViewport.new(); v.size = Vector2i(192, 192); v.transparent_bg = true; v.own_world_3d = true; v.msaa_3d = Viewport.MSAA_4X; v.render_target_update_mode = SubViewport.UPDATE_ONCE; add_child(v)
-	var o := Modele.creer(id, 0.0, 0.03); v.add_child(o); o.rotation.y = 0.55 if id != "rondin" else 1.0; if id == "filant": o.rotation.x = 0.5
+	var o := Modele.creer(id, 0.0, 0.03); v.add_child(o); Modele.param(o, "vif", 1.0); o.rotation.y = 0.55 if id != "rondin" else 1.0; if id == "filant": o.rotation.x = 0.5
 	var b := AABB(); var un := true
 	for m in Modele.maillages(o).filter(func(q: MeshInstance3D) -> bool: return q.visible): var a: AABB = o.transform * m.transform * m.get_aabb(); b = a if un else b.merge(a); un = false
 	var c := Camera3D.new(); c.projection = Camera3D.PROJECTION_ORTHOGONAL; c.size = b.size.length() * 0.80; v.add_child(c); c.position = b.get_center() + Vector3(0, 3.0, 6.0); c.look_at_from_position(c.position, b.get_center())

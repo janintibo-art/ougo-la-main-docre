@@ -63,6 +63,9 @@ func _trotter(_dt: float) -> void:
 func tient() -> bool: return pilote
 func siege() -> Vector3: return global_position + Vector3.UP * (BANC - 0.10)
 func _voguer(dt: float) -> void:
+	if m.lave and m.brulant(global_position): # la lave est trop chaude pour lui : il file
+		if pilote: m.heros.monture = null
+		Sons.jouer("gresille", global_position); m.eclaboussure(global_position + Vector3.UP * 0.3, m.goutte, 12); m.astuce("nautile_lave", "La lave est bien trop chaude pour un nautile."); m.heros.copies.erase(self); effacer(); return
 	t += dt; var h: Heros = m.heros; var p0 := global_position; var y: float = m.eau - 0.02 + sin(t * 1.7) * 0.03
 	if pilote and h.monture != self: pilote = false; attente = -0.9; bord = 0.0
 	var v := Vector3.ZERO; var charge := _charge(BANC, 1.3)

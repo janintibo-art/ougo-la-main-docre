@@ -37,7 +37,7 @@ func _ready() -> void:
 			elif d.has("cond"): visible = false; coll.collision_layer = 0
 		"passage": _passage()
 		"libellule":
-			corps = Modele.creer("libellule"); add_child(corps); add_to_group("liable"); add_to_group("vole"); global_position = d.pts[0]
+			corps = Modele.creer("libellule"); add_child(corps); add_to_group("liable"); add_to_group("vole"); add_to_group("libellules"); global_position = d.pts[0]; reste = 3.0
 		"fresque":
 			var de := Decal.new(); de.texture_albedo = load("res://images/%s.svg" % d.img); var l: float = d.l; var r: float = float(de.texture_albedo.get_height()) / de.texture_albedo.get_width(); de.size = Vector3(l, 5.0, l * r); var n := Vector3(sin(rotation.y), 0, cos(rotation.y))
 			rotation = Vector3.ZERO; de.basis = Basis(n.cross(Vector3.DOWN), n, Vector3.DOWN); de.position.y = d.h; de.normal_fade = 0.25; de.upper_fade = 0.01; de.lower_fade = 0.01; de.albedo_mix = 0.92; add_child(de)
@@ -253,7 +253,9 @@ func _physics_process(dt: float) -> void:
 				if Etat.mains() >= 3: var p: Node3D = corps.get_node("panneau"); p.position.y = lerpf(p.position.y, -3.4, dt * 0.8)
 		"libellule":
 			var pts: Array = d.pts; var n := pts.size(); var i := int(trajet) % n; var a: Vector3 = pts[i]; var b: Vector3 = pts[(i + 1) % n]
-			if reste > 0.0: reste -= dt
+			if reste > 0.0:
+				var attend: bool = int(trajet) == 0 and not m.heros.inverse and (m.heros.lie == self or m.heros.global_position.distance_to(global_position) < 7.0)   # en bas, elle attend qu'Ougo se decide
+				reste = maxf(reste - dt, 0.8 if attend else 0.0)
 			else:
 				trajet += dt * 3.4 / a.distance_to(b)
 				if int(trajet) % n != i: trajet = float(int(trajet) % n); reste = 3.0 if int(trajet) == 0 else (2.0 if int(trajet) == 3 else 0.0)

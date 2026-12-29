@@ -74,7 +74,7 @@ static func donnees() -> Dictionary:
 		{"g": "decor", "m": "cotes", "p": V.call(36, -40), "a": 1.3, "r": 0.0}, {"g": "decor", "m": "cotes", "p": V.call(-16, 38), "a": 0.4, "r": 0.0}, {"g": "camp", "id": "camp2", "p": V.call(-18, -22), "n": 1},
 		# 9. la libellule geante : un pot d'ocre
 		{"g": "libellule", "id": "lib", "pts": [Vector3(46, 2.6, -46), Vector3(52, 8, -44), Vector3(57, 12, -52), Vector3(60, 12, -55), Vector3(57, 12, -52), Vector3(52, 8, -44)]}, {"g": "oeuf", "id": "oeuf_lib", "don": "ocre", "p": V.call(61.5, -57.5), "a": -0.6},
-		{"g": "panneau", "p": V.call(42.5, -44.5), "a": 0.5, "txt": ["Attache ta liane à la grande libellule quand elle passe tout près.", "Puis inverse la liane : c'est elle qui t'emmènera."]},
+		{"g": "panneau", "p": V.call(42.5, -44.5), "a": 0.5, "txt": ["La grande libellule descend juste ici, et elle t'attend. Lance-lui ta liane : des perles vertes te montrent où.", "Puis choisis « Se laisser emmener » : c'est elle qui te portera là-haut."]},
 		# 10. le cercle des quatre vasques : une flamme de vie
 		{"g": "brasero", "id": "v1", "p": V.call(22.5, -55.5)}, {"g": "brasero", "id": "v2", "p": V.call(29.5, -55.5)}, {"g": "brasero", "id": "v3", "p": V.call(22.5, -48.5)}, {"g": "brasero", "id": "v4", "p": V.call(29.5, -48.5)},
 		{"g": "oeuf", "id": "oeuf_feux", "don": "vie", "p": V.call(26, -52), "cond": ["v1", "v2", "v3", "v4"]},

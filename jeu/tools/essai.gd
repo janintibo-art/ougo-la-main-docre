@@ -1141,3 +1141,10 @@ func e106() -> void: # les Jumeaux : une vraie marge avec le radeau, rien sans l
 func e107() -> void: # le grillon sur le dos de la tortue, la trace de la Nef, et un grillon au mur de la Reine
 	await partie("crane", Vector3(0, 0, 30), ["bloc", "grillon", "tortue"]); await clavier("tortue", Vector2(0, 28.3), Vector2(0, 12), 10); await clavier("grillon", Vector2(0, 28.3), Vector2(0, 12), 10); await aller(0, 33.8, 0.4, 5.0); verif("la tortue nage sous la grille avec son passager (%s)" % [h.copies.map(func(o: Node3D) -> Vector3: return o.global_position.snappedf(0.1))], await attendre(func() -> bool: return Etat.fait("grille_1"), 22.0))
 	var r := await _reine(Vector3(-5.2, 0, -40), 0); await clavier("grillon", Vector2(-5.2, -40), Vector2(-20, -40), 6); await aller(2, -30, 0.5, 6.0); await attendre(func() -> bool: return r.etat == "calin", 16.0); await tic(150); verif("un seul calin, puis elle repart (%s)" % r.etat, r.etat != "calin" and r.calin.size() > 0)
+func e108() -> void: # la libellule attend Ougo, reste dans la vue, et passe avant les copies ; loin d'elle, elle vole
+	for p: Vector3 in [Vector3(45.5, 0, -47), Vector3(46, 0, -42.5), Vector3(49, 0, -40)]:
+		await partie("vallee", p, ["bloc"]); j.auto = false; j.recul = 9.0
+		var l := get_tree().get_first_node_in_group("libellules") as Node3D; var n := 0
+		for i in 8: j.lacet = i * TAU / 8; j.tangage = -0.62; await tic(150); if j.cam.is_position_in_frustum(l.global_position): n += 1
+		verif("libellule dans la vue, %d angles sur 8 depuis %s" % [n, p], n >= 6); verif("elle attend, et la liane la choisit", l.reste > 0.0 and h.cible_liane == l and h.repere.visible)
+	await partie("vallee", Vector3(20, 0, -20), ["bloc"]); var q: Node3D = get_tree().get_first_node_in_group("libellules"); verif("sans Ougo, elle fait son tour", await attendre(func() -> bool: return q.global_position.y > 7.0, 12.0)); verif("aucun repere sans cible", not h.repere.visible)

@@ -4,7 +4,7 @@ var monde: Monde; var heros: Heros; var hud: Hud; var vr: Vr = null; var couche:
 var joue := false; var secousse := 0.0; var occupe := false; var manette := false; var auto := false
 var premiere_personne := false:
 	set(v): premiere_personne = v; RenderingServer.global_shader_parameter_set("arbres_pres", 0.0 if v else 4.5)   # dans la peau d'Ougo, les feuillages restent pleins
-var lacet := 0.0; var tangage := -0.62; var recul := 9.0; var pivot := Vector3.ZERO; var recul_vu := 9.0; var hausse := 0.0; var t := 0.0; var stick_nav := 0.0
+var lacet := 0.0; var tangage := -0.62; var recul := 9.0; var pivot := Vector3.ZERO; var recul_vu := 9.0; var hausse := 0.0; var leve := 0.0; var t := 0.0; var stick_nav := 0.0
 
 func _ready() -> void:
 	process_mode = PROCESS_MODE_ALWAYS; auto = OS.get_cmdline_user_args().size() > 0 or get_parent() != get_tree().root
@@ -191,13 +191,16 @@ func _camera(dt: float) -> void:
 	if titre_: lacet = 0.14 + sin(t * 0.25) * 0.07; tangage = -0.16; recul = 6.4
 	elif not auto: recul = 9.0
 	hausse = move_toward(hausse, 1.0 if (monde.boss is Cerf and monde.boss.etat == "perche") or (monde.boss is Ronron and monde.boss.coups == 2) else 0.0, dt * 1.6)   # le Cerf et le chat perches doivent rester dans la vue
+	var lib := get_tree().get_first_node_in_group("libellules") as Node3D; var pres := 0.0   # la grande libellule vole au-dessus de l'ecran : la camera recule et se releve pour la montrer
+	if lib and not titre_ and not heros.inverse: var e := lib.global_position - heros.global_position; if e.y > 1.0 and e.y < 9.0 and Vector2(e.x, e.z).length() < 12.0: pres = 1.0
+	leve = move_toward(leve, pres, dt * 0.9); var ls := smoothstep(0.0, 1.0, leve); var penche := lerpf(tangage, maxf(tangage, -0.3), ls)
 	var but := heros.global_position + Vector3.UP * 1.1; pivot = Vector3(lerpf(pivot.x, but.x, 1 - exp(-14 * dt)), lerpf(pivot.y, but.y, 1 - exp(-6 * dt)), lerpf(pivot.z, but.z, 1 - exp(-14 * dt)))
-	var dir := Vector3(sin(lacet) * cos(tangage), -sin(tangage), cos(lacet) * cos(tangage)); var loin := recul + 4.0 * hausse; var l := loin
+	var dir := Vector3(sin(lacet) * cos(penche), -sin(penche), cos(lacet) * cos(penche)); var loin := recul + 4.0 * maxf(hausse, ls); var l := loin
 	# ni dans la falaise, ni derriere elle : on se rapproche
 	for i in range(3, 19):
 		var q := pivot + dir * (loin * i / 18.0)
 		if monde.hauteur(q.x, q.z) > q.y - 0.35 or (monde.boss is Ronron and q.distance_to(monde.boss.global_position + Vector3.UP * 1.8) < 2.7 and not (monde.boss.global_position + Vector3.UP * 1.8).distance_to(pivot) < 2.0): l = maxf(loin * (i - 1) / 18.0, 1.6); break
 	recul_vu = lerpf(recul_vu, l, 1 - exp(-(18.0 if l < recul_vu else 3.0) * dt)); var serre := 0.0 if titre_ else clampf((4.6 - recul_vu) / 3.0, 0.0, 1.0)   # dos au mur : la camera passe au-dessus de sa tete et regarde plus loin devant
 	cam.global_position = pivot + dir * recul_vu + Vector3.UP * 0.95 * serre + Vector3(sin(t * 61), cos(t * 53), 0) * secousse * 0.25
-	cam.look_at(pivot + Vector3.UP * (0.3 + 1.8 * hausse) - Vector3(dir.x, 0, dir.z) * 2.0 * serre)
+	cam.look_at(pivot + Vector3.UP * (0.3 + 1.8 * maxf(hausse, ls)) - Vector3(dir.x, 0, dir.z) * 2.0 * serre)
 	cam.h_offset = lerpf(cam.h_offset, -2.1 if titre_ else 0.0, 1.0 if titre_ else dt * 4.0)

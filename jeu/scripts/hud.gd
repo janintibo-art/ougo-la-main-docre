@@ -128,7 +128,7 @@ func _jeu(S: Vector2) -> void:
 		elif h.canne: inv = ("Stick gauche" if jeu.vr or jeu.manette else "Flèches") + "  Guider la tortue      " + jeu.touche("saut") + "  Descendre      " + jeu.touche("liane") + "  Lâcher"
 		elif h.lie: inv = jeu.touche("inverse") + ("  Redevenir le guide      " if h.inverse else "  Se laisser emmener      ") + jeu.touche("liane") + "  Lâcher"
 		elif h.plane: inv = "Saute de haut en tenant " + jeu.touche("saut") + " pour planer      " + jeu.touche("peindre") + "  Lâcher"
-		elif h.cible_liane and (h.cible_liane.is_in_group("vole") or h.cible_liane.get("id") == "boulet"): inv = jeu.touche("liane") + "  Lancer la liane"
+		elif h.appel(): inv = jeu.touche("liane") + "  Lancer la liane" + (" à la libellule" if h.cible_liane is Mecanisme else ""); _fleche(S, h.cible_liane.global_position)
 		if inv != "": var w := police.get_string_size(inv, 0, -1, 25).x; peau(Rect2(S.x / 2 - w / 2 - 28, ty - 34, w + 56, 52), Color("#fff3dc")); txt(Vector2(S.x / 2, ty + 1), inv, 25, ENCRE, HORIZONTAL_ALIGNMENT_CENTER)
 	else: _dialogue(S)
 	if chrono > 0.0: var r := Rect2(S.x / 2 - 70, 170, 140, 74); peau(r, JAUNE if chrono > 8.0 else Color("#ff8a6a"), 1.4); txt(Vector2(S.x / 2, 222), str(ceili(chrono)), 44, ENCRE, HORIZONTAL_ALIGNMENT_CENTER)
@@ -139,6 +139,14 @@ func _jeu(S: Vector2) -> void:
 		txt(Vector2(S.x / 2 + dx, r.position.y + 54), g1, 36, OCRE, HORIZONTAL_ALIGNMENT_CENTER); txt(Vector2(S.x / 2 + dx, r.position.y + 94), g2, 23, ENCRE, HORIZONTAL_ALIGNMENT_CENTER)
 	elif avis_t > 0.0: var w := police.get_string_size(avis, 0, -1, 24).x; peau(Rect2(S.x / 2 - w / 2 - 30, 100, w + 60, 56), Color("#fff3dc")); txt(Vector2(S.x / 2, 137), avis, 24, ENCRE, HORIZONTAL_ALIGNMENT_CENTER)
 	elif jeu.objectif() != "" and lignes.is_empty(): txt(Vector2(S.x / 2, 66), jeu.objectif(), 23, ENCRE, HORIZONTAL_ALIGNMENT_CENTER, -1, 9)
+func _fleche(S: Vector2, p: Vector3) -> void: # la cible est hors de l'ecran : une fleche verte au bord dit ou regarder
+	if vr or jeu.cam == null: return
+	var z := Rect2(110, 170, S.x - 220, S.y - 440); var l: Vector3 = jeu.cam.global_transform.affine_inverse() * p; var v: Vector2 = jeu.cam.unproject_position(p)
+	if l.z < 0.0 and v.x > 20.0 and v.y > 20.0 and v.x < S.x - 20.0 and v.y < S.y - 20.0: return
+	var d := Vector2(l.x, -l.y).normalized() if l.z >= 0.0 else (v - z.get_center()).normalized()
+	if d == Vector2.ZERO: d = Vector2.DOWN
+	var c := z.get_center() + d * minf(z.size.x / 2 / maxf(absf(d.x), 0.001), z.size.y / 2 / maxf(absf(d.y), 0.001)) + d * sin(t * 6.0) * 7.0; var n := Vector2(-d.y, d.x)
+	for q in [[8.0, ENCRE], [0.0, Color("#7dffb0")]]: draw_colored_polygon(PackedVector2Array([c + d * (44 + q[0] * 1.5), c + n * (32 + q[0] * 1.4) - d * (8 + q[0]), c + n * 13 - d * 8 + n * q[0] - d * q[0], c + n * (13 + q[0]) - d * (34 + q[0]), c - n * (13 + q[0]) - d * (34 + q[0]), c - n * (13 + q[0]) - d * (8 + q[0]), c - n * (32 + q[0] * 1.4) - d * (8 + q[0])]), q[1])
 func _dialogue(S: Vector2) -> void:
 	var r := Rect2(S.x / 2 - 520, S.y - 262, 1040, 196); peau(r, Color("#fff3dc"), 2.0); var w := police.get_string_size(qui, 0, -1, 27).x; peau(Rect2(r.position + Vector2(36, -30), Vector2(w + 48, 52)), JAUNE); txt(r.position + Vector2(60, 5), qui, 27)
 	draw_multiline_string(police, r.position + Vector2(52, 72), str(lignes[0]).left(int(lettre)), HORIZONTAL_ALIGNMENT_LEFT, 930, 30, 4, ENCRE)

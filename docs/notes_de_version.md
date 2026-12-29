@@ -1,4 +1,4 @@
-**Version 0.6.0**, une sixième terre : le Désert des Os qui chantent.
+**Version 0.6.1**, la grande libellule de la Vallée se comprend enfin du premier coup.
 
 **Un jeu d'aventure et d'énigmes, pour PC Windows, PC VR, Quest 2 et Quest 3.** Ougo est un petit homme préhistorique. Sa main d'ocre se souvient des choses qu'elle touche, et il les repeint où il veut pour résoudre les énigmes.
 
@@ -6,11 +6,17 @@
 
 - `OUGO-PC.exe` : pour jouer à l'écran, au clavier et à la souris ou à la manette.
 - `OUGO-VR.exe` : pour un casque relié au PC. Avec un Quest, lancer d'abord Quest Link. Sans casque, il s'ouvre à l'écran.
-- `OUGO-Quest.apk` : pour un Quest 2, un Quest 3 ou un Quest 3S, sans PC. À installer avec SideQuest. Il s'installe par-dessus la version 0.5.0, en gardant la partie.
+- `OUGO-Quest.apk` : pour un Quest 2, un Quest 3 ou un Quest 3S, sans PC. À installer avec SideQuest. Il s'installe par-dessus la version d'avant, en gardant la partie.
 
 Un seul fichier suffit, et ceux du PC ne s'installent pas. Les commandes sont dans le menu « Commandes » du jeu. Une partie commencée avec une version d'avant continue dans celle-ci.
 
-**Nouveau dans cette version**
+**Nouveau dans la 0.6.1**
+
+- Quand une liane peut attraper quelque chose en l'air, des perles vertes partent de la main d'Ougo et un anneau entoure la cible. Cela se voit à l'écran comme au casque.
+- À l'écran, la caméra recule et se relève près de la grande libellule. Si la cible reste hors de la vue, une flèche verte dit où regarder.
+- La libellule attend en bas tant qu'Ougo est à côté d'elle, et la pierre gravée explique mieux quoi faire.
+
+**Nouveau dans la 0.6.0**
 
 - Le Désert des Os qui chantent, derrière une nouvelle porte à l'est de la vallée. Elle s'ouvre quand Ronron ronronne de nouveau. Tout le désert est un seul squelette couché, Grand-Père Long-Cou, et le village est installé dans ses côtes.
 - Du sable qui danse : quand ça chante, il devient mou. Ce qui est lourd descend, ce qui est creux remonte. Quand le silence revient, il redevient dur.
@@ -20,7 +26,7 @@ Un seul fichier suffit, et ceux du PC ne s'installent pas. Les commandes sont da
 - Une grotte de trois salles dans la tête de Grand-Père, et sa gardienne, la Reine Scorpion.
 - Trois nouvelles musiques et vingt-quatre bruitages.
 
-**Corrigé dans cette version**
+**Corrigé dans la 0.6.0**
 
 - Dans la Toundra, la porte du lac Miroir s'ouvrait toute seule pour qui avait fini le Ventre du Marais : l'énigme des deux cloches se joue maintenant vraiment.
 - Dans le Volcan, un œuf était déjà vide pour qui avait ouvert celui de la crique, en Forêt.

@@ -12,7 +12,7 @@ var copies: Array = []         # empreintes peintes en ce moment
 var lie: Node3D = null; var ecart := Vector3.ZERO; var inverse := false
 var plane: Node3D = null       # pteroplume tenu
 var fantome: Node3D; var fantome_id := ""; var pose_ok := false; var pose_pos := Vector3.ZERO
-var liane: MeshInstance3D; var cible_liane: Node3D; var proche: Node3D
+var liane: MeshInstance3D; var repere: Repere; var cible_liane: Node3D; var proche: Node3D
 var monture: Objet = null; var travee: Array = []   # scarabee qui grimpe ; bouts du pont a peindre
 var glisse := false; var souffle := Vector3.ZERO     # les pieds sur la glace ; le vent qui le pousse
 var calme := 0.0; var poils := false; var refus := ""; var couvre: ObjetDesert; var voilee := false; var tortue: ObjetVolcan = null; var canne := false; var cap_canne := 0.0; var roussi := 0.0   # la tortue sous ses pieds ; le piment pendu devant elle ; les plumes au-dessus de la lave
@@ -25,7 +25,7 @@ func _ready() -> void:
 	Modele.param(corps, "vif", 1.0)
 	for n in corps.get_children(): P[n.name] = n; n.set_meta("p", n.position)
 	liane = MeshInstance3D.new(); liane.mesh = ImmediateMesh.new(); liane.top_level = true; liane.visible = false
-	var mt := StandardMaterial3D.new(); mt.albedo_color = Color("#4fd68a"); mt.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED; mt.cull_mode = BaseMaterial3D.CULL_DISABLED; liane.material_override = mt; add_child(liane)
+	var mt := StandardMaterial3D.new(); mt.albedo_color = Color("#4fd68a"); mt.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED; mt.cull_mode = BaseMaterial3D.CULL_DISABLED; liane.material_override = mt; add_child(liane); repere = Repere.new(); add_child(repere)
 	anneau = MeshInstance3D.new(); anneau.top_level = true; var to := TorusMesh.new(); to.inner_radius = 0.62; to.outer_radius = 0.80; anneau.mesh = to; var ma := mt.duplicate(); ma.albedo_color = Color("#ffe45e"); anneau.material_override = ma; anneau.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; anneau.visible = false; add_child(anneau)
 
 func _physics_process(dt: float) -> void:
@@ -324,6 +324,7 @@ func _cherche_liane() -> Node3D:
 		var angle := devant().angle_to(Vector3(v.x, 0, v.z).normalized()) if l > 0.2 else 0.0
 		if e.vise is Vector3: l = Vector2(e.vise.x - o.global_position.x, e.vise.z - o.global_position.z).length(); angle = 0.0
 		if vol: angle = minf(angle, 1.0)
+		if o is Mecanisme: l -= 3.0   # la libellule passe avant les copies posees a cote
 		if angle < 1.3 and l + angle * 2.0 < s: s = l + angle * 2.0; mieux = o
 	return mieux
 func lancer() -> void:
@@ -336,16 +337,21 @@ var dit_mou := false
 func lacher() -> void:
 	if is_instance_valid(lie) and lie is Objet: lie.lie = null
 	lie = null; inverse = false; liane.visible = false
+func appel() -> bool: return cible_liane != null and is_instance_valid(cible_liane) and not bloque and not (monture or canne or plane) and (cible_liane.is_in_group("vole") or cible_liane.get("id") == "boulet")   # ce qu'on propose d'attraper
+func _main() -> Vector3:
+	if m.jeu.premiere_personne: return global_position + Vector3.UP * 0.62 + devant().cross(Vector3.UP) * 0.42 + devant() * 0.2   # elle part de la main droite, pas du milieu de la vue
+	return global_position + Vector3.UP * 0.7 + devant() * 0.3
 func _liane() -> void:
 	cible_liane = null if lie else _cherche_liane()
+	repere.suivre(get_physics_process_delta_time(), _main(), cible_liane if appel() else null)
+	if appel() and cible_liane is Mecanisme: m.astuce("libellule", "La grande libellule est tout près ! Lance ta liane avec " + m.jeu.touche("liane") + ".")
 	liane.visible = lie != null
 	if lie == null: return
 	if not inverse and global_position.distance_to(lie.global_position) > 10.0: lacher(); return
 	if m.voiles and _rideau(lie.global_position + Vector3.UP * 0.4): lacher(); Sons.jouer("non", global_position); m.astuce("coupe", "La liane ne passe pas à travers. Elle s'est décrochée."); return
 	var im: ImmediateMesh = liane.mesh; im.clear_surfaces(); im.surface_begin(Mesh.PRIMITIVE_TRIANGLE_STRIP)
 	liane.global_transform = Transform3D.IDENTITY
-	var a: Vector3 = global_position + Vector3.UP * 0.7 + devant() * 0.3; var b: Vector3 = lie.global_position + Vector3.UP * (0.0 if lie.is_in_group("vole") or lie.get("id") == "boulet" else 0.5)
-	if m.jeu.premiere_personne: a = global_position + Vector3.UP * 0.62 + devant().cross(Vector3.UP) * 0.42 + devant() * 0.2   # elle part de la main droite, pas du milieu de la vue
+	var a := _main(); var b: Vector3 = lie.global_position + Vector3.UP * (0.0 if lie.is_in_group("vole") or lie.get("id") == "boulet" else 0.5)
 	var c: Vector3 = Vector3.UP.cross(b - a).normalized() if (b - a).cross(Vector3.UP).length() > 0.05 else Vector3.RIGHT
 	for i in 25:
 		var k := i / 24.0; var p := a.lerp(b, k) + Vector3.DOWN * sin(k * PI) * 0.35 + c * sin(k * 20.0 + t * 6.0) * 0.07 * sin(k * PI)

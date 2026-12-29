@@ -89,14 +89,14 @@ def huttecoquille(): # une maison dans une grande conque ; porte vers -y
     for x in (-1, 1): b.boule((x * 1.32, -1.36, 1.05), (.24, .20, .24), ARD_JA, sub=2); b.boule((x * 1.32, -1.36, 1.05), (.28, .16, .28), ARD_BO, sub=2)
     return [b]
 @modele
-def ponton(): # planches de 4 m vers -y, pieds longs dans l'eau ; dessus a z = 0
+def quaiponton(): # planches de 4 m vers -y, pieds longs dans l'eau ; dessus a z = 0
     b = P('ponton'); g = random.Random(1)
     for i in range(7): y = -.3 - i * .58; b.bloc((g.uniform(-.05, .05), y, -.07), (1.9 + g.uniform(-.12, .12), .50, .14), (ARD_BO, '#dba277', '#b87a58')[i % 3], bas=ARD_BOB, biseau=.05, rot=(0, 0, g.uniform(-.03, .03)))
     for x in (-1, 1):
         for y in (-.5, -2.0, -3.7): b.tube([(x * .82, y, -5.2), (x * .82, y, .34)], [.12, .11], ARD_BO, bas='#3f3a68', n=7, sub=1); b.boule((x * .82, y, .36), (.15, .15, .10), ARD_CR, sub=1)
     return [b]
 @modele
-def pilotis(): # bouquet de pieux et de moules, contre le quai
+def quaipieux(): # bouquet de pieux et de moules, contre le quai
     b = P('pilotis')
     for x, y, h in ((-.5, 0, 1.0), (.1, -.12, 1.4), (.62, .05, .8)): b.tube([(x, y, -4.8), (x + .03, y, h)], [.17, .15], ARD_BO, bas='#3f3a68', n=8, sub=1); b.boule((x + .03, y, h), (.19, .19, .08), '#f0c8a0', sub=1)
     b.tube([(-.72, -.18, .45), (0, -.36, .38), (.8, -.16, .45)], [.05] * 3, ARD_JA, n=6, sub=3); return [b]
@@ -159,7 +159,7 @@ def perlelampe(): # grosse perle qui luit, dans une main de corail
     for i in range(5): a = i * 1.2566; b.tube([(0, 0, 0), (C(a) * .22, S(a) * .22, .45), (C(a) * .34, S(a) * .34, .85), (C(a) * .20, S(a) * .20, 1.18)], [.12, .09, .07, .04], (ARD_CO, ARD_RO)[i % 2], bas=ARD_COB, n=6, sub=2)
     l = P('lueur', 0, 0, .95); l.boule((0, 0, .95), .27, '#fff6d8', sub=3); return [b, l]
 @modele
-def arcade(): # arche de nacre, 5 m : le palais
+def arcadenacre(): # arche de nacre, 5 m : le palais
     b = P('arc'); L = [(C(a) * 2.5, 0, S(a) * 3.0 + 1.6) for a in (math.pi * i / 12 for i in range(13))]
     b.tube([(2.5, 0, -.2)] + L + [(-2.5, 0, -.2)], [.42] + [.36 - .10 * math.sin(math.pi * i / 12) for i in range(13)] + [.42], '#f4dcf2', bas='#a48cd8', n=10, sub=2)
     for i in range(1, 12, 2): x, _, z = L[i]; b.boule((x * 1.02, -.30, z), (.16, .10, .16), (ARD_RO, ARD_TU, ARD_JA)[i // 2 % 3], sub=2)

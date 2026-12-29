@@ -117,7 +117,9 @@ def ecrire(nom, pieces):
     print('MODELE', nom, sum(len(o.data.vertices) for o in bpy.context.scene.objects))
 
 M = {}
-def modele(f): M[f.__name__] = f; return f
+def modele(f):
+    if f.__name__ in M: raise SystemExit("MODELE EN DOUBLE : " + f.__name__)   # deux terres ne partagent jamais un nom, sinon l'une efface l'autre
+    M[f.__name__] = f; return f
 def P(nom, *piv): return Piece(nom, piv or (0, 0, 0))
 
 # ---------------------------------------------------------------- personnages (face vers -Y)

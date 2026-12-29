@@ -1154,3 +1154,8 @@ func e109() -> void: # Meme Silex presente la liane, une carte l'explique, un ex
 	await tic(5); verif("carte de la liane", Etat.fait("su_liane") and j.hud.g_id == "liane" and j.hud.g_t > 7.0); verif("exercice propose (%s)" % j.objectif(), "Essaie ta liane" in j.objectif())
 	await aller(0, 23); await tourner(0, 30); await coup("peindre", 30); await coup("liane", 5); verif("bloc accroche, exercice reussi", h.lie != null and "liane" not in j.objectif() and "Accroch" in j.hud.avis)
 	await partie("vallee", Vector3(46, 0, -42.5), ["bloc"]); await attendre(func() -> bool: return Etat.fait("su_liane"), 10.0); verif("sans avoir vu Meme, la libellule fait venir la carte", j.hud.g_id == "liane")
+func e110() -> void: # la boussole : nord, est, buts qui restent
+	await partie("vallee", Vector3(0, 0, 22), ["bloc"]); j.auto = true
+	for q in [[0.0, 0.0], [PI / 2, PI / 2], [PI, PI], [-PI / 2, -PI / 2]]: j.lacet = q[0]; await tic(30); verif("vue tournee de %.1f : le nord est a %.1f" % [q[0], j.hud.cap_vers(Vector2(0, -1))], absf(angle_difference(j.hud.cap_vers(Vector2(0, -1)), q[1])) < 0.05)
+	j.lacet = 0.0; await tic(30); verif("l'est est a droite", absf(j.hud.cap_vers(Vector2(1, 0)) - PI / 2) < 0.05); verif("trois buts", j.hud.buts_restants().size() == 3); Etat.faire("main_rouge"); verif("plus que deux", j.hud.buts_restants().size() == 2)
+	await partie("grotte", Vector3(0, 0, 47), ["bloc"]); await tic(10); verif("sous terre, le nord sans but", j.hud.buts_restants().is_empty())

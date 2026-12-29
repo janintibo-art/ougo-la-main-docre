@@ -114,6 +114,7 @@ func _jeu(S: Vector2) -> void:
 	var i2 := 0
 	for b in jeu.monde.d.get("buts", [["main_rouge", "main", "#ff4b2b"], ["main_jaune", "main", "#ffc928"], ["main_bleue", "main", "#2fb4ff"]]): but_dessin(b[1], Vector2(x - 190 - i2 * 50, 60), Color(b[2]) if Etat.fait(b[0]) else Color("#cfc3cf"), 1.0); i2 += 1
 	if ecran != "" : return
+	_boussole(Vector2(S.x - 84, 156))
 	# empreinte choisie
 	var id := Etat.courant(); var b := Vector2(S.x / 2, S.y - 92)
 	if id != "":
@@ -148,6 +149,19 @@ func _jeu(S: Vector2) -> void:
 		txt(Vector2(S.x / 2 + dx, r.position.y + 54), g1, 36, OCRE, HORIZONTAL_ALIGNMENT_CENTER); txt(Vector2(S.x / 2 + dx, r.position.y + 94), g2, 23, ENCRE, HORIZONTAL_ALIGNMENT_CENTER)
 	elif avis_t > 0.0: var w := police.get_string_size(avis, 0, -1, 24).x; peau(Rect2(S.x / 2 - w / 2 - 30, 100, w + 60, 56), Color("#fff3dc")); txt(Vector2(S.x / 2, 137), avis, 24, ENCRE, HORIZONTAL_ALIGNMENT_CENTER)
 	elif jeu.objectif() != "" and lignes.is_empty(): txt(Vector2(S.x / 2, 66), jeu.objectif(), 23, ENCRE, HORIZONTAL_ALIGNMENT_CENTER, -1, 9)
+func cap_vers(d: Vector2) -> float: # angle d'une direction du monde (x vers l'est, y vers le sud) par rapport a la vue : 0 devant, positif a droite
+	var c: Camera3D = jeu.vr.cam if jeu.vr else jeu.cam; var f := -c.global_basis.z; return wrapf(atan2(d.x, -d.y) - atan2(f.x, -f.z), -PI, PI)
+func buts_restants() -> Array: return jeu.monde.d.get("carte", {}).get("buts", []).filter(func(l: Array) -> bool: return not Etat.fait(l[0]))
+func _boussole(p: Vector2) -> void: # le nord en rouge ; au bord, une pastille de couleur vers chaque but de la carte qui reste a trouver
+	draw_circle(p + Vector2(3, 6), 50, Color(0.1, 0.02, 0.08, 0.28), true, -1, true); draw_circle(p, 50, ENCRE, true, -1, true); draw_circle(p, 45.5, Color("#fff3dc"), true, -1, true)
+	var n := cap_vers(Vector2(0, -1)); var h: Vector3 = jeu.heros.global_position
+	for i in 8: var a := n + i * PI / 4; var v := Vector2(sin(a), -cos(a)); if i % 2 == 1: draw_line(p + v * 36, p + v * 42, Color("#b9a08a"), 3.0, true)
+	var u := Vector2(sin(n), -cos(n)); var w := Vector2(-u.y, u.x) * 7.5
+	draw_colored_polygon(PackedVector2Array([p - w, p + u * 22, p + w]), OCRE); draw_colored_polygon(PackedVector2Array([p - w, p - u * 22, p + w]), Color("#b9a08a")); draw_circle(p, 4.5, ENCRE, true, -1, true)
+	for q in [["N", 0.0], ["E", PI / 2], ["S", PI], ["O", -PI / 2]]: var a: float = n + q[1]; txt(p + Vector2(sin(a), -cos(a)) * 33 + Vector2(-20, 7), q[0], 21 if q[0] == "N" else 17, OCRE if q[0] == "N" else ENCRE, HORIZONTAL_ALIGNMENT_CENTER, 40)
+	for l in buts_restants():
+		var d: Vector2 = l[1] - Vector2(h.x, h.z); if d.length() < 5.0: continue
+		var a := cap_vers(d); var v := p + Vector2(sin(a), -cos(a)) * 50; draw_circle(v, 10.5, ENCRE, true, -1, true); draw_circle(v, 7.5, Color(l[2]), true, -1, true)
 func _fleche(S: Vector2, p: Vector3) -> void: # la cible est hors de l'ecran : une fleche verte au bord dit ou regarder
 	if vr or jeu.cam == null: return
 	var z := Rect2(110, 170, S.x - 220, S.y - 440); var l: Vector3 = jeu.cam.global_transform.affine_inverse() * p; var v: Vector2 = jeu.cam.unproject_position(p)
@@ -192,7 +206,7 @@ func _carte(S: Vector2) -> void:
 	var r := Rect2(S / 2 - Vector2(700, 380), Vector2(1400, 760)); peau(r, Color("#f7dcb0"), 3.0); var q := Rect2(r.position + Vector2(50, 90), Vector2(610, 610)); txt(q.position + Vector2(40, -26), jeu.monde.d.nom, 32, OCRE)
 	var dc: Dictionary = jeu.monde.d.get("carte", {})
 	if cartes.has(jeu.monde.nom):
-		draw_texture_rect(cartes[jeu.monde.nom], q, false); draw_rect(q, ENCRE, false, 4.0); var f := func(p: Vector2) -> Vector2: return q.position + (p / 160.0 + Vector2(0.5, 0.5)) * q.size
+		draw_texture_rect(cartes[jeu.monde.nom], q, false); draw_rect(q, ENCRE, false, 4.0); txt(Vector2(q.get_center().x, q.position.y + 30), "N", 28, OCRE, HORIZONTAL_ALIGNMENT_CENTER, -1, 9); var f := func(p: Vector2) -> Vector2: return q.position + (p / 160.0 + Vector2(0.5, 0.5)) * q.size
 		for l in dc.mots: txt(f.call(l[0]) + Vector2(0, 26), l[1], 17, ENCRE, HORIZONTAL_ALIGNMENT_CENTER, -1, 6)
 		for l in dc.buts: but_dessin("main" if l[0].begins_with("main_") else ("fleur" if l[0].begins_with("fleur_") else ("cristal" if l[0].begins_with("cristal_") else ("patte" if l[0].begins_with("patte_") else ("voix" if l[0].begins_with("voix_") else "lampe")))), f.call(l[1]), Color(l[2]) if Etat.fait(l[0]) else Color("#d8ccd8"), 0.76)
 		var p: Vector2 = f.call(Vector2(jeu.heros.global_position.x, jeu.heros.global_position.z)); draw_circle(p, 12 + sin(t * 6) * 2, ENCRE, true, -1, true); draw_circle(p, 8, OCRE, true, -1, true)

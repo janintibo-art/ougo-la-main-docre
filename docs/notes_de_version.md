@@ -1,4 +1,4 @@
-**Version 0.6.2**, le jeu apprend enfin à se servir de la liane.
+**Version 0.6.3**, une petite boussole pour se repérer.
 
 **Un jeu d'aventure et d'énigmes, pour PC Windows, PC VR, Quest 2 et Quest 3.** Ougo est un petit homme préhistorique. Sa main d'ocre se souvient des choses qu'elle touche, et il les repeint où il veut pour résoudre les énigmes.
 
@@ -9,6 +9,11 @@
 - `OUGO-Quest.apk` : pour un Quest 2, un Quest 3 ou un Quest 3S, sans PC. À installer avec SideQuest. Il s'installe par-dessus la version d'avant, en gardant la partie.
 
 Un seul fichier suffit, et ceux du PC ne s'installent pas. Les commandes sont dans le menu « Commandes » du jeu. Une partie commencée avec une version d'avant continue dans celle-ci.
+
+**Nouveau dans la 0.6.3**
+
+- Une boussole, en haut à droite. La pointe rouge montre le nord. Au bord, une pastille de couleur indique la direction de chaque but qui reste à trouver.
+- Le nord est aussi écrit sur la carte.
 
 **Nouveau dans la 0.6.2**
 

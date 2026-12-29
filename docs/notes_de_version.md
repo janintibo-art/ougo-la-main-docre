@@ -1,4 +1,4 @@
-**Version 0.9.0**, le Plateau des Géants.
+**Version 1.0.0**, le Cœur du Blanc : l'aventure est complète.
 
 **Un jeu d'aventure et d'énigmes, pour PC Windows, PC VR, Quest 2 et Quest 3.** Ougo est un petit homme préhistorique. Sa main d'ocre se souvient des choses qu'elle touche, et il les repeint où il veut pour résoudre les énigmes.
 
@@ -9,6 +9,16 @@
 - `OUGO-Quest.apk` : pour un Quest 2, un Quest 3 ou un Quest 3S, sans PC. À installer avec SideQuest. Il s'installe par-dessus la version d'avant, en gardant la partie.
 
 Un seul fichier suffit, et ceux du PC ne s'installent pas. Les commandes sont dans le menu « Commandes » du jeu. Une partie commencée avec une version d'avant continue dans celle-ci.
+
+**Nouveau dans la 1.0.0**
+
+- Le Cœur du Blanc, la dixième et dernière terre, derrière une porte au nord de la vallée, à droite de la grotte. Elle s'ouvre quand les Trois Géants peuvent enfin s'asseoir. C'est un livre de papier que personne n'a dessiné.
+- Des dessins en pointillé, qui deviennent vrais quand on y peint la bonne empreinte. Certains sont devenus flous : il ne reste qu'une devinette.
+- Des pages debout que l'on couche en les tirant à la liane, ou autrement.
+- Une gomme très consciencieuse, qui efface tes copies. Elle peut aussi rendre service.
+- La Marge, le village des Brouillons, et cinq crayons perdus.
+- La Page Blanche, puis le Blanc lui-même, et la fin de l'histoire. On peut continuer à se promener après.
+- Quatre nouvelles musiques et de nouveaux bruitages.
 
 **Nouveau dans la 0.9.0**
 

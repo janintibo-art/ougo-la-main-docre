@@ -1,6 +1,6 @@
 # Plan du monde d'Ougo
 
-Le Blanc a effacé dix terres. Chaque terre retrouvée ajoute des couleurs, des habitants, des empreintes et un gardien à soigner. La version 0.8.0 contient les huit premières.
+Le Blanc a effacé dix terres. Chaque terre retrouvée ajoute des couleurs, des habitants, des empreintes et un gardien à soigner. Avec la version 1.0.0, les dix terres sont là.
 
 | Terre | Ambiance | Nouvelles empreintes (idées) | Énigmes de la terre | Gardien |
 |---|---|---|---|---|
@@ -13,7 +13,7 @@ Le Blanc a effacé dix terres. Chaque terre retrouvée ajoute des couleurs, des 
 | 7. Falaises des Ptéroplumes (faite) | mer de nuages, nids | éventail de plumes, nuage dodu, œuf-ballon | vent, léger et lourd, vol | le Vieux Ptéro |
 | 8. Archipel des Coquilles (faite) | lagon, fonds marins | bulle, crabe de travers, nautile-voilier | plongée, courants, lourd et flottant | la Baleine Pâle |
 | 9. Plateau des Géants (faite) | menhirs, éclairs | menhir marcheur, pierre d'orage, galet-miroir | miroirs, électricité, poids lourds | les Trois Géants |
-| 10. Le Cœur du Blanc | monde de papier | toutes | mélange de tout | le Blanc |
+| 10. Le Cœur du Blanc (faite) | monde de papier | aucune, toutes servent | pointillés, plis, gomme, mélange de tout | le Blanc |
 
 ## Objectif de la version finale
 

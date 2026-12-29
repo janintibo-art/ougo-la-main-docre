@@ -24,6 +24,7 @@ Jeu d'aventure et d'énigmes pour PC Windows, PC VR, Quest 2 et Quest 3. Ougo es
 | ![L'Anneau et ses courants](captures/ar_anneau.jpg) | ![La Baleine Pâle](captures/na_boss.jpg) |
 | ![Grondeville et ses dolmens](captures/pl_village.jpg) | ![Un menhir couche la haie](captures/pl_menhir.jpg) |
 | ![Les Trois Géants portent le ciel](captures/pl_geants.jpg) | ![La Gorge du Tonnerre](captures/to_deux.jpg) |
+| ![Le Cœur du Blanc, une page à finir](captures/co_un.jpg) | ![Une page debout, et sa languette](captures/co_ouest.jpg) |
 
 ## Télécharger
 
@@ -53,12 +54,14 @@ Les deux `.exe` pèsent environ 200 Mo et se lancent sans installation, l'APK p�
 - Le Palais de Nacre, avec sa gardienne, la Baleine Pâle.
 - Le Plateau des Géants, sous un ciel d'orage : des éclairs que l'on dirige avec des miroirs, des menhirs qui font un pas à chaque coup de tonnerre, trois Cailloux à retrouver, un village sous les dolmens et cinq petits cailloux perdus.
 - La Gorge du Tonnerre et ses trois Porteurs endormis, pour aider les Trois Géants.
+- Le Cœur du Blanc, un livre de papier que personne n'a dessiné : des pointillés à remplir, des pages à coucher, une gomme gourmande, trois taches de couleur à retrouver, le village des Brouillons et cinq crayons perdus.
+- La Page Blanche, où attend le Blanc, et la fin de l'histoire.
 - Trente-deux empreintes : bloc, rondin, tambour bondissant, feu de camp, champilampe, Raptounet, Mammouton, Ptéroplume, nénuphar filant, grenouille ressort, luciole, liane-pont, graine géante, scarabée porteur, glaçon, traîneau, chouette des neiges, tortue de basalte, piment boum, geyser, grillon timide, os-relais, coquille-berceau, éventail de plumes, nuage dodu, œuf-ballon, bulle, crabe de travers, nautile-voilier, menhir marcheur, pierre d'orage, galet-miroir.
 - Des pierres de voyage pour passer d'une terre à l'autre.
 - Une liane pour tirer les choses, ou pour se laisser emmener.
 - Deux vues en VR : le monde comme une maquette, ou dans la peau d'Ougo.
 
-La suite est décrite dans [le plan du monde](docs/plan_du_monde.md).
+L'histoire est complète. Les dix terres sont décrites dans [le plan du monde](docs/plan_du_monde.md).
 
 Le jeu a été essayé sur un vrai Quest 2, où il fonctionne bien. Le Quest 3 et le casque relié au PC ont seulement été essayés avec un casque simulé.
 
@@ -98,7 +101,7 @@ Il faut Godot 4.8 avec ses modèles d'export Windows, à placer dans `outils/god
 - `outils/photo.sh village riviere` fait des captures.
 - `outils/exporter.sh` fabrique `OUGO-PC.exe` et `OUGO-VR.exe`.
 - `outils/quest.sh` fabrique `OUGO-Quest.apk`, et `outils/quest_controle.sh` le vérifie. Il faut en plus les outils Android ; le début du fichier dit lesquels. L'image y est allégée : moins d'herbe, ombres plus simples. `FINESSE=0 RENDU=mobile outils/photo.sh village` montre sur PC ce que verra un Quest 2.
-- `source_3d/modeles.py` fabrique tous les modèles, `outils/sons.py` tous les sons, sauf ceux du volcan, faits par `outils/sons_volcan.py`, ceux du désert, faits par `outils/sons_desert.py`, ceux des falaises, faits par `outils/sons_falaises.py`, ceux de l'archipel, faits par `outils/sons_archipel.py`, et ceux du plateau, faits par `outils/sons_plateau.py`.
+- `source_3d/modeles.py` fabrique tous les modèles, `outils/sons.py` tous les sons, sauf ceux du volcan, faits par `outils/sons_volcan.py`, ceux du désert, faits par `outils/sons_desert.py`, ceux des falaises, faits par `outils/sons_falaises.py`, ceux de l'archipel, faits par `outils/sons_archipel.py`, ceux du plateau, faits par `outils/sons_plateau.py`, et ceux du Cœur du Blanc, faits par `outils/sons_coeur.py`.
 
 Personnages, modèles, musiques, textes et énigmes sont des créations originales.
 

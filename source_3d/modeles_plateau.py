@@ -86,16 +86,41 @@ def cailloutin(): # un petit caillou qui a perdu son Geant
     for x in (-1, 1): c.boule((x * .11, -.245, .30), (.055, .03, .065), '#fffaf0', sub=2); c.boule((x * .11, -.27, .29), (.026, .015, .034), PGO_EN, sub=1)
     c.tube([(-.05, -.265, .17), (0, -.27, .185), (.05, -.265, .17)], [.014] * 3, PGO_EN, n=5, sub=1); c.boule((.02, .02, .50), (.15, .14, .06), PGO_MO, sub=2); return [c]
 @modele
-def geantciel(): # un Geant de dix metres, les bras leves, qui n'en peut plus
+def geantciel(): # un Geant de dix metres : 'leves' puis 'poses' pour les bras, 'las' puis 'mieux' pour le visage
     b = P('corps'); b.tour((0, 0, 1.6), [(1.7, 0), (2.15, .8), (2.05, 2.4), (1.75, 3.6), (1.0, 4.2)], PGO_GR, bas=PGO_GRB, n=26, bruit=.22, freq=.8)
+    u = P('leves'); d = P('poses')
     for x in (-1, 1):
         b.tube([(x * .95, 0, 2.2), (x * 1.15, -.1, 1.1), (x * 1.15, -.15, .2)], [.85, .75, .80], '#9484ba', bas=PGO_GRB, n=12, sub=3); b.boule((x * 1.15, -.5, .28), (.85, 1.15, .42), PGO_GRB, sub=3)
-        b.tube([(x * 1.75, 0, 5.0), (x * 2.75, -.2, 5.9), (x * 2.75, -.1, 7.6), (x * 2.35, 0, 9.3)], [.72, .66, .60, .56], '#9484ba', bas=PGO_GRB, n=12, sub=4); b.boule((x * 2.3, 0, 9.65), (.85, .80, .42), PGO_GR, sub=3)
-        for q in (-1, 0, 1): b.tube([(x * 2.3 + q * .42, -.35, 9.7), (x * 2.3 + q * .50, -.95, 9.82)], [.22, .16], PGO_GR, n=8, sub=2)
+        u.tube([(x * 1.75, 0, 5.0), (x * 2.75, -.2, 5.9), (x * 2.75, -.1, 7.6), (x * 2.35, 0, 9.3)], [.72, .66, .60, .56], '#9484ba', bas=PGO_GRB, n=12, sub=4); u.boule((x * 2.3, 0, 9.65), (.85, .80, .42), PGO_GR, sub=3)
+        for q in (-1, 0, 1): u.tube([(x * 2.3 + q * .42, -.35, 9.7), (x * 2.3 + q * .50, -.95, 9.82)], [.22, .16], PGO_GR, n=8, sub=2)
+        d.tube([(x * 1.75, 0, 5.0), (x * 2.65, -.2, 4.3), (x * 2.45, -1.0, 3.1), (x * 1.35, -2.0, 2.75)], [.72, .66, .60, .56], '#9484ba', bas=PGO_GRB, n=12, sub=4); d.boule((x * 1.15, -2.15, 2.72), (.72, .62, .50), PGO_GR, sub=3)
     b.boule((0, -.25, 6.6), (1.45, 1.25, 1.35), PGO_GR, bas='#8b7bb2', sub=4, bruit=.14, freq=1.0); b.boule((0, .15, 7.55), (1.35, 1.2, .55), PGO_MO, bas='#4b9a72', sub=3, bruit=.16, freq=1.6)
-    b.boule((0, -1.55, 6.35), (.42, .42, .46), '#c3a8dc', sub=3); b.tube([(-.45, -1.42, 5.80), (-.2, -1.50, 5.90), (0, -1.50, 5.80), (.2, -1.50, 5.90), (.45, -1.42, 5.80)], [.07] * 5, PGO_EN, n=7, sub=2)
-    for x in (-1, 1): b.tube([(x * .85, -1.18, 6.80), (x * .55, -1.38, 6.72), (x * .28, -1.45, 6.86)], [.075] * 3, PGO_EN, n=7, sub=2); b.tube([(x * .95, -1.10, 7.02), (x * .55, -1.38, 7.16), (x * .20, -1.42, 7.30)], [.16, .18, .13], PGO_GRB, n=8, sub=2); b.boule((x * 1.02, -.92, 6.32), (.32, .26, .22), '#d3a8d0', sub=2)
-    for i in range(3): b.boule((1.35 + .1 * i, -.95, 7.4 - i * .5), (.09, .09, .14), '#9fe4ff', sub=2)
+    b.boule((0, -1.55, 6.35), (.42, .42, .46), '#c3a8dc', sub=3); l = P('las'); w = P('mieux')
+    l.tube([(-.45, -1.42, 5.80), (-.2, -1.50, 5.90), (0, -1.50, 5.80), (.2, -1.50, 5.90), (.45, -1.42, 5.80)], [.07] * 5, PGO_EN, n=7, sub=2); w.tube([(-.55, -1.38, 5.98), (-.28, -1.48, 5.80), (0, -1.50, 5.74), (.28, -1.48, 5.80), (.55, -1.38, 5.98)], [.075] * 5, PGO_EN, n=7, sub=2)
+    for x in (-1, 1):
+        l.tube([(x * .85, -1.18, 6.80), (x * .55, -1.38, 6.72), (x * .28, -1.45, 6.86)], [.075] * 3, PGO_EN, n=7, sub=2); l.tube([(x * .95, -1.10, 7.02), (x * .55, -1.38, 7.16), (x * .20, -1.42, 7.30)], [.16, .18, .13], PGO_GRB, n=8, sub=2)
+        w.tube([(x * .85, -1.18, 6.70), (x * .56, -1.40, 6.92), (x * .28, -1.45, 6.70)], [.085] * 3, PGO_EN, n=7, sub=2); w.tube([(x * .95, -1.08, 7.18), (x * .55, -1.34, 7.36), (x * .20, -1.40, 7.26)], [.15, .17, .13], PGO_GRB, n=8, sub=2); w.boule((x * 1.02, -.98, 6.30), (.36, .24, .24), '#ff9fb8', sub=2)
+        b.boule((x * 1.02, -.92, 6.32), (.32, .26, .22), '#d3a8d0', sub=2)
+    for i in range(3): l.boule((1.35 + .1 * i, -.95, 7.4 - i * .5), (.09, .09, .14), '#9fe4ff', sub=2)
+    return [b, u, d, l, w]
+@modele
+def porteur(): # un menhir de metier : epaules larges, tete plate, une ceinture d'or. 'dort' puis 'veille'
+    b = P('corps'); b.tour((0, 0, .18), [(.62, 0), (.74, .12), (.76, .8), (.70, 1.6), (.82, 2.15), (.86, 2.55), (.74, 2.90), (.70, 3.0), (.02, 3.02)], '#b7a6d6', n=24, bas=PGO_GRB, bruit=.07, freq=1.4)
+    b.tour((0, 0, .98), [(.79, 0), (.83, .06), (.83, .20), (.79, .26)], PGO_OR, n=24, bas='#d98a2f', bruit=.02)
+    for i in range(9): a = i * .698; b.boule((C(a) * .72, S(a) * .72, 3.10), (.20, .20, .13), PGO_MO, bas='#4b9a72', sub=2)
+    for x in (-1, 1): b.boule((x * .36, -.14, .15), (.33, .44, .17), PGO_GRB, sub=3); b.boule((x * .40, -.62, 1.92), (.13, .10, .09), '#d3a8d0', sub=2)
+    b.boule((0, -.80, 2.02), (.17, .16, .21), '#c3a8dc', bas=PGO_GR, sub=2)
+    for x in (-.34, 0, .34): b.tube([(x + C(q * .9) * .09 * (1 - q * .12), -.82 + abs(x) * .16, 1.11 + S(q * .9) * .075 * (1 - q * .12)) for q in range(7)], [.022] * 7, '#8a5a1f', n=5, sub=1)
+    d = P('dort'); v = P('veille')
+    for x in (-1, 1):
+        d.tube([(x * .40, -.68, 2.24), (x * .27, -.75, 2.18), (x * .13, -.77, 2.25)], [.034] * 3, PGO_EN, n=6, sub=1)
+        v.boule((x * .27, -.73, 2.25), (.145, .07, .155), '#fffaf0', sub=2); v.boule((x * .26, -.795, 2.24), (.07, .03, .085), PGO_EN, sub=2); v.tube([(x * .44, -.68, 2.46), (x * .27, -.77, 2.50), (x * .11, -.76, 2.44)], [.055] * 3, PGO_GRB, n=6, sub=1)
+    d.boule((0, -.76, 1.66), (.09, .04, .07), PGO_EN, sub=2); v.tube([(-.20, -.72, 1.70), (0, -.77, 1.64), (.20, -.72, 1.70)], [.03] * 3, PGO_EN, n=6, sub=1)
+    return [b, d, v]
+@modele
+def lampeorage(): # une lampe de la gorge : trois cristaux qui ont garde un peu d'eclair
+    b = P('corps'); b.tour((0, 0, 0), [(.46, 0), (.50, .10), (.36, .28), (.30, .40)], PGO_GR, n=16, bas=PGO_GRB, bruit=.05)
+    for x, y, h, k, c in ((0, 0, 1.45, .20, '#ffe99a'), (.24, .08, 1.0, .14, '#c9b0ff'), (-.20, -.10, .88, .13, '#ffd34f')): b.tour((x, y, .30), [(k * .8, 0), (k, h * .55), (k * .7, h * .75), (.01, h)], c, n=6, bas='#a07ae0', bruit=0)
     return [b]
 @modele
 def cielourd(): # le morceau de ciel trop lourd, tout blanc, 26 m de large, dessous a z = 0

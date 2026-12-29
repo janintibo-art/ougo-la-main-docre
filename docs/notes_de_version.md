@@ -1,4 +1,4 @@
-**Version 0.8.0**, l'Archipel des Coquilles.
+**Version 0.9.0**, le Plateau des Géants.
 
 **Un jeu d'aventure et d'énigmes, pour PC Windows, PC VR, Quest 2 et Quest 3.** Ougo est un petit homme préhistorique. Sa main d'ocre se souvient des choses qu'elle touche, et il les repeint où il veut pour résoudre les énigmes.
 
@@ -9,6 +9,15 @@
 - `OUGO-Quest.apk` : pour un Quest 2, un Quest 3 ou un Quest 3S, sans PC. À installer avec SideQuest. Il s'installe par-dessus la version d'avant, en gardant la partie.
 
 Un seul fichier suffit, et ceux du PC ne s'installent pas. Les commandes sont dans le menu « Commandes » du jeu. Une partie commencée avec une version d'avant continue dans celle-ci.
+
+**Nouveau dans la 0.9.0**
+
+- Le Plateau des Géants, derrière une nouvelle porte au nord-est de la vallée, après le camp des Griffouilles. Elle s'ouvre quand la Baleine Pâle a repris son souffle. Toutes les trois secondes, le tonnerre gronde et quelque chose bouge.
+- Trois empreintes : le menhir marcheur, qui fait un pas à chaque coup de tonnerre, le galet-miroir, qui tourne l'éclair, et la pierre d'orage, qui le garde un moment.
+- Trois Cailloux de Géant à retrouver, des vieux menhirs à remettre en rang et des haies que seul un menhir traverse.
+- Grondeville, un village sous de grandes tables de pierre, et cinq petits cailloux perdus.
+- La Gorge du Tonnerre, où dorment trois vieux Porteurs, puis les Trois Géants. On ne les combat pas : on les aide.
+- Quatre nouvelles musiques et de nouveaux bruitages. L'éclair ne blesse pas et ne fait pas clignoter l'écran.
 
 **Nouveau dans la 0.8.0**
 
@@ -83,7 +92,9 @@ Un seul fichier suffit, et ceux du PC ne s'installent pas. Les commandes sont da
 
 - Les Falaises des Ptéroplumes, leurs trois Grands Vents, et le nid d'Auvent, le Vieux Ptéro.
 
-Avec l'Archipel des Coquilles, ce sont les huit premières des dix terres prévues.
+- L'Archipel des Coquilles, ses trois Perles, et le Palais de Nacre avec la Baleine Pâle.
+
+Avec le Plateau des Géants, ce sont les neuf premières des dix terres prévues.
 
 **Si Windows bloque le jeu** : sur la fenêtre bleue, choisir « Informations complémentaires », puis « Exécuter quand même ». Le jeu n'a pas de signature payante.
 

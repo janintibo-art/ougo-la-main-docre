@@ -44,7 +44,9 @@ func _ready() -> void:
 			rotation = Vector3.ZERO; de.basis = Basis(n.cross(Vector3.DOWN), n, Vector3.DOWN); de.position.y = d.h; de.normal_fade = 0.25; de.upper_fade = 0.01; de.lower_fade = 0.01; de.albedo_mix = 0.92; add_child(de)
 		"decor":
 			corps = Modele.creer(d.m, 0.0, 0.006 if d.m == "poils" else 0.016); if d.m in ["defenses", "tronccouche"]: Modele.effacable(corps, 0.016 if d.m == "defenses" else 0.03)
-			add_child(corps); if d.has("lum"): _lum(Color(d.lum), d.get("lum_y", 1.6), 8.0); corps.scale = Vector3.ONE * float(d.get("s", 1.0))
+			add_child(corps); if d.has("lum"): _lum(Color(d.lum), d.get("lum_y", 1.6), 8.0);
+			if d.m == "lampeorage": Modele.param(corps, "allume", 0.55)
+			corps.scale = Vector3.ONE * float(d.get("s", 1.0))
 			if d.has("c"): Modele.param(corps, "couleur", Color(d.c))
 			if d.r > 0.0: _solide(cylindre(d.r, 5.0), 2.4 if d.m != "hutte" else 0.6)
 			if d.has("b"): _solide(boite(d.b), -d.b.y / 2.0)

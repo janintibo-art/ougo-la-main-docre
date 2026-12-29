@@ -30,7 +30,7 @@ func construire(n: String) -> void:
 			"geyser", "pierre": # deja la avant Ougo : un geyser, et la vieille pierre qu'il fait danser
 				var x: Objet = ObjetVolcan.new() if o.g == "geyser" else Objet.new(); x.m = self; x.id = "geyser" if o.g == "geyser" else "bloc"; x.copie = false; x.position = p + Vector3.UP * (0.0 if o.g == "geyser" else 0.3); add_child(x); if o.g == "pierre": x.add_to_group("levables")
 				continue
-			"boss": boss = {"salamandre": Salamandre, "cerf": Cerf, "mammouth": Mammouth, "ronron": Ronron, "reine": Reine, "auvent": Auvent, "baleine": Baleine}.get(o.id, Boss).new(); boss.m = self; boss.d = o; boss.position = p; add_child(boss); continue
+			"boss": boss = {"salamandre": Salamandre, "cerf": Cerf, "mammouth": Mammouth, "ronron": Ronron, "reine": Reine, "auvent": Auvent, "baleine": Baleine, "geants": Geants}.get(o.id, Boss).new(); boss.m = self; boss.d = o; boss.position = p; add_child(boss); continue
 		if o.g == "ambre": o.id = "ambre_%s_%d" % [n, i]; i += 1
 		var x: Mecanisme = MecaForet.new() if o.g in MecaForet.GENRES else MecaPlateau.new() if o.g in MecaPlateau.PIERRES else MecaArchipel.new() if o.g in MecaArchipel.COQUES else MecaFalaises.new() if o.g in MecaFalaises.PLUMES else MecaDesert.new() if o.g in MecaDesert.SABLES else (MecaVolcan.new() if o.g in MecaVolcan.TRUCS else (MecaToundra.new() if o.g in MecaToundra.CHOSES else Mecanisme.new())); x.m = self; x.d = o; x.position = p; add_child(x)
 	blanc_r = []

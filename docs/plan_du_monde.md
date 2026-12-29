@@ -12,7 +12,7 @@ Le Blanc a effacé dix terres. Chaque terre retrouvée ajoute des couleurs, des 
 | 6. Désert des Os qui chantent (faite) | dunes, squelettes géants | grillon timide, os-relais, coquille-berceau | chant, silence, sable qui danse | la Reine Scorpion |
 | 7. Falaises des Ptéroplumes (faite) | mer de nuages, nids | éventail de plumes, nuage dodu, œuf-ballon | vent, léger et lourd, vol | le Vieux Ptéro |
 | 8. Archipel des Coquilles (faite) | lagon, fonds marins | bulle, crabe de travers, nautile-voilier | plongée, courants, lourd et flottant | la Baleine Pâle |
-| 9. Plateau des Géants | menhirs, éclairs | menhir marcheur, pierre d'orage | miroirs, électricité, poids lourds | les Trois Géants |
+| 9. Plateau des Géants (faite) | menhirs, éclairs | menhir marcheur, pierre d'orage, galet-miroir | miroirs, électricité, poids lourds | les Trois Géants |
 | 10. Le Cœur du Blanc | monde de papier | toutes | mélange de tout | le Blanc |
 
 ## Objectif de la version finale

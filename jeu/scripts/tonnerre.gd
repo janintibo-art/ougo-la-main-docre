@@ -7,7 +7,7 @@ static func de(monde: Node3D) -> Tonnerre: # un seul par terre, cree quand on en
 	for x in monde.get_children(): if x is Tonnerre: return x
 	var o := Tonnerre.new(); o.m = monde; monde.add_child(o); return o
 func _ready() -> void:
-	pointille = _encre(Color("#ffe9a0")); coup = _encre(Color("#fff6c8")); mat = coup.material_override
+	pointille = _encre(Color("#ffb52e")); coup = _encre(Color("#fff6c8")); mat = coup.material_override
 func _encre(c: Color) -> MeshInstance3D:
 	var o := MeshInstance3D.new(); var mt := StandardMaterial3D.new(); mt.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED; mt.albedo_color = c; mt.cull_mode = BaseMaterial3D.CULL_DISABLED; mt.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA; o.material_override = mt; o.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; add_child(o); return o
 func _physics_process(dt: float) -> void:
@@ -21,6 +21,7 @@ func suivre(depart: Vector3, dir: Vector3, sauf: Array[RID]) -> Dictionary: # le
 		var q := PhysicsRayQueryParameters3D.create(p, p + a * reste, 1 | 2 | 4, saute); var r := espace.intersect_ray(q)
 		if not r: pts.append(p + a * reste); return {"pts": pts, "bout": null, "dir": a}
 		var c: Object = r.collider
+		if c is Node and c.has_meta("laisse"): saute.append(r.rid); continue   # un Porteur en place laisse passer l'eclair
 		if not (c is ObjetPlateau and c.id == "miroir" and not c.mort): pts.append(r.position); return {"pts": pts, "bout": c, "dir": a}
 		var centre := Vector3(c.global_position.x, p.y, c.global_position.z); reste -= p.distance_to(centre); pts.append(centre); var b: Vector3 = c.renvoi(a)
 		if b == Vector3.ZERO or reste <= 0.5: return {"pts": pts, "bout": c, "dir": a}
@@ -33,7 +34,7 @@ func _tracer() -> void: # le chemin a venir, en pointilles
 	for c in chemins:
 		for i in c.pts.size() - 1:
 			var a: Vector3 = c.pts[i]; var u: Vector3 = c.pts[i + 1] - a; var l := u.length(); if l < 0.1: continue
-			u /= l; var s := fmod(t * 1.5, 0.8); while s < l: _barre(st, a + u * s, a + u * minf(s + 0.4, l), 0.035); s += 0.8
+			u /= l; var s := fmod(t * 1.5, 0.8); while s < l: _barre(st, a + u * s, a + u * minf(s + 0.4, l), 0.045); s += 0.8
 	pointille.mesh = st.commit()
 func _barre(st: SurfaceTool, a: Vector3, b: Vector3, r: float) -> void: # deux lames croisees : ca se voit de partout
 	var u := (b - a).normalized(); var x := u.cross(Vector3.UP) if absf(u.y) < 0.9 else Vector3.RIGHT; x = x.normalized() * r; var y := u.cross(x).normalized() * r

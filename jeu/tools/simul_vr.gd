@@ -7,6 +7,7 @@ func _ready() -> void:
 		var t: XRPositionalTracker = XRPositionalTracker.new() if n[0] == "head" else XRControllerTracker.new(); t.name = n[0]; t.type = n[1]; XRServer.add_tracker(t); tr[n[0]] = t
 	_tete(); _mains(Vector3(0, -0.3, -1)); j = load("res://jeu.tscn").instantiate(); add_child(j); v = j.vr; await images(30)
 	verif("casque pris en compte, menu titre", v != null and j.hud.ecran == "titre"); await photo("vr_titre")
+	if "plateau" in OS.get_cmdline_user_args(): await cliquer(0); await images(20); await _plateau(); _fin(); return
 	if "archipel" in OS.get_cmdline_user_args(): await cliquer(0); await images(20); await _archipel(); _fin(); return
 	if "falaises" in OS.get_cmdline_user_args(): await cliquer(0); await images(20); await _falaises(); _fin(); return
 	if "desert" in OS.get_cmdline_user_args(): await cliquer(0); await images(20); await _desert(); _fin(); return
@@ -79,7 +80,7 @@ func _ready() -> void:
 	j.charger("toundra", Vector3(-4, 0, 30)); h = j.heros; h.bloque = false; v.cap = 0.0; regard = 0.0; _tete(); v.recentrer(); await images(40); Etat.choisi = Etat.connus.find("chouette"); viser(Vector3(-4, 0.0, 28.4)); await images(12); verif("rond d'arrivee de la chouette", h.anneau.visible and h.anneau.global_position.distance_to(h.pose_pos) > 6.0)
 	entree("right_hand", "trigger", 1.0); await images(4); entree("right_hand", "trigger", 0.0); await images(20); entree("right_hand", "grip", 1.0); await images(4); entree("right_hand", "grip", 0.0); await images(6); entree("left_hand", "grip", 1.0); await images(4); entree("left_hand", "grip", 0.0); var y0 := h.global_position.y; await images(170); ecart = (v.cam.global_position - v._voulu()).length()
 	verif("chouette : la vue vole avec Ougo (%.1f m plus haut, %.2f m d'ecart)" % [h.global_position.y - y0, ecart], h.global_position.y - y0 > 2.0 and ecart < 0.6); await photo("vr_chouette"); await images(260); verif("puis il se pose %s lie %s sol %s" % [h.global_position, h.lie, h.au_sol], h.au_sol and h.lie == null)
-	await _volcan(); await _desert(); await _falaises(); await _archipel(); _fin()
+	await _volcan(); await _desert(); await _falaises(); await _archipel(); await _plateau(); _fin()
 func _fin() -> void:
 	print("== VR %s" % ("TOUT BON" if rates == 0 else "%d ECHECS" % rates)); get_tree().quit(0 if rates == 0 else 1)
 func _volcan() -> void:
@@ -123,6 +124,16 @@ func _archipel() -> void: # la bulle au fond, des yeux d'Ougo puis en maquette ;
 	j.charger("archipel", Vector3(-6, 1.1, -34)); h = j.heros; h.bloque = false; await images(10); var na: Node3D = j.monde.creer_copie("nautile", Vector3(0, j.monde.eau, 34), PI / 2); h.copies.append(na); await images(4); na.pilote = true; h.monter(na); v.cap = -PI / 2; v.recentrer(); await images(30); suivre(); p0 = h.global_position; for i in 240: h.e.dir = Vector2(1, 0); await images(1)
 	h.e.dir = Vector2.ZERO; ecart = (v.cam.global_position - v._voulu()).length(); verif("le nautile : la vue avance avec Ougo (%.1f m, %.2f m d'ecart, pas de %.2f m)" % [h.global_position.distance_to(p0), ecart, bond], h.global_position.distance_to(p0) > 5.0 and ecart < 0.5 and bond < 0.35); await photo("vr_nautile"); suivi = false
 	j.charger("nacre", Vector3(34, 0.6, 10)); h = j.heros; h.bloque = false; v.cap = PI; incl = -0.3; _tete(); v.recentrer(); await images(60); await photo("vr_baleine"); incl = 0.0; _tete(); await bouton("left_hand", "by_button")
+func _plateau() -> void: # peindre un menhir a la gachette et lui taper l'epaule, puis les Geants en maquette et des yeux d'Ougo
+	var h: Heros; Etat.neuf(); for q in ["marcheur", "miroir", "orage", "bloc"]: Etat.apprendre(q)
+	for f in ["pg_caillou_1", "pg_caillou_2", "pg_caillou_3", "to_porteur_1", "to_porteur_2", "to_porteur_3"]: Etat.faire(f)
+	Etat.reglages.vr_doux = true; j.charger("plateau", Vector3(-50, 0.2, 16)); h = j.heros; h.bloque = false; if j.premiere_personne: await bouton("left_hand", "by_button")
+	v.cap = 0.0; v.recentrer(); await images(40); Etat.choisi = 0; viser(Vector3(-50, 0.0, 13.6)); await images(12); entree("right_hand", "trigger", 1.0); await images(4); entree("right_hand", "trigger", 0.0); await images(30); verif("un menhir peint a la gachette", h.copies.size() == 1); await photo("vr_menhir")
+	if h.copies.size() == 1:
+		var x: ObjetPlateau = h.copies[0]; for i in 400: await images(1); if x.marche <= 0.0 and x.fait_ > 0: break
+		var a0: float = x.rotation.y; h.global_position = x.global_position - x.global_basis.z * 1.5; h.corps.rotation.y = x.rotation.y; await images(8); await bouton("right_hand", "by_button"); await images(60); verif("une tape le tourne a droite (%.0f degres)" % rad_to_deg(wrapf(x.rotation.y - a0, -PI, PI)), absf(wrapf(x.rotation.y - a0, -PI, PI) + PI / 2.0) < 0.1)
+	j.charger("plateau", Vector3(-3, 1.4, -2)); h = j.heros; h.bloque = false; v.cap = 0.0; incl = -0.1; _tete(); v.recentrer(); await images(120); verif("les Geants sont la", j.monde.boss is Geants); await photo("vr_geants"); await bouton("left_hand", "by_button"); incl = 0.25; _tete(); v.recentrer(); await images(60); await photo("vr_geants2"); incl = 0.0; _tete(); await bouton("left_hand", "by_button")
+	j.charger("tonnerre", Vector3(0, 0.2, 34)); h = j.heros; h.bloque = false; v.cap = 0.0; v.recentrer(); await images(60); await photo("vr_gorge")
 var suivi := false; var bond := 0.0; var cam0 := Vector3.ZERO   # plus grand pas de la vue d'une image a l'autre, les yeux ouverts
 func suivre() -> void: suivi = true; bond = 0.0; cam0 = v.cam.global_position
 func verif(q: String, ok: bool) -> void:

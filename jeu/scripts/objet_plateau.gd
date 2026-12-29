@@ -1,20 +1,29 @@
 class_name ObjetPlateau extends Objet
 # Le menhir : tres lourd, un pas a chaque coup de tonnerre. La pierre d'orage : elle garde l'eclair. Le galet-miroir : il le tourne.
-const PAS := 1.5; const GARDE := 14.0
+const MENHIRS := ["marcheur", "porteur"]; const PAS := 1.5; const GARDE := 14.0
+var eveil := -1; var dort_ := -1   # eveil : -1 toujours debout, sinon le nombre de pas avant de se rendormir
 var portee := 2.1; var vire := 0.0; var a_virer := 0; var  pas_a_faire := false; var marche := 0.0; var charge_ := 0.0; var fait_ := 0; var cap_ := 0.0; var pied := Vector3.ZERO; var recul := 0.0
 func _ready() -> void:
-	if id == "marcheur": rotation.y = snappedf(rotation.y, PI / 4.0)
+	if id in MENHIRS: rotation.y = snappedf(rotation.y, PI / 4.0)
 	if id == "miroir": rotation.y = snappedf(rotation.y, PI / 4.0)   # huit directions, pour viser juste
 	super()
 	Tonnerre.de(m)
-	if id == "marcheur": add_to_group("menhirs"); add_to_group("interactif"); remove_from_group("liable")
+	if id == "porteur": Modele.param(corps, "vif", 1.0)
+	if id in MENHIRS: add_to_group("menhirs"); add_to_group("interactif"); remove_from_group("liable")
 	if id == "orage": add_to_group("orages"); _briller()
-func invite() -> String: return "Un quart de tour !" if id == "marcheur" and not mort else ""
+func invite() -> String: return "Un quart de tour !" if id in MENHIRS and not mort else ""
 func agir(_h: Heros) -> void: a_virer += 1; Sons.jouer("dalle", global_position, 0.8)   # il finit son pas, puis il tourne a droite
-func poids() -> int: return 3 if id == "marcheur" else 1
+func poids() -> int: return 3 if id in MENHIRS else 1
 func renvoi(a: Vector3) -> Vector3: # vu par celui qui l'a peint, ce qui arrive de dos repart a droite
 	var f := global_basis.z; var d := f.cross(Vector3.UP); var n := (d - f).normalized(); var r := a - n * 2.0 * a.dot(n); return Vector3.ZERO if absf(a.dot(n)) < 0.2 else Vector3(r.x, 0, r.z).normalized()
-func foudre() -> void: if id == "orage": remplir(GARDE)
+func foudre() -> void:
+	if id == "orage": remplir(GARDE)
+	elif id == "porteur" and eveil >= 0: eveil = 3
+func rappeler(p: Vector3, a: float) -> void: global_position = p; rotation.y = a; velocity = Vector3.ZERO; marche = 0.0; recul = 0.0; vire = 0.0; a_virer = 0; pas_a_faire = false; eveil = mini(eveil, 0); corps.position.y = 0.0; corps.rotation.z = 0.0; reset_physics_interpolation()
+func _paupieres() -> void: # il se rendort debout
+	for o in get_tree().get_nodes_in_group("orages"): if o.m == m and o.pleine() and eveil >= 0 and o.global_position.distance_to(global_position) < 2.4: eveil = maxi(eveil, 1)
+	var v := int(eveil == 0); if v == dort_: return
+	dort_ = v; corps.get_node("dort").visible = v == 1; corps.get_node("veille").visible = v == 0
 func remplir(c: float) -> void:
 	if c <= charge_: return
 	if charge_ <= 0.0: Sons.jouer("orage_plein", global_position)
@@ -26,12 +35,14 @@ func _physics_process(dt: float) -> void:
 	if id == "orage" and charge_ > 0.0:
 		charge_ = maxf(0.0, charge_ - dt); _briller()
 		for o in get_tree().get_nodes_in_group("orages"): if o != self and o.m == m and o.charge_ < charge_ - 1.0 and o.global_position.distance_to(global_position) < 2.6: o.remplir(charge_ - 0.5)   # elle se partage, un peu moins forte a chaque pierre
-	if id == "marcheur" and _marcher(dt): return
+	if id == "porteur": _paupieres()
+	if id in MENHIRS and _marcher(dt): return
 	super(dt)
 func _marcher(dt: float) -> bool:
 	if (is_instance_valid(bulle) and bulle) or leger() or not is_on_floor(): pas_a_faire = false; marche = 0.0; corps.rotation.z = 0.0; return false
 	if pas_a_faire:
-		pas_a_faire = false; if vire > 0.0 or a_virer > 0: return false
+		pas_a_faire = false; if vire > 0.0 or a_virer > 0 or eveil == 0: return false
+		if eveil > 0: eveil -= 1
 		var a := global_basis.z
 		if _libre(a): marche = 0.6; pied = global_position; fait_ += 1
 		else: corps.rotation.z = 0.0; Sons.jouer("non", global_position, 0.5)

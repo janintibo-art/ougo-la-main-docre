@@ -6,16 +6,16 @@ static func case_(i: int, k: int) -> Vector2: return Vector2(38.75 + 1.5 * i, -4
 static func donnees() -> Dictionary:
 	var V := func(a: float, b: float) -> Vector2: return Vector2(a, b)
 	return {
-	"nom": "Plateau des Géants", "taille": 160.0, "pas": 0.5, "base": 0.0, "houle": 0.5, "eau": -3.0, "depart": Vector3(0, 0, 64), "musique": "toundra", "bord": 73.0, "palette": "plateau",
+	"nom": "Plateau des Géants", "taille": 160.0, "pas": 0.5, "base": 0.0, "houle": 0.5, "eau": -3.0, "depart": Vector3(0, 0, 64), "musique": "plateau", "musique_fin": "plateau_fin", "bord": 73.0, "palette": "plateau",
 	"blancs": [[V.call(0, -14), 17.0, "geants"], [V.call(-47, 22), 7.0, "pg_caillou_1"], [V.call(57, 14), 7.0, "pg_caillou_2"], [V.call(-35, -45), 7.0, "pg_caillou_3"]],
 	"buts": [["pg_caillou_1", "caillou", "#ffb45a"], ["pg_caillou_2", "caillou", "#6fd8f0"], ["pg_caillou_3", "caillou", "#c79aff"]], "buts_finis": "Les trois Géants ont baissé les yeux vers toi. Au nord, une gorge gronde.",
-	"carte": {"mots": [[V.call(0, 69), "Vallée"], [V.call(6, 34), "Grondeville"], [V.call(-44, 30), "Champ des Marcheurs"], [V.call(48, 38), "Cour des Miroirs"], [V.call(-38, -60), "Marmite d'Orage"], [V.call(44, -34), "Rang d'Oignons"], [V.call(0, -14), "Les Trois Géants"]],
+	"carte": {"mots": [[V.call(0, 69), "Vallée"], [V.call(6, 34), "Grondeville"], [V.call(-44, 30), "Champ des Marcheurs"], [V.call(48, 38), "Cour des Miroirs"], [V.call(-38, -60), "Marmite d'Orage"], [V.call(44, -34), "Rang d'Oignons"], [V.call(0, -14), "Les Trois Géants"], [V.call(3, -69), "Gorge"]],
 		"buts": [["pg_caillou_1", V.call(-47, 22), "#ffb45a"], ["pg_caillou_2", V.call(57, 14), "#6fd8f0"], ["pg_caillou_3", V.call(-35, -45), "#c79aff"]]},
 	"formes": [
 		["boite", V.call(0, 77), V.call(9, 6.5), 6.5], ["couloir", V.call(0, 62), V.call(0, 69.4), 2.6, 0.0],
 		# les hautes tables de roche, et les allees entre elles
 		["boite", V.call(-24, 44), V.call(9, 7), 5.0], ["boite", V.call(30, 49), V.call(10, 6), 5.5], ["boite", V.call(-66, 2), V.call(8, 30), 6.5], ["boite", V.call(69, 0), V.call(7, 34), 6.0], ["boite", V.call(-10, -50), V.call(6, 14), 6.0], ["boite", V.call(16, -50), V.call(6, 14), 6.0], ["boite", V.call(0, -77), V.call(80, 6), 8.0],
-		["boite", V.call(-54, 58), V.call(14, 6), 3.4], ["boite", V.call(-50, 63), V.call(9, 5), 6.0], ["boite", V.call(58, 60), V.call(10, 8), 4.4], ["boite", V.call(24, -16), V.call(4, 7), 2.6], ["boite", V.call(-22, 4), V.call(3.4, 6), 2.2], ["couloir", V.call(3, -40), V.call(3, -68), 3.0, 0.0],
+		["boite", V.call(-54, 58), V.call(14, 6), 3.4], ["boite", V.call(-50, 63), V.call(9, 5), 6.0], ["boite", V.call(58, 60), V.call(10, 8), 4.4], ["boite", V.call(24, -16), V.call(4, 7), 2.6], ["boite", V.call(-22, 4), V.call(3.4, 6), 2.2], ["couloir", V.call(3, -40), V.call(3, -69.9), 2.8, 0.0],
 		["plateau", V.call(0, -14), 13.0, 1.2], ["rampe", V.call(0, 2), 0.0, V.call(0, -5), 1.2, 2.6],
 		# le Champ des Marcheurs : le couloir de la dalle dure, et le sillon a deux coudes
 		["fosse", V.call(-44, 14), 14.0, 0.0], ["aire", V.call(-43, 2), V.call(14, 9), 0.0], ["aire", V.call(-62, 17), V.call(6.5, 2.0), 0.0],
@@ -56,21 +56,29 @@ static func donnees() -> Dictionary:
 		# 8. cinq petits cailloux sans geant
 		{"g": "cailloutin", "id": "pg_petit_1", "p": V.call(-13, 60), "a": 0.8}, {"g": "cailloutin", "id": "pg_petit_2", "p": V.call(-22, 14.6), "a": 0.8}, {"g": "cailloutin", "id": "pg_petit_3", "p": V.call(27.6, -26), "a": -0.6}, {"g": "cailloutin", "id": "pg_petit_4", "p": V.call(57.6, 33.6), "a": -2.0}, {"g": "cailloutin", "id": "pg_petit_5", "p": V.call(-28, -53), "a": -0.6},
 		# les Trois Geants, sous leur morceau de ciel
-		{"g": "decor", "m": "geantciel", "p": V.call(0, -8.4), "a": 0.0, "r": 2.6, "s": 1.0}, {"g": "decor", "m": "geantciel", "p": V.call(-6.4, -18.6), "a": -2.2, "r": 2.6, "s": 1.04}, {"g": "decor", "m": "geantciel", "p": V.call(6.4, -18.6), "a": 2.2, "r": 2.6, "s": 0.97}, {"g": "decor", "m": "cielourd", "p": V.call(0, -14.6), "h": 11.0, "a": 0.4, "r": 0.0},
-		{"g": "ambre", "p": V.call(0, -14)}, {"g": "ambre", "p": V.call(3, -58)},
+		{"g": "boss", "id": "geants", "p": V.call(0, -14)}, {"g": "totemorage", "id": "pg_t4", "p": V.call(0, -25.4), "a": 0.0, "cond": ["to_porteur_3"]}, {"g": "panneau", "p": V.call(-4.6, 3.4), "a": 0.4, "txt": ["Ici, on lève la tête. On ne crie pas. On ne chatouille pas.", "Trois dalles, trois places. Avant, il y avait du monde dessus."]},
+		{"g": "voyage", "id": "pg_nord", "p": V.call(-0.4, -61.0), "a": 0.6}, {"g": "ambre", "p": V.call(-9.6, -20)}, {"g": "ambre", "p": V.call(3, -58)},
+		# la gorge, et le retour
+		{"g": "passage", "id": "pg_gorge", "p": V.call(3, -71.5), "a": 0.0, "vers": "tonnerre", "mains": 0, "cond": CAILLOUX, "entrer": "Descendre dans la Gorge du Tonnerre", "arrive": Vector3(0, 0.2, 50), "cap": PI, "sans": ["Trois creux dans la pierre, ronds comme des cailloux.", "Et derrière, quelqu'un ronfle. Trois quelqu'uns."]}, {"g": "panneau", "p": V.call(6.4, -62.6), "a": -0.4, "txt": ["Gorge du Tonnerre. Chambres au calme.", "Prière de ne pas réveiller. Sauf si c'est important."]},
+		{"g": "passage", "id": "pg_retour", "p": V.call(0, 71), "a": PI, "vers": "vallee", "mains": 0, "entrer": "Retourner dans la Vallée des Fougères", "arrive": Vector3(40, 0, -66), "cap": 0.0},
 	]}
-static func objectif(_m: Monde) -> String:
+static func objectif(m: Monde) -> String:
 	var n := cailloux()
+	if Etat.fait("geants"): return "Les Géants se reposent. Il reste des trésors à trouver !"
+	if Etat.fait("to_porteur_3"): return m.boss.conseil() if Vector2(m.heros.global_position.x, m.heros.global_position.z + 14.0).length() < 24.0 else "Rejoins les Trois Géants, au milieu du plateau (%d sur 3)" % m.boss.combien()
 	if n >= 3: return "Va voir la gorge qui gronde, au nord"
 	if not Etat.fait("pg_vu_grondin"): return "Parle à Papi Grondin, à Grondeville"
 	return "Trouve les trois cailloux des Géants (%d sur 3)" % n
-static func gardien_soigne(_m: Monde) -> void: pass
+static func gardien_soigne(m: Monde) -> void:
+	m.plus_tard(3.2, func() -> void: m.hud.parler("Les Trois Géants", ["Ouf.", "On n'était pas en colère, tu sais. On n'avait juste plus de bras pour faire coucou.", "On croyait que si on lâchait, tout tombait. Personne ne nous avait dit qu'on pouvait demander de l'aide.", "Coucou, petit."]))
 static func parler(_m: Monde, x: Mecanisme) -> Array:
 	var l: Array = []; var n := cailloux()
 	match x.id:
 		"pg_grondin":
 			if Etat.ambres >= 20 and not Etat.fait("pg_troc") and Etat.fait("pg_vu_grondin"): Etat.ambres -= 20; Etat.ocre_max += 1; Etat.faire("pg_troc"); Etat.change.emit(); Sons.jouer("gagne", x.global_position); l = ["VINGT PERLES D'AMBRE ? Oh. Vingt perles d'ambre. Pardon, je crie, c'est les cailloux.", "Tiens, un pot d'ocre."]
 			elif not Etat.fait("pg_vu_grondin"): Etat.faire("pg_vu_grondin"); l = ["QUOI ? Parle plus fort ! J'ai des cailloux dans les oreilles. Exprès.", "Tu vois ces trois grands-là ? Ils sont fâchés. Depuis que le ciel a blanchi, ils lèvent les poings et ça tonne.", "Chacun a perdu son caillou. Un Géant sans caillou, c'est comme moi sans moustache. Rapporte-les, ils se calmeront peut-être."]
+			elif Etat.fait("geants"): l = ["Ils m'ont fait coucou ! Avec la main ! J'ai failli m'envoler.", "Trois cents ans qu'on se plaignait du bruit. On aurait pu demander si ça allait."]
+			elif Etat.fait("to_porteur_3"): l = ["Les Porteurs ! Mon grand-père en parlait. Il disait qu'ils étaient partis faire la sieste.", "Le premier marche tout seul. Les autres, un éclair dans le dos et ça repart. Et pour tourner, une tape."]
 			elif n >= 3: l = ["Les trois cailloux ! Ils t'ont regardé. Je l'ai VU.", "Dis… de près, ils n'ont pas l'air fâchés. Ils ont l'air fatigués."]
 			else:
 				l = ["Les menhirs, c'est simple. Un coup de tonnerre, un pas. Jamais deux."]

@@ -1,7 +1,7 @@
 class_name Hud extends Control
 # Tout l'affichage dessine : vie, ocre, empreinte choisie, dialogues, menus, roue, carte. Sert aussi de panneau en VR.
 const ENCRE := Color("#2b1220"); const PEAU := Color("#ffe6bf"); const OCRE := Color("#e8501f"); const JAUNE := Color("#ffc23a")
-const TERRES := ["vallee", "marais", "foret", "toundra", "volcan", "desert", "falaises", "archipel"]   # celles qu'on peut visiter, dans l'ordre du plan
+const TERRES := ["vallee", "marais", "foret", "toundra", "volcan", "desert", "falaises", "archipel", "plateau"]   # celles qu'on peut visiter, dans l'ordre du plan
 const PLAN := [["Vallée des Fougères", 0.50, 0.66, "#ff9a5c"], ["Marais aux Champilampes", 0.20, 0.72, "#3ce0c8"], ["Forêt des Arbres-Dragons", 0.80, 0.72, "#2cc79b"], ["Toundra des Mammoutons", 0.50, 0.42, "#a5b8ff"], ["Volcan Ronron", 0.80, 0.30, "#ff5b3a"], ["Désert des Os qui chantent", 0.84, 0.51, "#ffd166"], ["Falaises des Ptéroplumes", 0.17, 0.50, "#ff8ab0"], ["Archipel des Coquilles", 0.50, 0.90, "#2fb4ff"], ["Plateau des Géants", 0.22, 0.27, "#b98cff"], ["Le Cœur du Blanc", 0.51, 0.14, "#ffffff"]]
 var jeu; var police: FontVariation; var icones := {}; var t := 0.0
 var lignes: Array = []; var qui := ""; var lettre := 0.0; var apres := Callable()
@@ -79,6 +79,10 @@ func but_dessin(f: String, p: Vector2, c: Color, e: float) -> void:
 	if f == "caillou": # un caillou de Geant, qui dort
 		for z in [[1.0, ENCRE], [0.80, c]]: draw_circle(p + Vector2(-6, 3) * e, 13.5 * e * z[0], z[1], true, -1, true); draw_circle(p + Vector2(6, 1) * e, 14.5 * e * z[0], z[1], true, -1, true)
 		for x: float in [-6.0, 6.0]: draw_arc(p + Vector2(x, 0) * e, 3.6 * e, 0.3, PI - 0.3, 8, ENCRE, 2.2 * e, true)
+		return
+	if f == "porteur": # un vieux menhir, les yeux fermes
+		for z in [[1.0, ENCRE], [0.80, c]]: draw_circle(p + Vector2(0, -7) * e, 11.5 * e * z[0], z[1], true, -1, true); draw_circle(p + Vector2(0, 8) * e, 10.5 * e * z[0], z[1], true, -1, true)
+		for x: float in [-4.5, 4.5]: draw_arc(p + Vector2(x, -8) * e, 3.0 * e, 0.3, PI - 0.3, 8, ENCRE, 2.0 * e, true)
 		return
 	if f == "voix": # Grande Voix : une conque
 		for z in [[2.8, ENCRE], [0.0, c]]:

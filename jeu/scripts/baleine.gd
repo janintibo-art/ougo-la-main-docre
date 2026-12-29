@@ -1,7 +1,7 @@
 class_name Baleine extends Node3D
 # La Baleine Pale : elle retient son souffle depuis si longtemps qu'elle a oublie comment on fait. Trois bouchons de Blanc : une bulle emporte le premier, un crabe pince le deuxieme, et pour le troisieme on respire avec elle.
 var m; var d: Dictionary; var id := "baleine"; var portee := 4.6
-var corps: Node3D; var t := 0.0; var etat := "dort"; var coups := 0; var fini := false; var centre := Vector3.ZERO; var bouchon: Objet; var souffles := 0; var phase := 0.0; var gonfle := 0.0; var bat := 0.0; var battait := false; var dit := false; var loin_t := 0.0
+var corps: Node3D; var t := 0.0; var etat := "dort"; var coups := 0; var fini := false; var centre := Vector3.ZERO; var bouchon: Objet; var souffles := 0; var phase := 0.0; var gonfle := 0.0; var bat := 0.0; var battait := false; var dit := false; var loin_t := 0.0; var pince := 0.0
 const DOS := 4.65; const SALLE := 17.0
 func _ready() -> void: # l'origine est sur son dos : c'est la qu'Ougo travaille
 	global_position.y += DOS; rotation.y = PI; centre = global_position; add_to_group("interactif"); add_to_group("flots"); corps = Modele.creer("baleine", 0.0, 0.05); corps.position.y = -DOS; add_child(corps); for n in corps.get_children(): n.set_meta("p", n.position)
@@ -40,7 +40,10 @@ func _physics_process(dt: float) -> void:
 	battait = bat > 0.5
 	match coups:
 		0: if etat == "guette" and is_instance_valid(bouchon) and is_instance_valid(bouchon.bulle) and bouchon.bulle and bouchon.global_position.y > global_position.y + 0.75: _pop(0)
-		1: if etat == "guette": for c in h.copies: if is_instance_valid(c) and c is ObjetArchipel and c.id == "crabe" and c.vit > 0.3 and c.global_position.distance_to(global_position + global_basis * Vector3(0, -0.3, 0.9)) < 2.4: _pop(1); break
+		1: # un crabe pose tout pres finit toujours par pincer, meme sans cavalier
+			var la := false; if etat == "guette": for c in h.copies: if is_instance_valid(c) and c is ObjetArchipel and c.id == "crabe" and c.is_on_floor() and c.global_position.distance_to(global_position + global_basis * Vector3(0, -0.3, 0.9)) < 2.6: la = true
+			pince = pince + dt if la else 0.0
+			if pince > 0.7: pince = 0.0; _pop(1)
 	if etat == "respire": _respirer(dt, h)
 	_posture(dt)
 func _respirer(dt: float, h: Heros) -> void:

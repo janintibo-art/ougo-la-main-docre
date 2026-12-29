@@ -35,7 +35,7 @@ def baleine(): # la Baleine Pale : 13 m, ventre a z = 0, face vers -y, les joues
         o.boule(p, (.42, .20, .46), '#fffaf0', rot=R, sub=3); o.boule(p + D * .12, (.29, .13, .34), '#4f6fd0', rot=R, sub=3); o.boule(p + D * .17, (.20, .11, .25), '#2a1622', rot=R, sub=2); o.boule(p + D * .24 + X * .08 + V((0, 0, .12)), (.08, .04, .09), '#ffffff', sub=1)
         f.boule(p + D * .02, (.47, .25, .50), '#dedaf4', bas='#c4c0e6', rot=R, sub=3); f.tube([p + D * .28 + X * u * .36 + V((0, 0, -.16 - .12 * (1 - u * u))) - D * .12 * u * u for u in (-1, -.5, 0, .5, 1)], [.03, .05, .06, .05, .03], '#6f669c', n=6, sub=2)
     L = [c, o, f]
-    for i, (x, y) in enumerate(((-.75, -1.4), (0, -.9), (.75, -1.4))): # les events, et leurs bouchons de Blanc
+    for i, (x, y) in enumerate(((0, -2.9), (0, -.9), (0, 1.0))): # les events, et leurs bouchons de Blanc
         z = max(q / 40 for q in range(100, 230) if F(V((x, y, q / 40))) < 0); c.tour((x, y, z - .10), [(.42, 0), (.44, .14), (.34, .22), (.26, .16), (.24, .02), (.02, .02)], '#cfcaf0', bas=BB, n=16)
         q = P('bouchon%d' % i, x, y, z); q.tour((x, y, z - .02), [(.24, 0), (.36, .22), (.38, .42), (.20, .62), (.02, .66)], '#ffffff', bas='#dfe6ff', n=14); L.append(q)
     for n, x in (('G', 1), ('D', -1)):

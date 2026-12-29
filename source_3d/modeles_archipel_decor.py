@@ -146,3 +146,26 @@ def bernard(): # bernard-l'ermite sans maison : tout nu derriere, tres gene
         b.tube([(x * .20, -.16, .24), (x * .32, -.32, .22), (x * .24, -.44, .25)], [.06, .055, .05], '#ff8a5c', n=6, sub=2); b.boule((x * .22, -.48, .26), (.10 if x > 0 else .075, .11, .075), '#ff8a5c', bas='#d9503f', sub=2)
         for i in range(3): b.tube([(x * .18, -.02 + i * .11, .22), (x * .36, -.02 + i * .14, .26), (x * .44, -.02 + i * .16, .01)], [.035, .03, .014], '#d9503f', n=5, sub=1)
     b.tube([(-.06, -.285, .27), (0, -.295, .29), (.06, -.285, .27)], [.010, .015, .010], '#7c2230', n=5, sub=1); return [b]
+@modele
+def poussoir(): # bouton de nacre au bout d'une tige de corail qui descend du plafond ; 'bouton' remonte quand une pierre le pousse. Origine : sous le bouton
+    b = P('tige'); b.tube([(0, 0, .35), (.10, 0, 2.0), (-.08, .05, 4.2), (0, 0, 7.5)], [.16, .15, .18, .26], ARD_CO, bas=ARD_COB, n=8, sub=3)
+    for z, a in ((1.4, .4), (2.6, 2.4), (3.6, 4.6)): b.tube([(0, 0, z), (C(a) * .4, S(a) * .4, z + .3), (C(a) * .55, S(a) * .55, z + .8)], [.09, .07, .05], ARD_CO, n=6, sub=1); b.boule((C(a) * .55, S(a) * .55, z + .85), .07, ARD_CR, sub=1)
+    p = P('bouton', 0, 0, 0); p.tour((0, 0, 0), [(.02, .0), (.62, .02), (.92, .14), (.80, .30), (.25, .42)], '#fff0fa', bas='#f0a8d0', n=26)
+    for i in range(10): a = i * .628; p.boule((C(a) * .70, S(a) * .70, .05), (.10, .10, .05), ARD_JA, sub=1)
+    return [b, p]
+@modele
+def perlelampe(): # grosse perle qui luit, dans une main de corail
+    b = P('pied'); g = random.Random(4)
+    for i in range(5): a = i * 1.2566; b.tube([(0, 0, 0), (C(a) * .22, S(a) * .22, .45), (C(a) * .34, S(a) * .34, .85), (C(a) * .20, S(a) * .20, 1.18)], [.12, .09, .07, .04], (ARD_CO, ARD_RO)[i % 2], bas=ARD_COB, n=6, sub=2)
+    l = P('lueur', 0, 0, .95); l.boule((0, 0, .95), .27, '#fff6d8', sub=3); return [b, l]
+@modele
+def arcade(): # arche de nacre, 5 m : le palais
+    b = P('arc'); L = [(C(a) * 2.5, 0, S(a) * 3.0 + 1.6) for a in (math.pi * i / 12 for i in range(13))]
+    b.tube([(2.5, 0, -.2)] + L + [(-2.5, 0, -.2)], [.42] + [.36 - .10 * math.sin(math.pi * i / 12) for i in range(13)] + [.42], '#f4dcf2', bas='#a48cd8', n=10, sub=2)
+    for i in range(1, 12, 2): x, _, z = L[i]; b.boule((x * 1.02, -.30, z), (.16, .10, .16), (ARD_RO, ARD_TU, ARD_JA)[i // 2 % 3], sub=2)
+    return [b]
+@modele
+def bouchonblanc(): # un caillou de Blanc coince dans un event
+    b = P('bouchon'); b.tour((0, 0, 0), [(.26, 0), (.40, .20), (.42, .42), (.24, .64), (.02, .70)], '#ffffff', bas='#dfe6ff', n=16)
+    for x in (-1, 1): b.tube([(x * .20, -.36, .40), (x * .13, -.40, .37), (x * .06, -.40, .40)], [.012, .02, .012], '#8f86b8', n=5, sub=1)
+    return [b]

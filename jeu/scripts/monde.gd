@@ -28,7 +28,7 @@ func construire(n: String) -> void:
 			"geyser", "pierre": # deja la avant Ougo : un geyser, et la vieille pierre qu'il fait danser
 				var x: Objet = ObjetVolcan.new() if o.g == "geyser" else Objet.new(); x.m = self; x.id = "geyser" if o.g == "geyser" else "bloc"; x.copie = false; x.position = p + Vector3.UP * (0.0 if o.g == "geyser" else 0.3); add_child(x); if o.g == "pierre": x.add_to_group("levables")
 				continue
-			"boss": boss = {"salamandre": Salamandre, "cerf": Cerf, "mammouth": Mammouth, "ronron": Ronron, "reine": Reine, "auvent": Auvent}.get(o.id, Boss).new(); boss.m = self; boss.d = o; boss.position = p; add_child(boss); continue
+			"boss": boss = {"salamandre": Salamandre, "cerf": Cerf, "mammouth": Mammouth, "ronron": Ronron, "reine": Reine, "auvent": Auvent, "baleine": Baleine}.get(o.id, Boss).new(); boss.m = self; boss.d = o; boss.position = p; add_child(boss); continue
 		if o.g == "ambre": o.id = "ambre_%s_%d" % [n, i]; i += 1
 		var x: Mecanisme = MecaForet.new() if o.g in MecaForet.GENRES else MecaArchipel.new() if o.g in MecaArchipel.COQUES else MecaFalaises.new() if o.g in MecaFalaises.PLUMES else MecaDesert.new() if o.g in MecaDesert.SABLES else (MecaVolcan.new() if o.g in MecaVolcan.TRUCS else (MecaToundra.new() if o.g in MecaToundra.CHOSES else Mecanisme.new())); x.m = self; x.d = o; x.position = p; add_child(x)
 	blanc_r = []
@@ -68,7 +68,8 @@ func _sol() -> void:
 	var b: float = minf(d.bord + 1.5, cuit.taille / 2 - 1.0) # murs invisibles au bord du monde
 	for v in [Vector3(b, 0, 0), Vector3(-b, 0, 0), Vector3(0, 0, b), Vector3(0, 0, -b)]:
 		var c := CollisionShape3D.new(); var s := BoxShape3D.new(); s.size = Vector3(1 if v.x != 0 else 2 * b, 60, 1 if v.z != 0 else 2 * b); c.shape = s; c.position = v; corps.add_child(c)
-	var e := MeshInstance3D.new(); nappe = e; var pm := PlaneMesh.new(); pm.size = Vector2.ONE * cuit.taille; e.mesh = pm; e.position.y = eau; var me := ShaderMaterial.new(); nappe_mat = me; me.shader = preload("res://shaders/eau.gdshader"); me.set_shader_parameter("traits", preload("res://images/traits.png")); me.set_shader_parameter("hauteurs", cuit.texture()); me.set_shader_parameter("taille", cuit.taille); me.set_shader_parameter("niveau", eau); e.material_override = me; add_child(e)
+	var e := MeshInstance3D.new(); nappe = e; var pm := PlaneMesh.new(); pm.size = Vector2.ONE * cuit.taille; e.mesh = pm; e.position.y = eau; var me := ShaderMaterial.new(); nappe_mat = me; me.shader = preload("res://shaders/eau.gdshader"); if d.has("eau_claire"): var sh := Shader.new(); sh.code = me.shader.code.replace("	ALBEDO = effacer", "	ALPHA = FRONT_FACING ? %.2f : 1.0;\n	ALBEDO = effacer" % d.eau_claire); me.shader = sh   # on voit la baleine a travers
+	me.set_shader_parameter("traits", preload("res://images/traits.png")); me.set_shader_parameter("hauteurs", cuit.texture()); me.set_shader_parameter("taille", cuit.taille); me.set_shader_parameter("niveau", eau); e.material_override = me; add_child(e)
 	if not pal.eau.is_empty(): me.set_shader_parameter("clair", Color(pal.eau[0])); me.set_shader_parameter("fonce", Color(pal.eau[1]))
 	if lave: me.set_shader_parameter("lave", 1.0); me.set_shader_parameter("trait", Color(pal.trait[0])); me.set_shader_parameter("bord", Color(pal.trait[1]))
 	flottants = Node3D.new(); flottants.position.y = eau; add_child(flottants)
@@ -203,7 +204,7 @@ func _process(dt: float) -> void:
 
 func courant(p: Vector3) -> Vector3: # le plus fort des courants qui passent ici
 	var r := Vector3.ZERO; if not lagon: return r
-	for f: MecaArchipel in get_tree().get_nodes_in_group("flots"): var v: Vector3 = f.pousse_en(p); if v.length() > r.length(): r = v
+	for f: Node3D in get_tree().get_nodes_in_group("flots"): var v: Vector3 = f.pousse_en(p); if v.length() > r.length(): r = v
 	return r
 func _sous_l_eau(dt: float) -> void: # la vue passe sous la surface : brume bleue et courte, et la nappe vue d'en dessous
 	var c := get_viewport().get_camera_3d(); if c == null: return

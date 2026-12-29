@@ -11,6 +11,7 @@ func _ready() -> void:
 	var c := CollisionShape3D.new()
 	if id == "boulet": info = {"cout": 0}; var s := SphereShape3D.new(); s.radius = 1.12; c.shape = s
 	elif id == "ancre": info = {"cout": 0, "boite": Vector3(1.3, 1.5, 0.8), "h": 0.75}; var s := BoxShape3D.new(); s.size = info.boite; c.shape = s; c.position.y = 0.75
+	elif id == "bouchonblanc": info = {"cout": 0, "boite": Vector3(0.8, 0.7, 0.8), "h": 0.35}; var s := BoxShape3D.new(); s.size = info.boite; c.shape = s; c.position.y = 0.35
 	elif id == "galetboudeur": info = {"cout": 0}; var s := CylinderShape3D.new(); s.radius = 1.2; s.height = 2.6; c.shape = s; c.position.y = 1.3
 	else: info = Empreintes.TOUT[id]
 	if id == "filant": var s := CylinderShape3D.new(); s.radius = 1.3; s.height = 0.24; c.shape = s

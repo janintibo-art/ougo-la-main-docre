@@ -9,8 +9,8 @@ static func donnees() -> Dictionary:
 	var V := func(a: float, b: float) -> Vector2: return Vector2(a, b)
 	var A := Vector2(0, 52)
 	return {
-	"nom": "Archipel des Coquilles", "taille": 160.0, "pas": 0.5, "base": -4.6, "houle": 0.9, "eau": -0.45, "lagon": true, "depart": Vector3(0, 0, -66), "musique": "marais", "bord": 73.0, "palette": "archipel",
-	"blancs": [[V.call(-50, -16), 13.0, "ar_perle_n"], [V.call(52, -14), 14.0, "ar_perle_c"], [A, 12.0, "ar_perle_l"]],
+	"nom": "Archipel des Coquilles", "taille": 160.0, "pas": 0.5, "base": -4.6, "houle": 0.9, "eau": -0.45, "lagon": true, "depart": Vector3(0, 0, -66), "sec": Vector3(-6, 1.0, -25), "musique": "archipel", "bord": 73.0, "palette": "archipel",
+	"blancs": [[V.call(0, 6), 13.0, "baleine"], [V.call(-50, -16), 13.0, "ar_perle_n"], [V.call(52, -14), 14.0, "ar_perle_c"], [A, 12.0, "ar_perle_l"]],
 	"buts": [["ar_perle_n", "perle", "#ff9fc0"], ["ar_perle_c", "perle", "#ff7f6e"], ["ar_perle_l", "perle", "#ffd34f"]], "buts_finis": "Sous l'île blanche, une porte de nacre s'est ouverte. Elle est tout au fond !",
 	"carte": {"mots": [[V.call(0, -69), "Le Premier Bain"], [V.call(-6, -31), "Port-Coquille"], [V.call(-50, -20), "Jardin de Corail"], [V.call(52, -18), "Pinces-Plates"], [V.call(0, 64), "L'Anneau"], [V.call(0, 6), "L'Île Blanche"], [V.call(-52, 52), "L'Épave"], [V.call(56, 51), "Le Phare"], [V.call(-24, 27), "Les Nautiles"]],
 		"buts": [["ar_perle_n", V.call(-52, -14), "#ff9fc0"], ["ar_perle_c", V.call(55, -13), "#ff7f6e"], ["ar_perle_l", A, "#ffd34f"]]},
@@ -65,7 +65,7 @@ static func donnees() -> Dictionary:
 		# 10. cinq petits sans maison
 		{"g": "bernard", "id": "ar_bernard_1", "p": V.call(6.0, -65.4), "a": -0.8}, {"g": "bernard", "id": "ar_bernard_2", "p": V.call(-16, -3), "a": 0.8}, {"g": "bernard", "id": "ar_bernard_3", "p": V.call(-55.6, -10.4), "a": 0.4}, {"g": "bernard", "id": "ar_bernard_4", "p": V.call(24, -30), "a": -0.6}, {"g": "bernard", "id": "ar_bernard_5", "p": V.call(60, 41), "a": 0.2},
 		# l'Ile Blanche
-		{"g": "ilebaleine", "p": V.call(0, 5), "a": PI}, {"g": "passage", "id": "ar_porte", "p": V.call(0, 17.3), "a": 0.0, "s": 0.78, "fond": 2.0, "vers": "nacre", "mains": 0, "cond": PERLES, "entrer": "Entrer dans le Palais de Nacre", "sans": ["Trois creux ronds dans la nacre. Il manque trois perles.", "Et derrière, un cœur bat. Très lentement."]}, {"g": "decor", "m": "corailplume", "p": V.call(-3.6, 19), "a": 0.3, "r": 0.0, "s": 1.6}, {"g": "decor", "m": "corailplume", "p": V.call(3.6, 19), "a": -0.3, "r": 0.0, "s": 1.6}, {"g": "voyage", "id": "ar_porte", "p": V.call(5.6, 22.4), "a": -0.8}, {"g": "ambre", "p": V.call(-5, 24)},
+		{"g": "ilebaleine", "p": V.call(0, 5), "a": PI, "nage": V.call(-19, 13), "nage_a": 2.2}, {"g": "passage", "id": "ar_porte", "p": V.call(0, 17.3), "a": 0.0, "s": 0.78, "fond": 2.0, "vers": "nacre", "mains": 0, "cond": PERLES, "entrer": "Entrer dans le Palais de Nacre", "sans": ["Trois creux ronds dans la nacre. Il manque trois perles.", "Et derrière, un cœur bat. Très lentement."]}, {"g": "decor", "m": "corailplume", "p": V.call(-3.6, 19), "a": 0.3, "r": 0.0, "s": 1.6}, {"g": "decor", "m": "corailplume", "p": V.call(3.6, 19), "a": -0.3, "r": 0.0, "s": 1.6}, {"g": "voyage", "id": "ar_porte", "p": V.call(5.6, 22.4), "a": -0.8}, {"g": "ambre", "p": V.call(-5, 24)},
 	]}
 
 static func objectif(m: Monde) -> String:
@@ -74,12 +74,18 @@ static func objectif(m: Monde) -> String:
 	if not Etat.fait("ar_port"):
 		if h.global_position.z < -49.0: return "Entre dans ta bulle, et passe sous le mur de corail"
 		return "Fais monter la pierre jusqu'au quai de Port-Coquille"
+	if Etat.fait("baleine"): return "Le lagon respire. Il reste des trésors à trouver !"
 	if n >= 3: return "Descends au pied de l'Île Blanche, côté sud"
 	if not Etat.fait("ar_vu_nacre"): return "Parle à Tata Nacre, à Port-Coquille"
 	return "Trouve les trois perles du lagon (%d sur 3)" % n
 static func gardien_soigne(_m: Monde) -> void: pass
 static func parler(_m: Monde, x: Mecanisme) -> Array:
 	var l: Array = []; var n := perles()
+	if Etat.fait("baleine"):
+		match x.id:
+			"ar_bigorneau": if Etat.fait("ar_vu_bigorneau") and (Etat.fait("ar_troc") or Etat.ambres < 20): return [["Je l'ai regardée. Je n'ai pas pu m'arrêter.", "Elle a soufflé, et j'ai soufflé aussi. Je ne savais pas que je me retenais."], ["Elle a chanté toute la nuit. Faux, au début.", "Moi aussi."]][int(x.t) % 2] + ([] if Etat.fait("ar_troc") else ["Et mon troc tient toujours : vingt perles d'ambre, un pot d'ocre."])
+			"ar_nacre": if Etat.fait("ar_vu_nacre"): return [["On dit que je connaissais la porte depuis longtemps.", "C'est vrai. Je n'osais pas frapper toute seule."], ["Huit terres sur dix. Il t'en reste deux.", "Reviens quand tu veux. L'eau est bonne, et elle fait la conversation, maintenant."]][int(x.t) % 2]
+			"ar_pilou": if Etat.fait("ar_vu_pilou") and Etat.fait("ar_merci_pilou"): return ["J'ai plongé !", "Enfin. Elle a soufflé, et je suis tombé. Mais avant, j'avais mis un orteil."]
 	match x.id:
 		"ar_bigorneau":
 			if Etat.ambres >= 20 and not Etat.fait("ar_troc") and Etat.fait("ar_vu_bigorneau"): Etat.ambres -= 20; Etat.ocre_max += 1; Etat.faire("ar_troc"); Etat.change.emit(); Sons.jouer("gagne", x.global_position); l = ["Vingt perles d'ambre ! Ça ne vaut pas une vraie perle. Mais c'est joli.", "Tiens, un pot d'ocre."]

@@ -87,7 +87,7 @@ static func prochain(m: Monde) -> Vector2: # ou la Girouette pointe son bec
 	return Vector2(-20, 55) if not Etat.fait("fa_moulin_5") else Vector2(-54, 67)
 static func objectif(m: Monde) -> String:
 	var n := MecaFalaises.vents_libres(); var p: Vector3 = m.heros.global_position
-	if Etat.fait("auvent"): return "Le vent est revenu. Il reste des trésors à trouver !"
+	if Etat.fait("auvent"): return "Le vent est revenu. Il reste des trésors à trouver !" if Etat.fait("vu_archipel") else "Le vent est revenu ! Dans la Vallée, une porte sent le sel, au sud-ouest"
 	if not Etat.connus.has("eventail"): return "Touche l'Éventine du Balcon, celle qui souffle"
 	if not Etat.fait("fa_porte_1") and p.x > 45.0 and p.z > 36.0: return "Fais tourner la roue de plumes, près du Portail"
 	if not Etat.fait("fa_vu_vertige") and n < 3: return "Parle à Tonton Vertige, à Nid-sur-Nid"

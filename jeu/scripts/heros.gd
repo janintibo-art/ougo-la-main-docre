@@ -433,7 +433,7 @@ func _proche() -> void:
 		var k := Vector2(v.x, v.z).length() - r
 		if k < s: s = k; proche = o
 func a_crever() -> ObjetArchipel: # une pierre montee par une bulle, assez pres pour la crever d'un geste
-	if m.lagon: for c in copies: if c is ObjetArchipel and c.id == "bulle" and is_instance_valid(c.hote) and c.hote is Objet and c.t > 0.6 and c.global_position.distance_to(global_position) < 22.0: return c
+	if m.lagon: for c in copies: if is_instance_valid(c) and c is ObjetArchipel and c.id == "bulle" and is_instance_valid(c.hote) and c.hote is Objet and c.t > 0.6 and c.global_position.distance_to(global_position) < 22.0: return c
 	return null
 func regonfler() -> void: # une epine a creve sa bulle : le petit poisson le ramene au dernier endroit tranquille
 	if sur_fond == Vector3.ZERO or secours: return

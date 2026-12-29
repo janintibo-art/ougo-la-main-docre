@@ -30,7 +30,7 @@ func construire(n: String) -> void:
 				continue
 			"boss": boss = {"salamandre": Salamandre, "cerf": Cerf, "mammouth": Mammouth, "ronron": Ronron, "reine": Reine, "auvent": Auvent, "baleine": Baleine}.get(o.id, Boss).new(); boss.m = self; boss.d = o; boss.position = p; add_child(boss); continue
 		if o.g == "ambre": o.id = "ambre_%s_%d" % [n, i]; i += 1
-		var x: Mecanisme = MecaForet.new() if o.g in MecaForet.GENRES else MecaArchipel.new() if o.g in MecaArchipel.COQUES else MecaFalaises.new() if o.g in MecaFalaises.PLUMES else MecaDesert.new() if o.g in MecaDesert.SABLES else (MecaVolcan.new() if o.g in MecaVolcan.TRUCS else (MecaToundra.new() if o.g in MecaToundra.CHOSES else Mecanisme.new())); x.m = self; x.d = o; x.position = p; add_child(x)
+		var x: Mecanisme = MecaForet.new() if o.g in MecaForet.GENRES else MecaPlateau.new() if o.g in MecaPlateau.PIERRES else MecaArchipel.new() if o.g in MecaArchipel.COQUES else MecaFalaises.new() if o.g in MecaFalaises.PLUMES else MecaDesert.new() if o.g in MecaDesert.SABLES else (MecaVolcan.new() if o.g in MecaVolcan.TRUCS else (MecaToundra.new() if o.g in MecaToundra.CHOSES else Mecanisme.new())); x.m = self; x.d = o; x.position = p; add_child(x)
 	blanc_r = []
 	for k in 3:
 		var b: Array = d.get("blancs", []); var z := Vector4.ZERO
@@ -175,6 +175,7 @@ func creer_copie(id: String, p: Vector3, a: float) -> Node3D:
 	elif id in ["glacon", "traineau", "chouette"]: o = ObjetToundra.new()
 	elif id in ["tortue", "piment", "geyser"]: o = ObjetVolcan.new()
 	elif id in ["grillon", "os", "coquille"]: o = ObjetDesert.new()
+	elif id in ["marcheur", "orage", "miroir"]: o = ObjetPlateau.new()
 	elif id in ["bulle", "crabe", "nautile"]: o = ObjetArchipel.new()
 	elif id in ["eventail", "nuagedodu", "oeufballon"]: o = ObjetFalaises.new()
 	else: o = Objet.new()

@@ -30,7 +30,10 @@ const TOUT := {
 	"bulle": {"nom": "Bulle", "cout": 1, "d": 1.4, "aide": "Elle garde l'air : marche au fond ! Collée à une pierre noyée, elle la fait monter."},
 	"crabe": {"nom": "Crabe de travers", "cout": 1, "d": 1.6, "boite": Vector3(1.15, 0.7, 0.95), "h": 0.35, "aide": "Chargé, il part à droite de ton regard, puis revient. Aucun courant ne le bouge."},
 	"nautile": {"nom": "Nautile-voilier", "cout": 2, "d": 2.6, "boite": Vector3(1.5, 0.5, 2.3), "h": 0.08, "flotte": true, "cale": 0.02, "eau": true, "aide": "Un petit bateau vivant. Saute dedans et guide-le sur l'eau profonde."},
+	"marcheur": {"nom": "Menhir marcheur", "cout": 2, "d": 1.9, "boite": Vector3(1.2, 2.7, 1.1), "h": 1.36, "aide": "Il pèse comme trois pierres. À chaque coup de tonnerre, il fait un pas droit devant lui."},
+	"orage": {"nom": "Pierre d'orage", "cout": 1, "d": 1.45, "boite": Vector3(0.95, 0.95, 0.95), "h": 0.48, "aide": "L'éclair la remplit. Porte-la vite : elle réveille ce qu'elle touche."},
+	"miroir": {"nom": "Galet-miroir", "cout": 1, "d": 1.5, "boite": Vector3(0.95, 1.7, 0.95), "h": 0.85, "aide": "Peins-le face à l'éclair ou de dos : il le tourne d'un quart de tour."},
 	"ptero": {"nom": "Ptéroplume", "cout": 2, "d": 0.0, "aide": "Tiens-le et saute de haut pour planer."},
 }
 # Ce que la lave fait de chaque chose ; tout le reste coule. « Elle porte le basalte, brule les plantes, roussit les plumes. »
-const LAVE := {"tortue": "flotte", "rondin": "brule", "filant": "brule", "graine": "brule", "champilampe": "brule", "glacon": "fond", "piment": "boum", "lianepont": "meche", "ptero": "roussit", "chouette": "refuse", "luciole": "", "grillon": "coule", "os": "brule", "coquille": "coule", "eventail": "coule", "nuagedodu": "fond", "oeufballon": "boum", "nautile": "coule", "crabe": "coule", "bulle": "boum"}
+const LAVE := {"tortue": "flotte", "rondin": "brule", "filant": "brule", "graine": "brule", "champilampe": "brule", "glacon": "fond", "piment": "boum", "lianepont": "meche", "ptero": "roussit", "chouette": "refuse", "luciole": "", "grillon": "coule", "os": "brule", "coquille": "coule", "eventail": "coule", "nuagedodu": "fond", "oeufballon": "boum", "nautile": "coule", "crabe": "coule", "bulle": "boum", "marcheur": "coule", "orage": "coule", "miroir": "coule"}

@@ -199,6 +199,9 @@ func _physics_process(dt: float) -> void:
 		"dalle":
 			var ok := h.au_sol and _sur(h.global_position)
 			if not ok: for o in get_tree().get_nodes_in_group("poids"): if _sur(o.global_position) and (global_position.y > m.eau - 0.3 or absf(o.global_position.y - global_position.y) < 0.3): ok = true; break   # sous l'eau, ce qui flotte au-dessus ne pese pas
+			if d.has("poids"): # une dalle tres dure : il y faut du vraiment lourd
+				var n := int(h.au_sol and _sur(h.global_position)); for o in get_tree().get_nodes_in_group("poids"): if _sur(o.global_position): n += o.poids() if o is ObjetPlateau else 1
+				ok = n >= int(d.poids)
 			if ok != actif: actif = ok; m.etats[id] = ok; Sons.jouer("dalle", global_position, 1.0 if ok else 0.6); if ok and d.has("fait") and not Etat.fait(d.fait): Etat.faire(d.fait); Sons.jouer("resolu", global_position); m.jeu.garder()
 			var p: Node3D = corps.get_node("plateau"); p.position.y = lerpf(p.position.y, -0.13 if actif else 0.0, dt * 14.0)
 		"porte":

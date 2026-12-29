@@ -1,7 +1,7 @@
 class_name Hud extends Control
 # Tout l'affichage dessine : vie, ocre, empreinte choisie, dialogues, menus, roue, carte. Sert aussi de panneau en VR.
 const ENCRE := Color("#2b1220"); const PEAU := Color("#ffe6bf"); const OCRE := Color("#e8501f"); const JAUNE := Color("#ffc23a")
-const TERRES := ["vallee", "marais", "foret", "toundra", "volcan", "desert"]   # celles qu'on peut visiter, dans l'ordre du plan
+const TERRES := ["vallee", "marais", "foret", "toundra", "volcan", "desert", "falaises"]   # celles qu'on peut visiter, dans l'ordre du plan
 const PLAN := [["Vallée des Fougères", 0.50, 0.66, "#ff9a5c"], ["Marais aux Champilampes", 0.20, 0.72, "#3ce0c8"], ["Forêt des Arbres-Dragons", 0.80, 0.72, "#2cc79b"], ["Toundra des Mammoutons", 0.50, 0.42, "#a5b8ff"], ["Volcan Ronron", 0.80, 0.30, "#ff5b3a"], ["Désert des Os qui chantent", 0.84, 0.51, "#ffd166"], ["Falaises des Ptéroplumes", 0.17, 0.50, "#ff8ab0"], ["Archipel des Coquilles", 0.50, 0.90, "#2fb4ff"], ["Plateau des Géants", 0.22, 0.27, "#b98cff"], ["Le Cœur du Blanc", 0.51, 0.14, "#ffffff"]]
 var jeu; var police: FontVariation; var icones := {}; var t := 0.0
 var lignes: Array = []; var qui := ""; var lettre := 0.0; var apres := Callable()
@@ -65,6 +65,12 @@ func but_dessin(f: String, p: Vector2, c: Color, e: float) -> void:
 			draw_circle(p + Vector2(0, 7) * e, (10.0 + z[0]) * e, z[1], true, -1, true); draw_circle(p + Vector2(-6.5, 10) * e, (6.0 + z[0]) * e, z[1], true, -1, true); draw_circle(p + Vector2(6.5, 10) * e, (6.0 + z[0]) * e, z[1], true, -1, true)
 			for q in [[-15.0, -3.0], [-6.0, -13.0], [6.0, -13.0], [15.0, -3.0]]: draw_circle(p + Vector2(q[0], q[1]) * e, (4.8 + z[0]) * e, z[1], true, -1, true)
 		return
+	if f == "plume": # un Grand Vent : une plume
+		for z in [[1.0, ENCRE], [0.70, c]]:
+			var pts := PackedVector2Array(); for i in 17: var u := i / 16.0; var a := Vector2(-13 + 26 * u, 15 - 30 * u); pts.append(p + (a + Vector2(-0.75, -0.66) * sin(u * PI) * 11.0 * z[0]) * e)
+			for i in 17: var u := 1.0 - i / 16.0; var a := Vector2(-13 + 26 * u, 15 - 30 * u); pts.append(p + (a + Vector2(0.75, 0.66) * (sin(u * PI) * 11.0 * z[0] + 0.05)) * e)
+			draw_colored_polygon(pts, z[1])
+		draw_line(p + Vector2(-17, 20) * e, p + Vector2(7, -8) * e, ENCRE, 2.4 * e, true); return
 	if f == "voix": # Grande Voix : une conque
 		for z in [[2.8, ENCRE], [0.0, c]]:
 			draw_circle(p + Vector2(4, 3) * e, (12.5 + z[0]) * e, z[1], true, -1, true); draw_circle(p + Vector2(-8, -5) * e, (7.5 + z[0]) * e, z[1], true, -1, true); draw_circle(p + Vector2(-14.5, -12) * e, (4.0 + z[0]) * e, z[1], true, -1, true)
@@ -208,7 +214,7 @@ func _carte(S: Vector2) -> void:
 	if cartes.has(jeu.monde.nom):
 		draw_texture_rect(cartes[jeu.monde.nom], q, false); draw_rect(q, ENCRE, false, 4.0); txt(Vector2(q.get_center().x, q.position.y + 30), "N", 28, OCRE, HORIZONTAL_ALIGNMENT_CENTER, -1, 9); var f := func(p: Vector2) -> Vector2: return q.position + (p / 160.0 + Vector2(0.5, 0.5)) * q.size
 		for l in dc.mots: txt(f.call(l[0]) + Vector2(0, 26), l[1], 17, ENCRE, HORIZONTAL_ALIGNMENT_CENTER, -1, 6)
-		for l in dc.buts: but_dessin("main" if l[0].begins_with("main_") else ("fleur" if l[0].begins_with("fleur_") else ("cristal" if l[0].begins_with("cristal_") else ("patte" if l[0].begins_with("patte_") else ("voix" if l[0].begins_with("voix_") else "lampe")))), f.call(l[1]), Color(l[2]) if Etat.fait(l[0]) else Color("#d8ccd8"), 0.76)
+		for l in dc.buts: but_dessin("main" if l[0].begins_with("main_") else ("fleur" if l[0].begins_with("fleur_") else ("cristal" if l[0].begins_with("cristal_") else ("patte" if l[0].begins_with("patte_") else ("voix" if l[0].begins_with("voix_") else ("plume" if l[0].begins_with("fa_vent_") else "lampe"))))), f.call(l[1]), Color(l[2]) if Etat.fait(l[0]) else Color("#d8ccd8"), 0.76)
 		var p: Vector2 = f.call(Vector2(jeu.heros.global_position.x, jeu.heros.global_position.z)); draw_circle(p, 12 + sin(t * 6) * 2, ENCRE, true, -1, true); draw_circle(p, 8, OCRE, true, -1, true)
 	else: txt(q.get_center(), "Sous la terre, pas de carte.", 24, ENCRE, HORIZONTAL_ALIGNMENT_CENTER)
 	var m := Rect2(r.position + Vector2(710, 90), Vector2(640, 610)); txt(m.position + Vector2(0, -26), "Le monde d'Ougo", 32, OCRE)

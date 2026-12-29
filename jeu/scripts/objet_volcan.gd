@@ -19,6 +19,7 @@ func _ready() -> void:
 			forme.shape = Mecanisme.cylindre(0.65, 0.22); remove_from_group("liable"); remove_from_group("poids"); add_to_group("geysers"); corps.get_node("jet").visible = false; t = 0.0; nuages = Vapeur.creer(14); add_child(nuages); nuages.position.y = 0.2; collision_mask = 0
 func _physics_process(dt: float) -> void:
 	if mort: return
+	if leger(): t += dt; _planer(dt); return
 	match id:
 		"tortue": _tortue(dt)
 		"piment": _piment(dt); if not mort: super(dt)

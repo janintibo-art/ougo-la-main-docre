@@ -24,7 +24,7 @@ func _ready() -> void:
 			var c := MeshInstance3D.new()
 			if d.has("r"): var y := CylinderMesh.new(); y.top_radius = d.r; y.bottom_radius = d.r; y.height = 0.05; y.radial_segments = 40; c.mesh = y
 			else: var y := PlaneMesh.new(); y.size = d.t; c.mesh = y
-			c.material_override = _sable(); c.set_instance_shader_parameter("couleur", Color("#fff6ee")); c.set_instance_shader_parameter("creux", Color("#dcd2ea")); c.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; c.position.y = 0.05; add_child(c)
+			c.material_override = _sable(); c.set_instance_shader_parameter("couleur", Color("#ffe6ee") if d.get("duvet", false) else Color("#fff6ee")); c.set_instance_shader_parameter("creux", Color("#f0c4d6") if d.get("duvet", false) else Color("#dcd2ea")); c.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; c.position.y = 0.05; add_child(c)
 		"danseur": _serpent()
 		"sablier": _sablier()
 		"voix":
@@ -139,8 +139,9 @@ func _porter_ou_noyer(o: Objet, dt: float) -> void:
 		return
 	if not danse or not dans(o.global_position) or absf(o.global_position.y - global_position.y) > 0.35 or o.lance != Vector3.ZERO or (is_instance_valid(o.porteur) and o.porteur): return
 	if o is ObjetToundra and o.pilote: o._descendre_ici()   # le traineau cale : il ne garde pas Ougo assis sur du sable
+	if o.leger(): return
 	if o.id in LOURDS: o.enfouir(dt * Objet.PROF, self); return
-	if o.id in ["ptero", "luciole", "chouette", "geyser", "grillon"] or (is_instance_valid(o.lie) and o.lie) or o.pousse > 0.0 or (o is ObjetDesert and o.hote != null): return
+	if o.id in ["ptero", "luciole", "chouette", "geyser", "grillon", "nuagedodu", "oeufballon"] or (is_instance_valid(o.lie) and o.lie) or o.pousse > 0.0 or (o is ObjetDesert and o.hote != null): return
 	_pousser_loin(o, dt)
 func _pousser_loin(o: Objet, dt: float) -> void: # ce qui est creux s'eloigne du chanteur
 	var c := Chant.plat(global_position); var p := Chant.plat(o.global_position); var v := p - Chant.plat(origine); var dep := Vector2.ZERO

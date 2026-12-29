@@ -1,4 +1,4 @@
-**Version 0.6.3**, une petite boussole pour se repérer.
+**Version 0.7.0**, la septième terre : les Falaises des Ptéroplumes.
 
 **Un jeu d'aventure et d'énigmes, pour PC Windows, PC VR, Quest 2 et Quest 3.** Ougo est un petit homme préhistorique. Sa main d'ocre se souvient des choses qu'elle touche, et il les repeint où il veut pour résoudre les énigmes.
 
@@ -9,6 +9,16 @@
 - `OUGO-Quest.apk` : pour un Quest 2, un Quest 3 ou un Quest 3S, sans PC. À installer avec SideQuest. Il s'installe par-dessus la version d'avant, en gardant la partie.
 
 Un seul fichier suffit, et ceux du PC ne s'installent pas. Les commandes sont dans le menu « Commandes » du jeu. Une partie commencée avec une version d'avant continue dans celle-ci.
+
+**Nouveau dans la 0.7.0**
+
+- Les Falaises des Ptéroplumes, derrière une nouvelle porte à l'ouest de la vallée, au bout des prés du sud. Elle s'ouvre quand la Reine Scorpion est soignée. Tout se passe au-dessus d'une mer de nuages : on y tombe, « pouf », et elle rend Ougo à la falaise sans lui faire mal.
+- Du vent à fabriquer : il emporte ce qui est léger, et ce qui est lourd le fait monter.
+- Trois empreintes : l'éventail de plumes, qui souffle sans se fatiguer, le nuage dodu, qui porte Ougo au-dessus du vide, et l'œuf-ballon, qui rend léger ce qu'il tient.
+- Trois Grands Vents à dénouer. Chacun devient une route pour voler.
+- Nid-sur-Nid, un village dans les nids, des oisillons qui n'osent pas sauter, des cerfs-volants, une course dans les airs et d'autres secrets.
+- Une grotte de trois salles, et son gardien, Auvent, le Vieux Ptéro.
+- Cinq nouvelles musiques et vingt-cinq bruitages.
 
 **Nouveau dans la 0.6.3**
 
@@ -50,9 +60,10 @@ Un seul fichier suffit, et ceux du PC ne s'installent pas. Les commandes sont da
 - La Forêt des Arbres-Dragons, ses trois Grandes Fleurs, et le Cœur de l'Arbre-Mère avec le Cerf aux Mille Bois.
 - La Toundra des Mammoutons, ses trois Cristaux, et le Grand Sommeil avec le Mammouth Endormi.
 - Le Volcan Ronron, ses trois Pattes, ses bains chauds, et le Panier avec Ronron, le volcan-matou.
+- Le Désert des Os qui chantent, ses trois Grandes Voix, et la tête de Grand-Père avec la Reine Scorpion.
 - En VR : le monde vu comme une maquette, ou dans la peau d'Ougo.
 
-Avec le Désert des Os qui chantent, ce sont les six premières des dix terres prévues.
+Avec les Falaises des Ptéroplumes, ce sont les sept premières des dix terres prévues.
 
 **Si Windows bloque le jeu** : sur la fenêtre bleue, choisir « Informations complémentaires », puis « Exécuter quand même ». Le jeu n'a pas de signature payante.
 

@@ -12,18 +12,22 @@ static func mat(vent := 0.0, lueur := 0.0, contour := 0.016, teinte := 0.0, arbr
 
 static func creer(nom: String, vent := 0.0, contour := 0.016) -> Node3D:
 	var n: Node3D = (load("res://modeles/%s.glb" % nom) as PackedScene).instantiate()
+	if nom == "ptero": n.add_child((load("res://modeles/meche.glb") as PackedScene).instantiate())   # la meche de travers de Bout-de-Plume
+	if nom == "nuagedodu": n.get_node("paupieres").visible = false
+	if nom == "galetboudeur": n.get_node("sourit").visible = false; n.get_node("dort").visible = false
 	for m in maillages(n):
 		var l := 0.0
 		if m.name.begins_with("flamme"): l = 0.9
 		elif nom == "champilampe" and m.name == "chapeau": l = 0.55
 		elif nom in ["ambre", "main"]: l = 0.35
 		m.material_override = mat(vent, l, 0.0 if l > 0.8 else contour)
-		if Etat.finesse < 2: m.lod_bias = 0.25 if nom in ["geant", "arbremere"] else 0.6; if nom in ["geant", "arbremere", "cabane", "igloo", "tronccouche", "hutte", "hutteronde", "huttecote"]: ombre_simple(m, 4 if nom in ["geant", "arbremere"] else 2)   # casque seul : formes simplifiees plus tot
+		if Etat.finesse < 2: m.lod_bias = 0.25 if nom in ["geant", "arbremere"] else 0.3 if nom in AERIENS else 0.6; if nom in ["geant", "arbremere", "cabane", "igloo", "tronccouche", "hutte", "hutteronde", "huttecote"] or nom in AERIENS: ombre_simple(m, 4 if nom in ["geant", "arbremere"] else 2)   # casque seul : formes simplifiees plus tot
 	if nom == "graine": n.get_node("tige").scale.y = 0.25; for i in 3: n.get_node("pousse%d" % i).visible = false
 	for c: Array in [["os", "flammeb"], ["boutos", "flammeb"], ["coquille", "nez"], ["coquille", "antennes"], ["grillon", "cache"]]: if nom == c[0]: n.get_node(c[1]).visible = false
 	if nom == "glacon": n.get_node("plaque").visible = false
 	if nom in ["tortue", "piment"]: n.get_node("eveil").visible = false; if nom == "tortue": n.get_node("braise").visible = false
 	return n
+const AERIENS := ["nidmaison", "perchoir", "pteroperche", "filetnoeud", "pontcorde", "moulinet", "potence", "potencebasse", "cerfvolant", "kitepiquet", "girouette", "filetcorde", "chaussette"]   # beaucoup de petites pieces, vues de loin
 static func effacable(n: Node3D, contour: float) -> void: # s'ouvre en pointilles devant Ougo
 	for m in maillages(n): m.material_override = mat(0.0015 if m.name == "arbre" else 0.0, 0.0, contour, 0.0, true)
 static func maillages(n: Node) -> Array[MeshInstance3D]:

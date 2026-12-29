@@ -1,6 +1,6 @@
 # Plan du monde d'Ougo
 
-Le Blanc a effacé dix terres. Chaque terre retrouvée ajoute des couleurs, des habitants, des empreintes et un gardien à soigner. La version 0.6.0 contient les six premières.
+Le Blanc a effacé dix terres. Chaque terre retrouvée ajoute des couleurs, des habitants, des empreintes et un gardien à soigner. La version 0.7.0 contient les sept premières.
 
 | Terre | Ambiance | Nouvelles empreintes (idées) | Énigmes de la terre | Gardien |
 |---|---|---|---|---|
@@ -10,7 +10,7 @@ Le Blanc a effacé dix terres. Chaque terre retrouvée ajoute des couleurs, des 
 | 4. Toundra des Mammoutons (faite) | neige bleue, aurores | glaçon, traîneau, chouette | glisse, vent, glace et feu, vol | le Mammouth Endormi |
 | 5. Volcan Ronron (faite) | lave rose, vapeur | tortue de basalte, geyser, piment | chaleur, plates-formes, explosions | Ronron, le volcan-matou |
 | 6. Désert des Os qui chantent (faite) | dunes, squelettes géants | grillon timide, os-relais, coquille-berceau | chant, silence, sable qui danse | la Reine Scorpion |
-| 7. Falaises des Ptéroplumes | vents, nids | éventail, nuage, œuf-ballon | courants d'air | le Vieux Ptéro |
+| 7. Falaises des Ptéroplumes (faite) | mer de nuages, nids | éventail de plumes, nuage dodu, œuf-ballon | vent, léger et lourd, vol | le Vieux Ptéro |
 | 8. Archipel des Coquilles | lagon, marées | nautile-voilier, crabe, bulle | plongée, courants | la Baleine Pâle |
 | 9. Plateau des Géants | menhirs, éclairs | menhir marcheur, pierre d'orage | miroirs, électricité, poids lourds | les Trois Géants |
 | 10. Le Cœur du Blanc | monde de papier | toutes | mélange de tout | le Blanc |

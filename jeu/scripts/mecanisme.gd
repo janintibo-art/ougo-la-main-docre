@@ -212,7 +212,7 @@ func _physics_process(dt: float) -> void:
 				if reste <= 0.0: Etat.faire(id); Sons.jouer("resolu", global_position); queue_free()
 		"brasero":
 			if not actif:
-				for f in get_tree().get_nodes_in_group("chaud"): if f.global_position.distance_to(global_position) < (3.2 if m.lave else 1.9): actif = true; reste = 22.0; Sons.jouer("feu", global_position); break
+				for f in get_tree().get_nodes_in_group("chaud"): if f.global_position.distance_to(global_position) < (3.2 if m.lave else float(d.get("loin", 1.9))): actif = true; reste = 22.0; Sons.jouer("feu", global_position); break
 			elif not Etat.fait(d.get("fait", "cercle")):
 				reste -= dt; if reste <= 0.0: actif = false
 				if d.get("cercle", ["v1", "v2", "v3", "v4"]).all(func(v: String) -> bool: return m.etats.get(v, false)): Etat.faire(d.get("fait", "cercle")); Sons.jouer("resolu", global_position)

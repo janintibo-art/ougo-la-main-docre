@@ -6,7 +6,7 @@ var dirc := Vector3.FORWARD; var attaque := 0.0; var eveil := 0.0
 func _ready() -> void:
 	collision_layer = 8; collision_mask = 1 | 4; floor_max_angle = deg_to_rad(52); floor_snap_length = 0.4; t = randf() * 5.0; maison = global_position; but = maison
 	var c := CollisionShape3D.new(); var s := CapsuleShape3D.new(); s.radius = 0.55 if id == "mammouton" else 0.32; s.height = 1.4 if id == "mammouton" else 1.0; c.shape = s; c.position.y = s.height / 2; add_child(c)
-	corps = Modele.creer(id); add_child(corps); pv = {"griffouille": 2, "grimouche": 1, "grignote": 2, "roulaneige": 1, "boulepine": 2}.get(id, 4)
+	corps = Modele.creer(id); add_child(corps); pv = {"griffouille": 2, "grimouche": 1, "grignote": 2, "roulaneige": 1, "boulepine": 2, "ebouriffe": 2}.get(id, 4); if id == "ebouriffe": Modele.param(corps, "couleur", Color("#b7aebb"))
 	for n in corps.get_children(): n.set_meta("p", n.position)
 	if ami: add_to_group("amis"); add_to_group("liable")
 	else: add_to_group("ennemis")
@@ -34,6 +34,7 @@ func _physics_process(dt: float) -> void:
 	if id == "griffouille": corps.get_node("corps").rotation.z = sin(t * 7) * 0.08
 	if global_position.y < m.eau - 1.0 and m.hauteur(global_position.x, global_position.z) < m.eau - 0.5:
 		m.eclaboussure(global_position, m.goutte); if ami: effacer()
+		elif id == "ebouriffe": _baigne()
 		else: global_position = maison
 func _moustique(dt: float) -> void: # vole vers Ougo ; toute lumiere proche le fait eclater
 	t += dt; gel = maxf(0, gel - dt); attaque = maxf(0, attaque - dt); repos -= dt; var h: Heros = m.heros; var d := global_position.distance_to(h.global_position + Vector3.UP * 0.9); var v := Vector3.ZERO; var haut: float = maxf(m.eau, m.hauteur(global_position.x, global_position.z)) + 1.5
@@ -140,7 +141,11 @@ func _bulle(dt: float) -> Vector3: # la Cloquette sautille ; elle ne resiste pas
 		if global_position.distance_to(but) < 1.0 or (envie == null and not vu and randf() < 0.3): but = maison + Vector3(randf_range(-1, 1), 0, randf_range(-1, 1)) * 3.5
 		var ou: Vector3 = envie.global_position if envie else (h.global_position if vu else but); var v := (ou - global_position) * Vector3(1, 0, 1); repos = 1.15 if envie == null else 0.5; dirc = v.normalized() * minf(4.2, v.length() / 0.5); velocity.y = 5.6; corps.scale = Vector3(0.9, 1.2, 0.9); if vu or miam: Sons.jouer("bulles", global_position, 0.35, 1.7)
 	return dirc
+func _baigne() -> void: # tout propre, il remonte et fait coussin sur la mer de nuages
+	m.plouf(global_position, 0.7); var f := Modele.creer("ebouriffe"); m.add_child(f); f.global_position = Vector3(global_position.x, m.eau - 0.1, global_position.z); Modele.pop(f); m.astuce("bain", "Plouf ! Il remonte tout propre, tout blanc, et ravi."); effacer()
 func _ennemie(_dt: float) -> Vector3:
+	if id == "ebouriffe": var r := Vent.trouve(m, global_position + Vector3.UP * 0.5); if r: corps.get_node("corps").rotation.x += _dt * 9.0; if attaque <= 0.0: attaque = 1.5; Sons.jouer("ebouriffe_atchoum", global_position, 0.7)
+	if id == "ebouriffe": var r := Vent.trouve(m, global_position + Vector3.UP * 0.5); if r: return r.dir * 5.2
 	if id == "cloquette": return _bulle(_dt)
 	if id == "roulaneige": return _rouler(_dt)
 	if id == "boulepine": return _piner(_dt)

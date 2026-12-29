@@ -7,6 +7,7 @@ func _ready() -> void:
 		var t: XRPositionalTracker = XRPositionalTracker.new() if n[0] == "head" else XRControllerTracker.new(); t.name = n[0]; t.type = n[1]; XRServer.add_tracker(t); tr[n[0]] = t
 	_tete(); _mains(Vector3(0, -0.3, -1)); j = load("res://jeu.tscn").instantiate(); add_child(j); v = j.vr; await images(30)
 	verif("casque pris en compte, menu titre", v != null and j.hud.ecran == "titre"); await photo("vr_titre")
+	if "falaises" in OS.get_cmdline_user_args(): await cliquer(0); await images(20); await _falaises(); _fin(); return
 	if "desert" in OS.get_cmdline_user_args(): await cliquer(0); await images(20); await _desert(); _fin(); return
 	if "volcan" in OS.get_cmdline_user_args(): await cliquer(0); await images(20); await _volcan(); _fin(); return   # seulement la derniere terre
 	await cliquer(0); await images(20); verif("Nouvelle partie au laser", j.joue and j.hud.ecran == "")
@@ -77,7 +78,7 @@ func _ready() -> void:
 	j.charger("toundra", Vector3(-4, 0, 30)); h = j.heros; h.bloque = false; v.cap = 0.0; regard = 0.0; _tete(); v.recentrer(); await images(40); Etat.choisi = Etat.connus.find("chouette"); viser(Vector3(-4, 0.0, 28.4)); await images(12); verif("rond d'arrivee de la chouette", h.anneau.visible and h.anneau.global_position.distance_to(h.pose_pos) > 6.0)
 	entree("right_hand", "trigger", 1.0); await images(4); entree("right_hand", "trigger", 0.0); await images(20); entree("right_hand", "grip", 1.0); await images(4); entree("right_hand", "grip", 0.0); await images(6); entree("left_hand", "grip", 1.0); await images(4); entree("left_hand", "grip", 0.0); var y0 := h.global_position.y; await images(170); ecart = (v.cam.global_position - v._voulu()).length()
 	verif("chouette : la vue vole avec Ougo (%.1f m plus haut, %.2f m d'ecart)" % [h.global_position.y - y0, ecart], h.global_position.y - y0 > 2.0 and ecart < 0.6); await photo("vr_chouette"); await images(260); verif("puis il se pose %s lie %s sol %s" % [h.global_position, h.lie, h.au_sol], h.au_sol and h.lie == null)
-	await _volcan(); await _desert(); _fin()
+	await _volcan(); await _desert(); await _falaises(); _fin()
 func _fin() -> void:
 	print("== VR %s" % ("TOUT BON" if rates == 0 else "%d ECHECS" % rates)); get_tree().quit(0 if rates == 0 else 1)
 func _volcan() -> void:
@@ -101,6 +102,15 @@ func _desert() -> void: # la barque sous les cotes, vue de l'interieur ; puis la
 	verif("la barque : la vue avance avec Ougo (%.1f m, %.2f m d'ecart, pas de %.2f m)" % [h.global_position.x - x0, ecart, bond], h.global_position.x - x0 > 6.0 and ecart < 0.5 and bond < 0.35); await photo("vr_barque"); suivi = false; await bouton("left_hand", "by_button")
 	j.charger("crane", Vector3(-3, 0, -40)); h = j.heros; h.bloque = false; v.cap = -PI / 2; v.recentrer(); await images(60); await photo("vr_reine"); var r: Reine = j.monde.boss; r.coups = 2; r._couleur(); r.etat = "guette"; h.copies.append(j.monde.creer_copie("coquille", Vector3(-1.5, 0.05, -40), 0.0)); await images(30); h.copies[0].agir(h); suivre(); for i in 1500: await images(1); if r.etat == "nuque": break
 	await images(30); verif("la Reine pose Ougo sur son dos (%s, pas de %.2f m)" % [r.etat, bond], r.etat == "nuque" and bond < 0.35); suivi = false; await photo("vr_reine2")
+func _falaises() -> void: # le village, le premier envol, le nuage qui traverse, le grand saut
+	var h: Heros; Etat.neuf(); for q in ["bloc", "ptero", "eventail", "nuagedodu", "oeufballon"]: Etat.apprendre(q)
+	Etat.reglages.vr_doux = true; j.charger("falaises", Vector3(12, 0, 31)); h = j.heros; h.bloque = false; if j.premiere_personne: await bouton("left_hand", "by_button")
+	v.cap = 0.2; v.recentrer(); await images(60); await photo("vr_falaises"); await bouton("left_hand", "by_button")
+	j.charger("falaises", Vector3(-24.6, 0, 21)); h = j.heros; h.bloque = false; v.cap = PI / 2; v.recentrer(); await images(20); h.preter(); suivre(); h.e.tenir_saut = true; h.e.coup("saut"); await images(3); for i in 700: h.e.dir = Vector2(-0.6, 0); await images(1); if h.au_sol and h.global_position.y > 4.5: break
+	h.e.dir = Vector2.ZERO; h.e.tenir_saut = false; await images(20); verif("le vent monte Ougo sur la marche (y %.1f, pas de %.2f m)" % [h.global_position.y, bond], h.global_position.y > 4.5 and bond < 0.35); suivi = false; await photo("vr_marche"); h.poser_ptero()
+	j.charger("falaises", Vector3(8, 0.1, -15.2)); h = j.heros; h.bloque = false; v.cap = 0.0; v.recentrer(); await images(6); suivre(); await images(400); verif("le nuage traverse (z %.1f, pas de %.2f m)" % [h.global_position.z, bond], h.global_position.z < -21.0 and bond < 0.35); suivi = false; await photo("vr_nuage"); await bouton("left_hand", "by_button")
+	j.charger("nid", Vector3(29.5, 5, -42)); h = j.heros; h.bloque = false; v.cap = -PI / 2; v.recentrer(); var b: Auvent = j.monde.boss; b.coups = 2; b._couleur(); b.global_position = Vector3(25.5, 5, -37.2); b.etat = "bord"; await images(40); await photo("vr_rocher"); suivre(); for i in 400: h.e.dir = Vector2(1, 0); await images(1); if b.etat == "aile": break
+	h.e.dir = Vector2.ZERO; await images(40); verif("Auvent rattrape Ougo (%s, pas de %.2f m)" % [b.etat, bond], b.etat == "aile" and h.au_sol and bond < 0.35); suivi = false; await photo("vr_aile")
 var suivi := false; var bond := 0.0; var cam0 := Vector3.ZERO   # plus grand pas de la vue d'une image a l'autre, les yeux ouverts
 func suivre() -> void: suivi = true; bond = 0.0; cam0 = v.cam.global_position
 func verif(q: String, ok: bool) -> void:
@@ -111,7 +121,7 @@ func photo(n: String) -> void:
 	if photos: await RenderingServer.frame_post_draw; get_viewport().get_texture().get_image().save_jpg("res://../captures/%s.jpg" % n, 0.9)
 var poses := {}   # comme un vrai casque : les positions sont redonnees a chaque image
 func _process(_dt: float) -> void:
-	if suivi: var c := v.cam.global_position; var pas := Vector2(c.x - cam0.x, c.z - cam0.z).length(); cam0 = c; if v.noir < 0.5 and pas > bond: bond = pas; if pas > 0.2: print("      vue ", snappedf(pas, 0.01), " noir ", snappedf(v.noir, 0.01), " ougo ", j.heros.global_position, " lance ", j.heros.lance, " monture ", j.heros.monture)
+	if suivi: var c := v.cam.global_position; var pas := Vector2(c.x - cam0.x, c.z - cam0.z).length(); cam0 = c; if maxf(v.noir, j.hud.voile) < 0.5 and pas > bond: bond = pas; if pas > 0.2: print("      vue ", snappedf(pas, 0.01), " noir ", snappedf(v.noir, 0.01), " ougo ", j.heros.global_position, " lance ", j.heros.lance, " monture ", j.heros.monture)
 	for n in poses: tr[n].set_pose(poses[n][0], poses[n][1], Vector3.ZERO, Vector3.ZERO, XRPose.XR_TRACKING_CONFIDENCE_HIGH)
 func _poser(n: String, p: String, t: Transform3D) -> void: poses[n] = [p, t]; tr[n].set_pose(p, t, Vector3.ZERO, Vector3.ZERO, XRPose.XR_TRACKING_CONFIDENCE_HIGH)
 func _tete() -> void: _poser("head", "default", Transform3D(Basis(Vector3.UP, regard) * Basis(Vector3.RIGHT, incl), tete))

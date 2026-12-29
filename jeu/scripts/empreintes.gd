@@ -24,7 +24,10 @@ const TOUT := {
 	"grillon": {"nom": "Grillon timide", "cout": 1, "d": 1.5, "boite": Vector3(0.5, 0.5, 0.5), "h": 0.25, "aide": "Il chante quand il se croit seul, et son chant fait danser le sable. Éloigne-toi !"},
 	"os": {"nom": "Os-relais", "cout": 1, "d": 2.4, "boite": Vector3(0.9, 0.4, 3.6), "h": 0.2, "flotte": true, "cale": 0.25, "aide": "Le chant qui entre par un bout ressort par l'autre."},
 	"coquille": {"nom": "Coquille-berceau", "cout": 1, "d": 1.5, "boite": Vector3(1.3, 1.0, 1.3), "h": 0.5, "aide": "Pose-la sur un grillon, ou blottis-toi dedans : personne ne sait que tu es là."},
+	"eventail": {"nom": "Éventail de plumes", "cout": 1, "d": 1.6, "boite": Vector3(1.0, 1.3, 0.5), "h": 0.65, "aide": "Il souffle tout droit. Ce qui est léger s'envole, ce qui est lourd fait monter le vent."},
+	"nuagedodu": {"nom": "Nuage dodu", "cout": 1, "d": 2.2, "boite": Vector3(2.2, 0.5, 2.2), "h": 0.25, "aide": "Il porte un ami. Tout seul, il s'ennuie et ne bouge pas. Donne-lui du vent !"},
+	"oeufballon": {"nom": "Œuf-ballon", "cout": 1, "d": 1.5, "boite": Vector3(0.7, 0.9, 0.7), "h": 0.45, "aide": "Il se noue à ce qui est lourd, et le rend léger. Efface-le : tout redevient lourd."},
 	"ptero": {"nom": "Ptéroplume", "cout": 2, "d": 0.0, "aide": "Tiens-le et saute de haut pour planer."},
 }
 # Ce que la lave fait de chaque chose ; tout le reste coule. « Elle porte le basalte, brule les plantes, roussit les plumes. »
-const LAVE := {"tortue": "flotte", "rondin": "brule", "filant": "brule", "graine": "brule", "champilampe": "brule", "glacon": "fond", "piment": "boum", "lianepont": "meche", "ptero": "roussit", "chouette": "refuse", "luciole": "", "grillon": "coule", "os": "brule", "coquille": "coule"}
+const LAVE := {"tortue": "flotte", "rondin": "brule", "filant": "brule", "graine": "brule", "champilampe": "brule", "glacon": "fond", "piment": "boum", "lianepont": "meche", "ptero": "roussit", "chouette": "refuse", "luciole": "", "grillon": "coule", "os": "brule", "coquille": "coule", "eventail": "coule", "nuagedodu": "fond", "oeufballon": "boum"}

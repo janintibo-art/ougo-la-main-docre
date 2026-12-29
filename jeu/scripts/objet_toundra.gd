@@ -18,6 +18,7 @@ func _physics_process(dt: float) -> void:
 	if id == "chouette": _chouette(dt); return
 	if mort or (is_instance_valid(porteur) and porteur): return
 	if enfoui > 0.0: return
+	if leger(): t += dt; _planer(dt); return
 	if id == "glacon": _glacon(dt)
 	elif pilote: _devaler(dt)
 	else: super(dt); if id == "traineau": _attendre(dt)
@@ -35,7 +36,7 @@ func _glacon(dt: float) -> void:
 	_fondre(dt)
 	if mort: return
 	if plaque: _flotter(dt); return
-	if global_position.y < m.eau + 0.02 and _fond() < m.eau - 0.5: _plaquer(); return
+	if global_position.y < m.eau + 0.02 and not m.nues and _fond() < m.eau - 0.5: _plaquer(); return
 	if lance != Vector3.ZERO or (is_instance_valid(lie) and lie and not lie.inverse): vit = 0.0
 	if vit <= 0.0: super._physics_process(dt); return
 	t += dt; var glace: bool = m.sur_glace(global_position); vit = FILE if glace and vit > 1.5 else move_toward(vit, 0.0, 12.0 * dt)
@@ -177,7 +178,7 @@ func _chouette(dt: float) -> void:
 			elif attente > 0.5: for o in get_tree().get_nodes_in_group("liable"): if o is Objet and _sous(o): o.porteur = self; o.velocity = Vector3.ZERO; _emporte(o); break
 		"monte": global_position.y += 3.4 * dt; if global_position.y >= y0 + 1.25 + HAUT: etat = "vole"
 		"vole":
-			var q := global_position + Vector3.DOWN * 1.2; var r := get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(q, q + a * 1.3, 1))
+			var q := global_position + Vector3.DOWN * 1.2; var r := get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(q, q + a * 1.3, 17 if m.nues and charge is ObjetFalaises else 1))   # les orteils de l'Eventine s'accrochent aux filets
 			if r or parcouru >= PORTEE: _part()
 			elif m.brulant(global_position + a * 1.2): _part(); m.astuce("chouette", "La lave roussit ses plumes : la chouette ne va pas plus loin.")
 			else: global_position += a * 4.8 * dt; parcouru += 4.8 * dt

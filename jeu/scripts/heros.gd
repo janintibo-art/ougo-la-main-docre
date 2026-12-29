@@ -16,6 +16,7 @@ var liane: MeshInstance3D; var repere: Repere; var cible_liane: Node3D; var proc
 var monture: Objet = null; var travee: Array = []   # scarabee qui grimpe ; bouts du pont a peindre
 var glisse := false; var souffle := Vector3.ZERO     # les pieds sur la glace ; le vent qui le pousse
 var calme := 0.0; var poils := false; var refus := ""; var couvre: ObjetDesert; var voilee := false; var tortue: ObjetVolcan = null; var canne := false; var cap_canne := 0.0; var roussi := 0.0   # la tortue sous ses pieds ; le piment pendu devant elle ; les plumes au-dessus de la lave
+var sur_nuage := 0.0; var prete := false; var perche: Node3D; var apercu: Ruban; var a_nouer: Node3D; var poufs: Array = []; var ancre := Vector3.ZERO   # un nuage sous ses pieds ; un pteroplume prete ; le vent de la visee ; ce que l'oeuf-ballon va tenir ; les chutes dans la mer de nuages
 var au_sol := false; var t_air := 0.0; var chute := 0.0; var pas_t := 0.0
 
 func _ready() -> void:
@@ -55,12 +56,14 @@ func _physics_process(dt: float) -> void:
 		velocity.y -= G * dt
 		if plane and velocity.y < -1.25: velocity.y = -1.25
 		if plane: for x in get_tree().get_nodes_in_group("geysers"): if x.leve > 0.5 and x.dans(global_position): velocity.y = 2.5; au_sol = false; porte = 0.2; break   # la vapeur gonfle les plumes
+		if plane and not au_sol: Vent.ailes(self, dt)
 		if velocity.y < -26.0: velocity.y = -26.0
 	if e.prendre("saut"):
 		if inverse: var tenu: bool = au_sol or lie.is_in_group("vole"); lacher(); velocity.y = 6.0 if tenu else velocity.y
 		elif au_sol or t_air < 0.12: calme = 0.0; velocity.y = 7.6 if not dans_sable else 6.3; t_air = 1.0; au_sol = false; Sons.jouer("saut", global_position)
 	if not e.tenir_saut and velocity.y > 3.0 and velocity.y < 7.6 and not inverse and lance == Vector3.ZERO: velocity.y -= G * dt * 0.8
 	chute = velocity.y
+	sur_nuage = maxf(0.0, sur_nuage - dt); platform_on_leave = CharacterBody3D.PLATFORM_ON_LEAVE_DO_NOTHING if sur_nuage > 0.0 else CharacterBody3D.PLATFORM_ON_LEAVE_ADD_VELOCITY   # le nuage qui monte n'ajoute rien au saut
 	var avant := au_sol; move_and_slide(); au_sol = is_on_floor()
 	if au_sol or is_on_wall() or (plane and velocity.y < 0.0): lance = Vector3.ZERO
 	if avant and is_on_wall() and d.length() > 0.1 and velocity.y <= 0.1: _marche_haute(Vector3(d.x, 0, d.y).normalized() * 0.12)
@@ -184,12 +187,12 @@ func cout_total() -> int:
 	for c in copies: if is_instance_valid(c): n += int(Empreintes.TOUT[c.id].cout)
 	return n
 func _cacher() -> void:
-	anneau.visible = false
+	anneau.visible = false; if apercu: apercu.visible = false
 	if fantome: fantome.visible = false
 	cible_liane = null; proche = null
 func _viser() -> void:
 	var id := Etat.courant()
-	anneau.visible = false
+	anneau.visible = false; a_nouer = null; if apercu: apercu.visible = false
 	if id == "" or id in SANS_POSE or (lie and not (canne and id == "feu")) or plane:
 		pose_ok = false
 		if fantome: fantome.visible = false
@@ -213,11 +216,47 @@ func _viser() -> void:
 		if id == "coquille" and y > -50.0: couvre = _a_couvrir(Vector3(p.x, y, p.z)); if couvre: p = couvre.global_position; y = p.y
 		if y > -50.0 and y - global_position.y < 2.7: var non: String = m.refus(id, Vector3(p.x, y, p.z)) if not (m.voiles and absf(y - m.hauteur(p.x, p.z)) < 0.3 and y > 2.0 and m.cuit.pente(p.x, p.z) > 2.0 and m.sommet(p, y + 0.5, y - 0.5) < -50.0) else "Ce mur est bien trop raide !"; if non != "": refus = non; continue
 		if y > -50.0 and y - global_position.y < 2.7 and (id != "geyser" or _sol_franc(Vector3(p.x, y, p.z))): pose_pos = Vector3(p.x, y, p.z); pose_ok = true; break
+	if id in ["nuagedodu", "oeufballon"]:
+		_viser_leger(id, but)
+		if pose_ok and not (is_instance_valid(a_nouer) and a_nouer): for z in m.d.get("sans_pose", []): if pose_pos.y > z[2] and Vector2(pose_pos.x, pose_pos.z).distance_to(z[0]) < z[1]: pose_ok = false; poils = true
+	if m.nues and id in PASSENT and not pose_ok and m.hauteur(global_position.x + but.x, global_position.z + but.z) < m.eau: refus = "Ça passe à travers ! Rien ne flotte sur la mer de nuages."
+	if id == "eventail" and pose_ok and _sur_du_mou(pose_pos): pose_ok = false; refus = "Elle éternue et saute par terre ! Il lui faut un sol dur."
 	voilee = false; if pose_ok and (m.lave or m.voiles) and not get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(global_position + Vector3.UP * 0.65, pose_pos + Vector3.UP * 0.3, 16)).is_empty(): pose_ok = false; voilee = true   # la main d'Ougo ne traverse pas un voile de vapeur
 	if not pose_ok: pose_pos = global_position + but; pose_pos.y = maxf(m.hauteur(pose_pos.x, pose_pos.z), global_position.y)
 	fantome.visible = proche == null or e.vise != null; fantome.global_position = pose_pos; fantome.rotation.y = atan2(but.x, but.z)
-	for q in Modele.maillages(fantome): q.material_override.set_shader_parameter("ok", 1.0 if pose_ok else 0.0)
+	for q in Modele.maillages(fantome): q.material_override.set_shader_parameter("ok", (2.0 if a_nouer else 1.0) if pose_ok else 0.0)
+	if id == "eventail" and pose_ok and fantome.visible: _montrer_vent()
 	if id in ["grenouille", "chouette"] and pose_ok and fantome.visible: anneau.visible = true; anneau.global_position = (arrivee(pose_pos, but.normalized()) if id == "grenouille" else ObjetToundra.depose(m, pose_pos, but.normalized())) + Vector3.UP * 0.08; anneau.scale = Vector3.ONE * (1.0 + sin(t * 6.0) * 0.08)
+const PASSENT := ["rondin", "filant", "glacon", "os"]   # ce qui flotterait sur de l'eau
+func _sur_du_mou(p: Vector3) -> bool: var r := get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(p + Vector3.UP * 0.2, p + Vector3.DOWN * 0.3, 4)); return not r.is_empty() and r.collider is Objet and (r.collider.id == "nuagedodu" or r.collider.leger())
+func _montrer_vent() -> void: # tout le ruban est deja dessine, tournant compris
+	fantome.rotation.y = Vent.aimant(m, pose_pos, fantome.rotation.y); if apercu == null: apercu = Ruban.creer(m, null, Color("#ff8a2a"), true); m.add_child(apercu)
+	apercu.pied = pose_pos; apercu.dir = Vector3(sin(fantome.rotation.y), 0, cos(fantome.rotation.y)); apercu.global_transform = Transform3D(Basis(Vector3.UP, fantome.rotation.y), pose_pos); apercu.tracer(true); var touche := false
+	for c in get_tree().get_nodes_in_group("cibles_vent"): if not c.prise() and apercu.touche(c.cible(), c.rayon_c()): touche = true; break
+	apercu.set_instance_shader_parameter("couleur", Color("#3fe08a") if touche else Color("#ff8a2a"))
+func _viser_leger(id: String, but: Vector3) -> void: # le nuage au ras du vide ; l'oeuf qui cherche a quoi se nouer
+	pose_ok = false; refus = ""; var bas := global_position.y
+	if id == "nuagedodu":
+		but = but.limit_length(2.2)
+		if not au_sol or not _dessous().is_empty(): pose_pos = global_position + but; refus = "Il lui faut un départ de roche. Descends d'abord !" if au_sol else ""; return
+		for f: float in [1.0, 0.85, 0.7, 0.5]:
+			var p := global_position + but * f; if m.hauteur(p.x, p.z) > bas + 0.7 or m.brulant(p): continue
+			var y: float = m.sommet(p, bas + 0.9, bas - 0.8); p.y = maxf(y, bas - 0.55) if y > -50.0 else bas - 0.55; if p.y < m.eau - 0.2: continue
+			var q := PhysicsShapeQueryParameters3D.new(); var s := CylinderShape3D.new(); s.radius = 0.8; s.height = 0.3; q.shape = s; q.transform = Transform3D(Basis.IDENTITY, p + Vector3.UP * 0.45); q.collision_mask = 1 | 4; q.exclude = [m.terre.get_rid()]
+			if not get_world_3d().direct_space_state.intersect_shape(q, 1).is_empty(): continue
+			var u := but.normalized(); if m.hauteur(p.x, p.z) < bas - 0.6: for k in 9: # il se colle au bord : pas de trou entre la falaise et lui
+				if m.hauteur(p.x - u.x * 0.75, p.z - u.z * 0.75) > bas - 0.3 or m.hauteur(p.x - u.x * 0.1, p.z - u.z * 0.1) > p.y + 0.3: break
+				p -= u * 0.1
+			pose_pos = p; pose_ok = true; return
+		pose_pos = global_position + but; return
+	var o := ObjetFalaises.proche_lourd(m, global_position + but, 1.6)
+	if o: a_nouer = o; pose_pos = o.global_position + Vector3.UP * (ObjetFalaises.hauteur_de(o) + 0.3); pose_ok = pose_pos.y - bas < 4.2; if pose_ok: return
+	a_nouer = null
+	for f: float in [1.0, 0.8, 0.6]:
+		var p := global_position + but * f; var y := surface(p, 0.0)
+		if y > -50.0 and y - bas < 2.7 and y > bas - 6.0: pose_pos = Vector3(p.x, y + 0.5, p.z); pose_ok = true; return
+		var r := Vent.trouve(m, p + Vector3.UP * 0.6, 1.4); if r: pose_pos = p + Vector3.UP * 0.6; pose_ok = true; return
+	pose_pos = global_position + but + Vector3.UP * 0.5; refus = "Il lui faut un sol, un souffle de vent, ou quelque chose de lourd à tenir."
 func _rids(l: Array) -> Array[RID]:
 	var r: Array[RID] = []
 	for c in l: if c is CollisionObject3D: r.append(c.get_rid())
@@ -271,6 +310,7 @@ func surface(p: Vector3, cale: float, que_eau := false) -> float: # cale = enfon
 		var r := get_world_3d().direct_space_state.intersect_ray(q)
 		if r: y = maxf(r.position.y, sol)
 	var eau: float = m.eau
+	if m.nues and y < eau: return -99.0   # rien ne flotte sur les nuages
 	if que_eau: return eau - cale if y < eau - 0.3 else -99.0
 	if y < eau: 
 		if cale == 0.0: return -99.0 if y < eau - 0.5 else y
@@ -288,26 +328,29 @@ func peindre() -> void:
 	var sur_lui: bool = id in SANS_POSE
 	if not sur_lui and not pose_ok:
 		Sons.jouer("non", global_position); if refus != "": m.hud.toast(refus)
-		elif voilee and m.voiles: m.hud.toast("Les côtes de Grand-Père arrêtent la main d'Ougo.")
+		elif voilee and m.voiles: m.hud.toast(m.d.get("voile_dit", "Les côtes de Grand-Père arrêtent la main d'Ougo."))
 		elif i.get("pont", false): m.hud.toast("Il faut un vide devant toi, et une autre rive à moins de huit pas.")
 		elif voilee: m.hud.toast("La vapeur brouille tout ! Ougo ne peut pas peindre de l'autre côté.")
 		elif poils: m.hud.toast("Il y a des poils de chat partout ! La peinture ne tient pas.")
 		elif id == "geyser": m.astuce("geyser", "Un geyser ne perce que le vrai sol, bien plat.")
 		return
 	if id in ["tortue", "geyser"]: var porte := _dessous(); for c in copies.duplicate(): if c.id == id and c not in porte: copies.erase(c); c.effacer()   # une seule tortue, un seul geyser a la fois
-	var garde: Array = _dessous() if m.lave else []   # au-dessus de la lave, ce qui porte Ougo ne s'efface pas
+	var garde: Array = (_dessous() if m.lave or m.nues or sur_nuage > 0.0 else []) + ([a_nouer] if id == "oeufballon" and is_instance_valid(a_nouer) and a_nouer else [])   # au-dessus de la lave, ce qui porte Ougo ne s'efface pas
 	while cout_total() + int(i.cout) > Etat.ocre_max and not copies.is_empty(): # la plus ancienne s'efface
 		var vieille: Node3D = null; for c in copies: if c not in garde: vieille = c; break
 		if vieille == null: Sons.jouer("non", global_position); m.hud.toast("Il ne reste que ce qui porte Ougo. Descends d'abord !"); return
 		copies.erase(vieille); vieille.effacer()
 	var o: Node3D = m.creer_pont(travee[0], travee[1]) if i.get("pont", false) else m.creer_copie(id, pose_pos if not sur_lui else global_position + Vector3.UP * 1.6 + (devant() * 0.8 if id == "luciole" else Vector3.ZERO), corps.rotation.y if not fantome or sur_lui else fantome.rotation.y)
 	if id == "coquille" and couvre and is_instance_valid(couvre) and couvre.hote == null: o.couvrir(couvre)
+	if id == "oeufballon" and a_nouer and is_instance_valid(a_nouer): o.nouer(a_nouer)
 	copies.append(o); geste = 0.45; Sons.jouer("peindre", global_position); m.eclaboussure(o.global_position + Vector3.UP * 0.6); if i.get("pont", false): Sons.jouer("pont", global_position)
-	if id == "ptero": plane = o; o.tenu = true
+	if id == "ptero": plane = o; o.tenu = true; prete = false
+func preter() -> void: # des plumes pretees par un perchoir : aucun pot
+	poser_ptero(); plane = m.creer_copie("ptero", global_position + Vector3.UP * 1.6, corps.rotation.y); plane.tenu = true; prete = true; Sons.jouer("peindre", global_position)
 func poser_ptero() -> void:
 	if plane: copies.erase(plane); plane.effacer(); plane = null
 func tout_effacer() -> void:
-	sortir_coquille(); lacher(); plane = null; monture = null
+	sortir_coquille(); lacher(); poser_ptero(); monture = null
 	if not copies.is_empty(): Sons.jouer("effacer", global_position)
 	for c in copies: if is_instance_valid(c): c.effacer()
 	copies.clear()
@@ -350,7 +393,9 @@ func _liane() -> void:
 	liane.visible = lie != null
 	if lie == null: return
 	if not inverse and global_position.distance_to(lie.global_position) > 10.0: lacher(); return
-	if m.voiles and _rideau(lie.global_position + Vector3.UP * 0.4): lacher(); Sons.jouer("non", global_position); m.astuce("coupe", "La liane ne passe pas à travers. Elle s'est décrochée."); return
+	if m.voiles and _rideau(lie.global_position + Vector3.UP * 0.4):
+		if m.nues and lie is Objet: lie.velocity = Vector3.ZERO   # le filet arrete aussi son elan
+		lacher(); Sons.jouer("non", global_position); m.astuce("coupe", "La liane ne passe pas à travers. Elle s'est décrochée."); return
 	var im: ImmediateMesh = liane.mesh; im.clear_surfaces(); im.surface_begin(Mesh.PRIMITIVE_TRIANGLE_STRIP)
 	liane.global_transform = Transform3D.IDENTITY
 	var a := _main(); var b: Vector3 = lie.global_position + Vector3.UP * (0.0 if lie.is_in_group("vole") or lie.get("id") == "boulet" else 0.5)
@@ -369,7 +414,7 @@ func _proche() -> void:
 	proche = null; var s := 1e9
 	for o in get_tree().get_nodes_in_group("interactif"):
 		var v: Vector3 = o.global_position - global_position; var r: float = o.portee
-		if absf(v.y) > 2.2 or Vector2(v.x, v.z).length() > r: continue
+		if absf(v.y) > (6.5 if o is Auvent and o.etat == "boude" else 2.2) or Vector2(v.x, v.z).length() > r: continue
 		if o.invite() == "": continue
 		var k := Vector2(v.x, v.z).length() - r
 		if k < s: s = k; proche = o
@@ -377,18 +422,34 @@ func _surete(dt: float) -> void:
 	var p := global_position; var h: float = m.hauteur(p.x, p.z)
 	if au_sol and h > m.eau + 0.12 and absf(p.y - h) < 0.4 and m.mare_sous(p) == null:
 		t_sur += dt
-		if t_sur > 0.25: sur = p; t_sur = 0.0; if h > float(m.d.eau) + 0.12: sur_haut = p
+		if t_sur > 0.25 and not (m.nues and _bord(p, 0.5)): sur = p; t_sur = 0.0; if m.nues and not _bord(p, 3.0): ancre = p
+		if t_sur == 0.0: if h > float(m.d.eau) + 0.12: sur_haut = p
 	if h > m.eau + 0.12 and p.y < h - 1.0 and monture == null: # enfonce par une tortue ou un couvercle qui redescend : il ressort juste a cote
 		for i in 16:
 			var q := p + Vector3(sin(i * PI / 4.0), 0, cos(i * PI / 4.0)) * (1.8 if i < 8 else 2.6); q.y = m.hauteur(q.x, q.z) + 0.08
 			if absf(q.y - h) < 0.7 and not test_move(Transform3D(global_basis, q), Vector3.UP * 0.02): global_position = q; velocity = Vector3.ZERO; return
 	var noye: bool = p.y < m.eau - (0.3 if m.lave else 0.55) and h < m.eau - 0.4
+	if m.nues and noye: _pouf(); return
 	if noye or p.y < h - 4.0:
 		if not noye: lacher(); poser_ptero(); velocity = Vector3.ZERO; lance = Vector3.ZERO; global_position = sur + Vector3.UP * 0.1; return   # serre dans une paroi par une chose peinte : ce n'est pas sa faute, aucune flamme perdue
 		m.plouf(p); if m.lave: m.astuce("aie", "Aïe aïe aïe, mes orteils ! La lave porte la pierre, pas Ougo.")
 		lacher(); poser_ptero(); velocity = Vector3.ZERO; lance = Vector3.ZERO
 		if m.hauteur(sur.x, sur.z) < m.eau: sur = sur_haut if sur_haut != Vector3.ZERO else Vector3(m.d.depart)
 		global_position = sur + Vector3.UP * 0.1; blesser(1, Vector3.ZERO, invincible <= 0.0)   # pousse a l'eau par un coup : une seule flamme
+func _pouf() -> void: # la mer de nuages ne fait jamais mal : elle rend Ougo a la falaise
+	if bloque and enlise < 0.0: return
+	bloque = true; enlise = -1.0; lacher(); poser_ptero(); velocity = Vector3.ZERO; lance = Vector3.ZERO; m.plouf(global_position); m.eclaboussure(global_position, Color("#fff4f8"), 18); m.astuce("pouf", "Hop ! Auvent passe dessous et te repose tout doux." if Etat.fait("auvent") and m.nom == "falaises" else "Pouf ! La mer de nuages rattrape toujours. Tomber n'est pas grave.")
+	poufs = poufs.filter(func(x: Array) -> bool: return t - x[0] < 20.0 and x[1].distance_to(sur) < 3.0); poufs.append([t, sur]); var ou := (ancre if ancre != Vector3.ZERO else _ancrage()) if poufs.size() >= 3 else sur; if poufs.size() >= 3: poufs.clear()
+	var w := create_tween().set_pause_mode(Tween.TWEEN_PAUSE_PROCESS); w.tween_property(m.jeu.hud, "voile", 1.0, 0.12); w.tween_callback(func() -> void: global_position = ou + Vector3.UP * 0.1; velocity = Vector3.ZERO; enlise = 0.0); w.tween_property(m.jeu.hud, "voile", 0.0, 0.25); w.tween_callback(func() -> void: bloque = not m.jeu.hud.lignes.is_empty())
+func _ancrage() -> Vector3: # partie reprise pres du vide : le grand rocher le plus proche
+	for r in range(1, 24):
+		for i in 16:
+			var q := sur + Vector3(sin(i * TAU / 16.0), 0, cos(i * TAU / 16.0)) * r; q.y = m.hauteur(q.x, q.z)
+			if q.y > m.eau + 0.12 and absf(q.y - sur.y) < 2.0 and not _bord(q, 3.0) and not test_move(Transform3D(global_basis, q + Vector3.UP * 0.1), Vector3.UP * 0.02): return q
+	return sur
+func _bord(p: Vector3, r: float) -> bool: # le vide est a moins de r metres
+	for i in 8: if m.hauteur(p.x + sin(i * PI / 4.0) * r, p.z + cos(i * PI / 4.0) * r) < p.y - 0.9: return true
+	return false
 func blesser(n: int, de := Vector3.ZERO, force := false) -> void:
 	if (invincible > 0.0 and not force) or bloque: return
 	sortir_coquille()

@@ -55,6 +55,22 @@ const VUES := {
 	"v_ecluse": {"reg": "ventre", "p": Vector3(-7.4, 0, -4), "l": 0.5, "t": -0.5, "r": 13.0, "c": ["bloc", "filant"], "vers": 2.6},
 	"v_noir": {"reg": "ventre", "p": Vector3(14.5, 0.55, -36), "l": 0.5, "t": -0.5, "r": 12.0, "c": ["bloc", "grenouille", "luciole"], "peint": "luciole", "vers": 2.0, "att": 90},
 	"v_boss": {"reg": "ventre", "p": Vector3(37, 0, 14.5), "l": 0.25, "t": -0.42, "r": 14.0, "c": ["bloc", "champilampe"], "vers": 3.0, "att": 110},
+	"fa_dessus": {"reg": "falaises", "p": Vector3(12, 0, 28), "haut": 125.0},
+	"fa_entree": {"reg": "falaises", "p": Vector3(66, 0, 48), "l": 1.25, "t": -0.3, "r": 11.0, "c": ["bloc", "ptero"], "vers": -1.6, "att": 60},
+	"fa_village": {"reg": "falaises", "p": Vector3(12, 0, 30), "l": 0.35, "t": -0.3, "r": 14.0, "c": ["bloc", "ptero", "eventail"], "vers": 3.0, "att": 60},
+	"fa_marches": {"reg": "falaises", "p": Vector3(-20, 0, 25), "l": 1.3, "t": -0.25, "r": 14.0, "c": ["bloc", "ptero", "eventail"], "vers": -1.6, "att": 60},
+	"fa_nuage": {"reg": "falaises", "p": Vector3(10, 0, -10), "l": 0.2, "t": -0.35, "r": 13.0, "c": ["bloc", "ptero", "eventail"], "vers": 3.1, "att": 60},
+	"fa_tour": {"reg": "falaises", "p": Vector3(12, 5, -48), "l": 0.4, "t": -0.3, "r": 13.0, "c": ["bloc", "ptero", "eventail", "nuagedodu"], "vers": -2.0, "att": 60},
+	"fa_boudeur": {"reg": "falaises", "p": Vector3(-13, 0, 54), "l": 1.3, "t": -0.35, "r": 13.0, "c": ["bloc", "ptero", "eventail"], "vers": -1.6, "att": 60},
+	"fa_plage": {"reg": "falaises", "p": Vector3(-42, -5, 67), "l": 1.3, "t": -0.3, "r": 14.0, "c": ["bloc", "ptero", "eventail", "nuagedodu"], "vers": -1.6, "att": 60},
+	"fa_perchoir": {"reg": "falaises", "p": Vector3(54, 13.5, -41), "l": 0.2, "t": -0.25, "r": 14.0, "c": ["bloc", "ptero", "eventail"], "faits": ["fa_vent_m", "fa_vent_d", "fa_vent_s"], "vers": 3.1, "att": 60},
+	"ni_dessus": {"reg": "nid", "p": Vector3(0, 0, 44), "haut": 95.0},
+	"ni_entree": {"reg": "nid", "p": Vector3(0, 0, 32), "l": 0.2, "t": -0.4, "r": 13.0, "c": ["bloc", "eventail", "oeufballon"], "vers": 3.1, "att": 60},
+	"ni_boss": {"reg": "nid", "p": Vector3(14, 5, -43), "l": -1.3, "t": -0.25, "r": 12.0, "c": ["bloc", "ptero", "eventail", "oeufballon"], "vers": 1.6, "att": 60},
+	"virgule": {"reg": "vallee", "p": Vector3(-35.6, 9, -36.4), "l": 0.3, "t": -0.3, "r": 7.0, "vers": 3.6, "c": ["bloc"], "faits": ["auvent"], "att": 60},
+	"ni_aile": {"reg": "nid", "p": Vector3(33.0, 5, -42), "saut": true, "c": ["bloc", "ptero", "eventail"], "att": 100},
+	"ni_rocher": {"reg": "nid", "p": Vector3(29.0, 5, -42), "saut": true, "l": -1.2, "t": -0.3, "r": 11.0, "vers": 1.57, "c": ["bloc", "ptero", "eventail"], "att": 130},
+	"ni_chagrin": {"reg": "nid", "p": Vector3(18.0, 5, -44), "nid": true, "l": 0.6, "t": -0.2, "r": 11.0, "vers": 3.6, "c": ["bloc", "eventail", "oeufballon"], "att": 60},
 	"t_dessus": {"reg": "toundra", "p": Vector3(0, 0, 21), "haut": 120.0},
 	"t_entree": {"reg": "toundra", "p": Vector3(1.0, 0, 49.6), "l": 0.35, "t": -0.35, "r": 11.0, "c": ["bloc", "glacon"], "vers": 3.0, "f": [["glacon", Vector3(0.6, -0.6, 45.6)]], "att": 40},
 	"t_village": {"reg": "toundra", "p": Vector3(1.0, 0, 21.5), "l": 0.35, "t": -0.16, "r": 13.0, "c": ["bloc", "glacon"], "vers": 0.4},
@@ -185,9 +201,11 @@ func _ready() -> void:
 		for f in v.get("faits", []): Etat.faire(f)
 		for c in v.get("c", []): Etat.apprendre(c)
 		if v.has("vie"): Etat.vie_max = v.vie; Etat.vie = v.vie - 1; Etat.ocre_max = 7
-		j.charger(v.get("reg", "vallee"), v.p); j.hud.ecran = ""; j.joue = true; j.heros.bloque = false; j.hud.avis_t = 0; j.heros.corps.rotation.y = v.get("vers", PI); j.lacet = v.get("l", 0.3); j.tangage = v.get("t", -0.5); j.recul = v.get("r", 9.0); j.recul_vu = j.recul
+		j.charger(v.get("reg", "vallee"), v.p); j.hud.ecran = ""; j.hud.voile = 0.0; j.joue = true; j.heros.bloque = false; j.hud.avis_t = 0; j.heros.corps.rotation.y = v.get("vers", PI); j.lacet = v.get("l", 0.3); j.tangage = v.get("t", -0.5); j.recul = v.get("r", 9.0); j.recul_vu = j.recul
 		for f in v.get("f", []): var o := j.monde.creer_copie(f[0], f[1], PI if f[0] != "rondin" else 0.05); j.heros.copies.append(o)
 		if v.has("coups"): j.monde.boss.coups = v.coups; j.monde.boss._couleur(); j.monde.boss.global_position = j.monde.boss.centre + Vector3.UP * (4.2 if v.coups == 2 else 0.0); j.monde.boss.etat = "guette"; j.monde.boss.chrono = 9.0
+		if v.has("saut"): var au: Auvent = j.monde.boss; au.coups = 2; au._couleur(); au.global_position = Vector3(25.5, 5, -37.2); au.etat = "bord"
+		if v.has("nid"): var au: Auvent = j.monde.boss; au.coups = 1; au._couleur(); au.global_position = au.PILIER + Vector3.UP * 0.35; au.etat = "boude"
 		if v.get("basse"): j.monde.maree_vite(true)
 		if v.has("peint"): Etat.choisi = Etat.connus.find(v.peint); await images(8); j.heros.peindre()
 		if v.get("ptero"): j.heros.peindre(); j.heros.set_physics_process(true)

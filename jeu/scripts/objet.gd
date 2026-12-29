@@ -10,8 +10,10 @@ func _ready() -> void:
 	collision_layer = 4; collision_mask = 1 | 4 | 2; safe_margin = 0.01; floor_max_angle = deg_to_rad(50); depart = global_position
 	var c := CollisionShape3D.new()
 	if id == "boulet": info = {"cout": 0}; var s := SphereShape3D.new(); s.radius = 1.12; c.shape = s
+	elif id == "galetboudeur": info = {"cout": 0}; var s := CylinderShape3D.new(); s.radius = 1.2; s.height = 2.6; c.shape = s; c.position.y = 1.3
 	else: info = Empreintes.TOUT[id]
 	if id == "filant": var s := CylinderShape3D.new(); s.radius = 1.3; s.height = 0.24; c.shape = s
+	elif id == "nuagedodu": var s := CylinderShape3D.new(); s.radius = 1.1; s.height = 0.5; c.shape = s; c.position.y = 0.25
 	elif info.has("boite"): var s := BoxShape3D.new(); s.size = info.boite; c.shape = s; c.position.y = info.h
 	var vole: bool = id in ["ptero", "luciole", "chouette"]
 	if vole: var s := SphereShape3D.new(); s.radius = 0.2; c.shape = s; collision_layer = 0; collision_mask = 0
@@ -19,9 +21,9 @@ func _ready() -> void:
 	if copie: Modele.param(corps, "empreinte", 1.0); Modele.pop(corps)
 	if id == "filant": collision_mask |= 32   # il bute aussi sur les tiges des dormeurs
 	if id == "rondin": collision_mask = 1   # les rondins glissent les uns contre les autres
-	if not vole or id == "chouette": add_to_group("liable")
+	if (not vole or id == "chouette") and id != "nuagedodu": add_to_group("liable")
 	if id == "chouette": add_to_group("vole")
-	if id not in ["champilampe", "ptero", "feu", "luciole", "filant", "graine", "traineau", "chouette", "grillon", "os", "coquille"]: add_to_group("poids")
+	if id not in ["champilampe", "ptero", "feu", "luciole", "filant", "graine", "traineau", "chouette", "grillon", "os", "coquille", "eventail", "nuagedodu", "oeufballon"]: add_to_group("poids")
 	if id == "scarabee": collision_mask = 1 | 4; for n in corps.get_children(): n.set_meta("p", n.position)
 	if LUMIERES.has(id):
 		add_to_group("lumiere"); var l := OmniLight3D.new(); l.position.y = 1.1 if id != "luciole" else 0.0; l.light_color = Color(LUMIERES[id][0]); l.light_energy = LUMIERES[id][1]; l.omni_range = LUMIERES[id][2]; l.omni_attenuation = 1.0; add_child(l); flamme = corps.get_node_or_null("flamme") if id == "feu" else null
@@ -34,13 +36,14 @@ func _physics_process(dt: float) -> void:
 		return
 	if mort or (is_instance_valid(porteur) and porteur): return
 	if enfoui > 0.0: _ramper(dt); return
+	if leger(): _planer(dt); return
 	if m.lave and _brule(dt): return
 	if id == "luciole": _voleter(dt); return
 	if id == "filant": _filer(dt); return
 	if id == "graine" and _pousser(dt): return
 	if id == "scarabee" and _porter(dt): return
 	if id == "grenouille": _ressort(dt)
-	var eau: float = m.eau; var fond: float = m.hauteur(global_position.x, global_position.z); var flotte: bool = info.get("flotte", false)
+	var eau: float = m.eau; var fond: float = m.hauteur(global_position.x, global_position.z); var flotte: bool = info.get("flotte", false) and not m.nues
 	if is_instance_valid(lie) and lie and not lie.inverse:
 		var but := lie.global_position + lie.ecart; var v := (but - global_position) * 11.0; velocity = v.limit_length(9.0)
 		if id == "boulet": velocity.y = -4.0; var h := Vector3(velocity.x, 0, velocity.z); if h.length() > 0.2: corps.global_rotate(Vector3.UP.cross(h).normalized(), h.length() * dt / 1.12)
@@ -67,6 +70,29 @@ func _brule(dt: float) -> bool: # sur la lave, les plantes brulent et la glace f
 	cuisson += dt; var k := minf(1.0, cuisson / (0.3 if sort == "fond" else 0.6)); global_position.y -= dt * 0.7; Modele.param(corps, "couleur", Color.WHITE.lerp(Color(0.25, 0.12, 0.2), k)); corps.scale = Vector3(1.0, 1.0 - 0.6 * k, 1.0)
 	if k >= 1.0: m.eclaboussure(Vector3(global_position.x, m.eau + 0.2, global_position.z), Color("#7fd4ff") if sort == "fond" else m.goutte, 12); m.heros.copies.erase(self); effacer()
 	return true
+# ------------------------------------------------------------ leger : un oeuf-ballon le tient. Il ne pese plus nulle part, le vent l'emporte, la liane le tire comme une plume
+var ballon: Node3D; var timbre := false; var voyage := 0.0; var pesait := false; var tirable := true
+func leger() -> bool: return is_instance_valid(ballon) and ballon != null and not ballon.mort
+func alleger(b: Node3D) -> void: ballon = b; collision_mask = 1 if id == "rondin" else collision_mask; floor_snap_length = 0.0; vit = 0.0; lance = Vector3.ZERO; velocity = Vector3.ZERO; voyage = 0.0; pesait = is_in_group("poids"); tirable = is_in_group("liable"); if pesait: remove_from_group("poids"); add_to_group("legeres"); if not tirable: add_to_group("liable"); if copie or id == "galetboudeur": Modele.param(corps, "pale", 0.45)
+func alourdir() -> void:
+	floor_snap_length = 0.1
+	ballon = null; vit = 0.0; velocity = Vector3.ZERO; corps.position.y = 0.0; corps.rotation.z = 0.0; Modele.param(corps, "pale", 0.0); if mort: return
+	remove_from_group("legeres"); if pesait: add_to_group("poids")
+	if not tirable: remove_from_group("liable"); if is_instance_valid(lie) and lie: lie.lacher()
+func _planer(dt: float) -> void:
+	var p0 := global_position; corps.position.y = 0.10 + sin(t * 2.4) * 0.04; corps.rotation.z = sin(t * 3.1) * 0.06; var r := Vent.trouve(m, global_position + Vector3.UP * 0.3, 1.4)
+	if is_instance_valid(lie) and lie and not lie.inverse: velocity = ((lie.global_position + lie.ecart + Vector3.UP * 0.15 - global_position) * 11.0).limit_length(9.0); move_and_slide(); vit = 0.0
+	elif r: vit = move_toward(vit, Ruban.VITE, 8.0 * dt); global_position = r.mene(global_position, vit * dt); velocity = Vector3.ZERO
+	else: vit = 0.0; velocity = Vector3(move_toward(velocity.x, 0.0, 12.0 * dt), move_toward(velocity.y, -1.0, 6.0 * dt), move_toward(velocity.z, 0.0, 12.0 * dt)); move_and_slide()
+	voyage += p0.distance_to(global_position); if voyage > 1.0: timbre = true
+	var nage: float = m.eau - (0.15 if id == "tortue" else float(info.get("cale", 0.42)))   # un radeau leger flotte encore
+	if not m.nues and (id == "tortue" if m.lave else info.get("flotte", false)) and global_position.y < nage + 0.06 and m.hauteur(global_position.x, global_position.z) < m.eau - 0.3: global_position.y = move_toward(global_position.y, nage, dt); velocity.y = 0.0; return
+	if global_position.y < m.eau - 0.4 and m.hauteur(global_position.x, global_position.z) < m.eau - 0.5: _englouti()
+func _englouti() -> void: # la mer de nuages l'avale : le pot revient, ou la chose du pays rentre chez elle
+	if is_instance_valid(ballon) and ballon and ballon.copie: ballon.eclater()
+	m.plouf(global_position, 0.6)
+	if copie: m.heros.copies.erase(self); effacer()
+	else: global_position = depart; velocity = Vector3.ZERO; timbre = false
 var remontees := 0
 func _remonter() -> void: # peint a cheval sur une paroi, il est passe sous le sol : on le ramene vers Ougo
 	var v: Vector3 = (m.heros.global_position - global_position) * Vector3(1, 0, 1); var h0: float = m.heros.global_position.y; remontees += 1
@@ -214,5 +240,6 @@ func rebond() -> void:
 	var w := create_tween(); w.tween_property(corps, "scale", Vector3(1.15, 0.6, 1.15), 0.06); w.tween_property(corps, "scale", Vector3.ONE, 0.5).set_trans(Tween.TRANS_ELASTIC).set_ease(Tween.EASE_OUT)
 func effacer() -> void:
 	if mort: return
+	if is_instance_valid(ballon) and ballon and not ballon.mort: var b := ballon; ballon = null; if b.copie: b.eclater(false)
 	mort = true; collision_layer = 0; collision_mask = 0; for g in get_groups(): remove_from_group(g)
 	m.eclaboussure(global_position + Vector3.UP * 0.5); var w := create_tween(); w.tween_property(corps, "scale", Vector3.ONE * 0.02, 0.18); w.tween_callback(queue_free)

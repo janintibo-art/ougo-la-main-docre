@@ -27,7 +27,7 @@ static func donnees() -> Dictionary:
 	"decor": {"herbe": 2600, "fleur": 220, "champignon": 30},
 	"libre": [],
 	"objets": [
-		{"g": "passage", "id": "co_retour", "p": V.call(0, 69.6), "a": PI, "vers": "vallee", "mains": 0, "entrer": "Retourner dans la Vallée des Fougères", "arrive": Vector3(10, 0, -56), "cap": 0.0},
+		{"g": "passage", "id": "co_retour", "p": V.call(0, 69.6), "a": PI, "vers": "vallee", "mains": 0, "entrer": "Retourner dans la Vallée des Fougères", "arrive": Vector3(24, 0, -66.5), "cap": 0.0},
 		{"g": "panneau", "p": V.call(3.6, 61), "a": -0.4, "txt": ["Page un.", "(Le reste de la page est vide.)"]}, {"g": "ambre", "p": V.call(-8, 62)}, {"g": "ambre", "p": V.call(9, 51)}, {"g": "decor", "m": "trousse", "p": V.call(-8, 53), "a": 0.5, "r": 0.9},
 		# le pointille : un rondin que personne n'a fini
 		{"g": "pointille", "id": "co_pt_1", "e": "rondin", "p": V.call(0, 46.35), "h": -0.78, "r": 2.6}, {"g": "panneau", "p": V.call(3.4, 51), "a": -0.4, "txt": ["Ici, quelqu'un a commencé un pont. Il est parti goûter.", "Ce qui est en pointillé attend sa peinture. La bonne."]},

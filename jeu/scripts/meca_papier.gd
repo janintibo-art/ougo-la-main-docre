@@ -18,7 +18,7 @@ func _ready() -> void:
 			tire = 1.0 if fini else 0.0; _pencher(); if fini: languette.remove_from_group("liable"); languette.visible = false
 		"gomme":
 			corps = Modele.creer("gomme"); add_child(corps); Modele.param(corps, "vif", 1.0); pose_ = AnimatableBody3D.new(); pose_.sync_to_physics = false; pose_.collision_layer = 1; pose_.collision_mask = 0; var c := CollisionShape3D.new(); c.shape = boite(Vector3(1.5, 1.3, 1.9)); c.position.y = 0.65; pose_.add_child(c); add_child(pose_)
-			gourmande = d.get("gourmande", false); pts = d.pts; global_position = _au_sol(pts[0])
+			gourmande = d.get("gourmande", false); pts = d.pts; global_position = _au_sol(pts[0]); bord_y = global_position.y; sol_sur = global_position
 		"tache":
 			corps = Modele.creer("tache"); add_child(corps); Modele.param(corps.get_node("corps"), "couleur", Color(d.c)); Modele.param(corps, "vif", 1.0); add_to_group("interactif"); portee = 2.2; if fini: queue_free()
 		"crayon":
@@ -76,7 +76,7 @@ func _physics_process(dt: float) -> void:
 			if fini: return
 			reste = reste + dt if m.est_actif(d.dalle) else 0.0
 			if reste >= d.get("t", 7.0): fini = true; Etat.faire(id); Sons.jouer("resolu", h.global_position); m.jeu.garder(); m.hud.toast("C'est sec !")
-var tombe := false; var tenu := 0.0; var gourmande := false; var dodo := 0.0
+var tombe := false; var bord_y := 0.0; var sol_sur := Vector3.ZERO; var tenu := 0.0; var gourmande := false; var dodo := 0.0
 func _sur_page(p: Vector3) -> bool: var l := charniere.global_transform.affine_inverse() * p; return absf(l.x) < float(d.get("l", 3.0)) / 2.0 and l.z > 0.5 and l.z < float(d.get("n", 6.0)) + 0.4 and l.y > -0.3 and l.y < 1.2
 func _peser(dt: float, h: Heros) -> void: # elle se couche, attend un peu, et se releve si rien de lourd ne la retient
 	reste += dt; var avant_ := tire
@@ -114,6 +114,8 @@ func _proie() -> Node3D: # la plus proche copie qu'elle voit
 func _gommer(dt: float, h: Heros) -> void:
 	if gourmande: var o := _proie(); if o: pts = [Vector2(o.global_position.x, o.global_position.z)]; pp_rang = 0; dodo = 1.0
 	if gourmande: for x in get_tree().get_nodes_in_group("gribouillis"): if x.global_position.distance_to(global_position) < 3.0: Etat.faire(x.id); Sons.jouer("gomme", global_position); Sons.jouer("resolu", h.global_position); m.eclaboussure(x.global_position + Vector3.UP * 1.4, Color("#5a3fa0"), 40); m.jeu.garder(); x.remove_from_group("gribouillis"); x.queue_free()
+	var ici: float = m.hauteur(global_position.x, global_position.z); if ici > bord_y - 0.06: sol_sur = global_position
+	elif _dessous(global_position) < bord_y - 0.1: var w := sol_sur - global_position; w.y = 0.0; global_position = Vector3(global_position.x, bord_y, global_position.z) + w.limit_length(2.5 * dt); return   # la page s'est relevee sous elle : elle recule sur la terre ferme
 	var but := _au_sol(pts[pp_rang]); var v := but - global_position; v.y = 0.0; arret = maxf(0.0, arret - dt)
 	if v.length() < 0.12 and pts.size() > 1: pp_rang += sens; arret = 0.35; if pp_rang >= pts.size() or pp_rang < 0: sens = -sens; pp_rang = clampi(pp_rang + 2 * sens, 0, pts.size() - 1)
 	if arret <= 0.0 and v.length() >= 0.12:
@@ -126,8 +128,9 @@ func _gommer(dt: float, h: Heros) -> void:
 			if pts.size() < 2: return
 			sens = -sens; pp_rang = clampi(pp_rang + sens, 0, pts.size() - 1); Sons.jouer("dalle", global_position, 0.6); m.astuce("gomme", "Boing ! Ce qui est vraiment fini, la gomme ne peut plus l'effacer.")
 		else:
-			var p := global_position + u * minf(v.length(), float(d.get("v", 3.0)) * dt); var y := _dessous(p + u * 0.7); if y < -50.0: corps.rotation.z = sin(t * 30.0) * 0.05; return   # elle a peur du vide
-			y = _dessous(p); global_position = Vector3(p.x, y if y > -50.0 else global_position.y, p.z); corps.rotation.y = lerp_angle(corps.rotation.y, atan2(u.x, u.z), dt * 6.0); pose_.rotation.y = corps.rotation.y; corps.rotation.z = sin(t * 9.0) * 0.05; corps.position.y = absf(sin(t * 9.0)) * 0.05
+			var p := global_position + u * minf(v.length(), float(d.get("v", 3.0)) * dt); var y := _dessous(p + u * 0.7); if y < bord_y - 0.3: corps.rotation.z = sin(t * 30.0) * 0.05; return   # elle a peur du vide
+			y = _dessous(p); if y > -50.0 and y < bord_y - 0.12 and y < _dessous(global_position) - 0.005: return   # le bord penche deja
+			global_position = Vector3(p.x, y if y > -50.0 else global_position.y, p.z); corps.rotation.y = lerp_angle(corps.rotation.y, atan2(u.x, u.z), dt * 6.0); pose_.rotation.y = corps.rotation.y; corps.rotation.z = sin(t * 9.0) * 0.05; corps.position.y = absf(sin(t * 9.0)) * 0.05
 			var e := h.global_position - global_position; if Vector2(e.x, e.z).length() < 1.35 and absf(e.y) < 1.2 and e.dot(u) > 0.0: h.velocity += (u + Vector3(e.x, 0, e.z).normalized()) * 6.0 * dt * 10.0   # elle pousse, elle ne blesse pas
 	for c in h.copies.duplicate():
 		if is_instance_valid(c) and not c.mort and c.id != "luciole" and Vector2(c.global_position.x - global_position.x, c.global_position.z - global_position.z).length() < 1.7 and absf(c.global_position.y - global_position.y) < 1.6:

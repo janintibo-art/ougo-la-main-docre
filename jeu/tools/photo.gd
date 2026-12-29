@@ -9,6 +9,7 @@ const VUES := {
 	"pl_geants": {"reg": "plateau", "p": Vector3(3, 0.2, 22), "l": 0.1, "t": 0.02, "r": 10.0, "c": ["marcheur"], "vers": 3.1, "att": 40},
 	"pl_marmite": {"reg": "plateau", "p": Vector3(-34, -1.5, -40), "l": 1.2, "t": -0.45, "r": 14.0, "c": ["orage"], "vers": -1.6, "f": [["orage", Vector3(-37, -1.5, -35.5)]], "att": 300},
 	"pl_rang": {"reg": "plateau", "p": Vector3(44, 0.2, -36.5), "l": 0.0, "t": -0.7, "r": 13.0, "c": ["marcheur"], "vers": 3.1, "att": 40},
+	"va_coeur": {"reg": "vallee", "p": Vector3(22.6, 0.2, -61), "l": -0.1, "t": -0.15, "r": 9.0, "c": ["bloc"], "vers": 3.1, "faits": ["auroch", "geants"], "att": 40},
 	"va_plateau": {"reg": "vallee", "p": Vector3(39, 0.2, -56), "l": 0.0, "t": -0.15, "r": 9.0, "c": ["bloc"], "vers": 3.1, "faits": ["auroch", "baleine"], "att": 40},
 	"pl_gorge": {"reg": "plateau", "p": Vector3(3, 0.2, -61), "l": 0.0, "t": -0.1, "r": 9.0, "c": ["marcheur"], "vers": 3.1, "att": 40},
 	"pl_dessus": {"reg": "plateau", "p": Vector3(0, 0.2, 0), "haut": 150.0},

@@ -5,6 +5,7 @@ signal message(texte: String, icone: String)
 const FICHIER := "user://partie.json"
 var connus: Array = []        # empreintes memorisees
 var choisi := 0
+var favoris: Array = []       # le changement rapide ne passe que par elles ; sans favorite, par toutes
 var ocre_max := 3
 var vie_max := 4
 var vie := 4
@@ -30,7 +31,7 @@ func regler(r: Dictionary) -> void: # ne prend que ce qui a le bon genre : un fi
 		if reglages[k] is float and _nombre(r.get(k)): reglages[k] = clampf(r[k], 0.0, 1.0)
 
 func neuf() -> void:
-	connus = []; choisi = 0; ocre_max = 3; vie_max = 4; vie = 4; ambres = 0; faits = {}; region = "vallee"; pos = Vector3.ZERO; joue = 0.0; change.emit()
+	connus = []; favoris = []; choisi = 0; ocre_max = 3; vie_max = 4; vie = 4; ambres = 0; faits = {}; region = "vallee"; pos = Vector3.ZERO; joue = 0.0; change.emit()
 
 func fait(id: String) -> bool: return faits.has(id)
 func faire(id: String) -> void:
@@ -41,8 +42,14 @@ func apprendre(id: String) -> bool:
 	connus.append(id); choisi = connus.size() - 1; change.emit(); return true
 
 func courant() -> String: return "" if connus.is_empty() else str(connus[choisi % connus.size()])
+func voisine(n: int) -> String: # celle d'apres (1) ou d'avant (-1) au changement rapide
+	var l := connus if favoris.is_empty() else favoris; if l.is_empty(): return ""
+	var i := l.find(courant()); return l[(0 if n > 0 else l.size() - 1) if i < 0 else posmod(i + n, l.size())]
 func tourner(n: int) -> void:
-	if connus.size() > 1: choisi = posmod(choisi + n, connus.size()); change.emit()
+	var v := voisine(n); if v != "" and v != courant(): choisi = connus.find(v); change.emit()
+func favori(id: String) -> bool: # met ou enleve ; vrai si elle vient d'etre mise
+	if favoris.has(id): favoris.erase(id); change.emit(); return false
+	favoris.append(id); change.emit(); return true
 
 func mains() -> int:
 	var n := 0
@@ -54,7 +61,7 @@ var secouru := ""             # ce que la derniere lecture a du faire : "", "sec
 func _a_cote(quoi: String) -> String: return fichier.get_basename() + "." + quoi + ".json"
 func sauver() -> bool:
 	var neuve := _a_cote("neuve"); var f := FileAccess.open(neuve, FileAccess.WRITE); if f == null: return false
-	f.store_string(JSON.stringify({"v": 1, "connus": connus, "choisi": choisi, "ocre_max": ocre_max, "vie_max": vie_max, "vie": vie, "ambres": ambres, "faits": faits, "region": region, "pos": [pos.x, pos.y, pos.z], "joue": joue})); f.close()
+	f.store_string(JSON.stringify({"v": 1, "connus": connus, "favoris": favoris, "choisi": choisi, "ocre_max": ocre_max, "vie_max": vie_max, "vie": vie, "ambres": ambres, "faits": faits, "region": region, "pos": [pos.x, pos.y, pos.z], "joue": joue})); f.close()
 	if not _saine(_lire(neuve)): return false   # disque plein, ecriture coupee : l'ancienne partie ne bouge pas
 	var avait := _saine(_lire(fichier)); if avait and DirAccess.rename_absolute(fichier, _a_cote("secours")) != OK: return false
 	if DirAccess.rename_absolute(neuve, fichier) == OK: return true
@@ -82,6 +89,7 @@ func charger() -> bool: # la partie, sinon la precedente, sinon ce qu'on peut sa
 	var n := func(k: String, defaut: int, mini_: int, maxi_: int) -> int: return clampi(int(d[k]), mini_, maxi_) if _nombre(d.get(k)) else defaut
 	connus = []
 	for c in d.connus: if c is String and Empreintes.TOUT.has(c) and not connus.has(c): connus.append(c)
+	favoris = []; if d.get("favoris") is Array: for c in d.favoris: if connus.has(c) and not favoris.has(c): favoris.append(c)
 	faits = d.faits; choisi = n.call("choisi", 0, 0, 9999); ocre_max = n.call("ocre_max", 3, 3, 99); vie_max = n.call("vie_max", 4, 4, 99); vie = clampi(n.call("vie", vie_max, 0, 99), 2, vie_max); ambres = n.call("ambres", 0, 0, 99999); joue = float(d.joue) if _nombre(d.get("joue")) else 0.0
 	region = d.region if _terre(d.get("region")) else "vallee"; var o: Vector3 = Monde.donnees(region).depart; pos = o
 	if region == d.get("region") and _place(d.get("pos")): pos = Vector3(d.pos[0], d.pos[1], d.pos[2])

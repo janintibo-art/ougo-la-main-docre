@@ -81,6 +81,7 @@ const VUES := {
 	"g_noir": {"reg": "grotte", "p": Vector3(1, 0, 22), "l": 0.2, "t": -0.65, "r": 13.0, "c": ["bloc", "champilampe"], "f": [["champilampe", Vector3(-4.3, 0.1, 22.5)], ["champilampe", Vector3(4, 0.1, 21)]], "att": 90},
 	"g_boss": {"reg": "grotte", "p": Vector3(1, 0, -34), "l": 0.2, "t": -0.5, "r": 13.0, "c": ["bloc", "champilampe"], "f": [["bloc", Vector3(0, 0.1, -37)]], "att": 60, "vers": 3.14},
 	"carte": {"p": Vector3(1.5, 0, 21), "c": ["bloc"], "faits": ["main_rouge"], "ecran": "carte"},
+	"familles": {"p": Vector3(1.5, 0, 21), "c": ["bloc"], "toutes": true, "ecran": "roue", "sel": 9, "favoris": ["bloc", "feu", "tortue", "ptero"], "att": 30},
 	"roue": {"p": Vector3(1.5, 0, 21), "c": ["bloc", "rondin", "tambour", "feu", "champilampe", "raptounet", "mammouton", "ptero"], "ecran": "roue"},
 	"apprend": {"p": Vector3(-3.0, 0, 16.6), "l": 0.4, "t": -0.45, "r": 8.0, "c": ["bloc", "tambour"], "apprend": "tambour", "vers": -2.4},
 	"visage": {"p": Vector3(1.0, 0, 20.5), "l": 0.25, "t": -0.12, "r": 3.4, "c": ["bloc"], "vers": 0.35},
@@ -273,6 +274,8 @@ func _ready() -> void:
 		if v.has("canne"): var h: Heros = j.heros; var tt: Objet = j.monde.creer_copie("tortue", v.canne, v.vers); h.copies.append(tt); h.global_position = tt.global_position + Vector3.UP * 0.7; await images(12); var pi: Objet = j.monde.creer_copie("piment", tt.global_position + Vector3(sin(v.vers) * 2.4, 1.2, cos(v.vers) * 2.4), 0.0); h.copies.append(pi); h.lie = pi; pi.lie = h; h.ecart = pi.global_position - h.global_position
 		if v.has("apprend"): j.hud.carte_empreinte(v.apprend)
 		await images(v.get("att", 26) if not v.get("ptero") else 14)
+		if v.get("toutes", false): for id in Empreintes.TOUT: Etat.apprendre(id)
+		Etat.favoris = v.get("favoris", []).duplicate()
 		if v.has("ecran"): j.hud.ecran = v.ecran; j.hud.sel = v.get("sel", 3); j.hud.t_fin = 9.0; await images(3)
 		if v.has("haut"): j.cam.far = 500; j.set_process(false); j.cam.global_position = Vector3(0, v.haut, 95); j.cam.look_at(Vector3(0, 0, 6)); j.hud.visible = false; await images(3)
 		await photo(n); j.set_process(true); j.hud.visible = true

@@ -149,11 +149,9 @@ func _jeu(S: Vector2) -> void:
 	# empreinte choisie
 	var id := Etat.courant(); var b := Vector2(S.x / 2, S.y - 92)
 	if id != "":
-		var n := Etat.connus.size()
-		if n > 1:
-			for k in [-1, 1]:
-				if n == 2 and k == -1: continue
-				var o: String = Etat.connus[posmod(Etat.choisi + k, n)]; var r := Rect2(b + Vector2(k * 112 - 36, -26), Vector2(72, 72)); peau(r, Color("#f0cfa0")); draw_texture_rect(icones[o], r.grow(-3), false, Color(1, 1, 1, 0.75))
+		for k in [1, -1]:
+			var o := Etat.voisine(k); if o == id or (k == -1 and o == Etat.voisine(1)): continue
+			var r := Rect2(b + Vector2(k * 112 - 36, -26), Vector2(72, 72)); peau(r, Color("#f0cfa0")); draw_texture_rect(icones[o], r.grow(-3), false, Color(1, 1, 1, 0.75))
 		var r2 := Rect2(b - Vector2(62, 66), Vector2(124, 124)); peau(r2, PEAU, 1.4); draw_texture_rect(icones[id], r2.grow(-5), false)
 		for k in Empreintes.TOUT[id].cout: pot(b + Vector2(-46 + k * 26, 48), true)
 		txt(Vector2(S.x / 2, S.y - 12), Empreintes.TOUT[id].nom, 22, ENCRE, HORIZONTAL_ALIGNMENT_CENTER, -1, 8)
@@ -228,12 +226,34 @@ func _menu(S: Vector2) -> void:
 		var s: String = l[i][0].call() if l[i][0] is Callable else l[i][0]; var w := maxf(330.0, police.get_string_size(s, 0, -1, 29).x + 70); var r := Rect2(S.x / 2 - w / 2, y + i * pas, w, pas - 12); zones.append(r)
 		peau(r, JAUNE if i == sel else PEAU, 1.0); txt(Vector2(S.x / 2, y + i * pas + pas / 2 + 4), s, 29, ENCRE, HORIZONTAL_ALIGNMENT_CENTER)
 		if i == sel: main_dessin(Vector2(r.position.x - 34 + sin(t * 5) * 4, r.get_center().y + 4), 23, ENCRE); main_dessin(Vector2(r.position.x - 34 + sin(t * 5) * 4, r.get_center().y + 4), 17, OCRE)
+var rangs: Array = []   # les lignes de la page des empreintes ; peu d'empreintes : une grille, sinon une ligne par famille
+func _ranger() -> void:
+	rangs = []
+	if Etat.connus.size() <= 8:
+		for i in range(0, Etat.connus.size(), 4): rangs.append(["", Etat.connus.slice(i, i + 4)])
+		return
+	for f in Empreintes.FAMILLES:
+		var l: Array = f[1].filter(func(q: String) -> bool: return Etat.connus.has(q))
+		if not l.is_empty(): rangs.append([f[0], l])
+func ordre() -> Array:
+	var l := []; for q in rangs: l.append_array(q[1])
+	return l
+func ouvrir_roue() -> void: _ranger(); ecran = "roue"; sel = maxi(ordre().find(Etat.courant()), 0)
+func favori() -> void: # met l'empreinte regardee parmi les favorites, ou l'enleve
+	var l := ordre(); if ecran == "roue" and sel < l.size(): Sons.jouer("dalle" if Etat.favori(l[sel]) else "mot", jeu.oreille(), 0.6)
 func _roue(S: Vector2) -> void:
-	draw_rect(Rect2(Vector2.ZERO, S), Color(0.16, 0.05, 0.14, 0.4)); var n := Etat.connus.size(); var col := colonnes(); var li := int(ceil(n / float(col))); var w := minf(190.0, 640.0 / maxi(li, 1)); var o := Vector2(S.x / 2 - minf(n, col) * w / 2, S.y / 2 - li * w / 2 - 50)
-	txt(Vector2(S.x / 2, o.y - 34), "Les empreintes d'Ougo", 42, Color("#fff3dc"), HORIZONTAL_ALIGNMENT_CENTER, -1, 14, ENCRE)
-	for i in n:
-		var r := Rect2(o + Vector2(i % col, i / col) * w + Vector2(10, 10), Vector2(w - 20, w - 20)); zones.append(r); peau(r, JAUNE if i == sel else PEAU, 1.4); draw_texture_rect(icones[Etat.connus[i]], r.grow(-8), false); for k in Empreintes.TOUT[Etat.connus[i]].cout: pot(r.position + Vector2(24 + k * 27, r.size.y - 20), true)
-	if n > 0: var q: Dictionary = Empreintes.TOUT[Etat.connus[clampi(sel, 0, n - 1)]]; var y := o.y + li * w + 24; var lp := maxf(800.0, police.get_string_size(q.aide, 0, -1, 23).x + 70.0); peau(Rect2(S.x / 2 - lp / 2, y, lp, 96), PEAU); txt(Vector2(S.x / 2, y + 41), q.nom, 31, OCRE, HORIZONTAL_ALIGNMENT_CENTER); txt(Vector2(S.x / 2, y + 76), q.aide, 23, ENCRE, HORIZONTAL_ALIGNMENT_CENTER)
+	draw_rect(Rect2(Vector2.ZERO, S), Color(0.16, 0.05, 0.14, 0.55)); _ranger(); var li := rangs.size(); var large: int = rangs.reduce(func(m: int, q: Array) -> int: return maxi(m, q[1].size()), 0); var familles: bool = li > 0 and rangs[0][0] != ""
+	var w := minf(180.0, 600.0 / maxi(li, 1)) if not familles else minf(140.0, 600.0 / li); var o := Vector2(S.x / 2 - large * w / 2 + (130.0 if familles else 0.0), S.y / 2 - li * w / 2 - 40); var i := 0
+	txt(Vector2(S.x / 2, o.y - 26), "Les empreintes d'Ougo", 42, Color("#fff3dc"), HORIZONTAL_ALIGNMENT_CENTER, -1, 14, ENCRE)
+	for y in li:
+		if familles: txt(Vector2(o.x - 420, o.y + (y + 0.5) * w + 9), rangs[y][0], 27, Color("#fff3dc"), HORIZONTAL_ALIGNMENT_RIGHT, 400, 10, ENCRE)
+		for x in rangs[y][1].size():
+			var id: String = rangs[y][1][x]; var r := Rect2(o + Vector2(x, y) * w + Vector2(7, 7), Vector2(w - 14, w - 14)); zones.append(r); peau(r, JAUNE if i == sel else PEAU, 1.4); draw_texture_rect(icones[id], r.grow(-8), false); i += 1
+			for k in Empreintes.TOUT[id].cout: pot(r.position + Vector2(20 + k * 25, r.size.y - 16), true)
+			if Etat.favoris.has(id): main_dessin(r.position + Vector2(r.size.x - 18, 20), 21, ENCRE); main_dessin(r.position + Vector2(r.size.x - 18, 20), 15, OCRE)
+	var l := ordre(); if l.is_empty(): return
+	var q: Dictionary = Empreintes.TOUT[l[clampi(sel, 0, l.size() - 1)]]; var y := o.y + li * w + 14; var lp := maxf(800.0, police.get_string_size(q.aide, 0, -1, 23).x + 70.0); peau(Rect2(S.x / 2 - lp / 2, y, lp, 90), PEAU); txt(Vector2(S.x / 2, y + 38), q.nom, 31, OCRE, HORIZONTAL_ALIGNMENT_CENTER); txt(Vector2(S.x / 2, y + 72), q.aide, 23, ENCRE, HORIZONTAL_ALIGNMENT_CENTER)
+	txt(Vector2(S.x / 2, y + 122), jeu.touche("favori") + (" ajouter aux favorites" if not Etat.favoris.has(l[clampi(sel, 0, l.size() - 1)]) else " enlever des favorites") + ("" if Etat.favoris.is_empty() else "      " + jeu.touche("changer") + " ne passe que par elles"), 23, Color("#fff3dc"), HORIZONTAL_ALIGNMENT_CENTER, -1, 10, ENCRE)
 func _carte(S: Vector2) -> void:
 	var r := Rect2(S / 2 - Vector2(700, 380), Vector2(1400, 760)); peau(r, Color("#f7dcb0"), 3.0); var q := Rect2(r.position + Vector2(50, 90), Vector2(610, 610)); txt(q.position + Vector2(40, -26), jeu.monde.d.nom, 32, OCRE)
 	var dc: Dictionary = jeu.monde.d.get("carte", {})
@@ -259,15 +279,24 @@ func _fin(S: Vector2) -> void: # la derniere page : une main pour chaque gardien
 	var g := clampf(t_fin * 1.2 - 4.0, 0.0, 1.0); if g > 0.0: main_dessin(c + Vector2(-70, 20), 92 * (1.35 - 0.35 * g), OCRE); main_dessin(c + Vector2(82, 34), 62 * (1.35 - 0.35 * g), Color("#c9bfe6"))
 	if g > 0.0: txt(c + Vector2(0, 112), "Ougo et le Blanc", 24, ENCRE, HORIZONTAL_ALIGNMENT_CENTER)
 	txt(Vector2(c.x, r.end.y - 70), "OUGO, la Main d'Ocre. Une aventure dessinée du bout des doigts.", 24, ENCRE, HORIZONTAL_ALIGNMENT_CENTER); txt(Vector2(c.x, r.end.y - 32), "Merci d'avoir joué. Il reste des œufs, des crayons et de l'ambre à trouver !", 20, OCRE, HORIZONTAL_ALIGNMENT_CENTER)
-func colonnes() -> int: return 4 if Etat.connus.size() <= 16 else 5
 func nav(dx: int, dy: int) -> void:
 	var n := zones.size()
 	if n == 0: return
-	sel = posmod(sel + (dy if ecran != "roue" else dx + dy * colonnes()), n) if ecran != "roue" else clampi(sel + dx + dy * colonnes(), 0, n - 1); Sons.jouer("mot", jeu.oreille(), 0.6)
+	if ecran != "roue": sel = posmod(sel + dy, n)
+	else:
+		if dx != 0: sel = clampi(sel + dx, 0, n - 1)
+		if dy != 0: # la ligne d'a cote, a la meme place ou au bout
+			var y := 0; var x := sel; 
+			while y < rangs.size() - 1 and x >= rangs[y][1].size(): x -= rangs[y][1].size(); y += 1
+			var y2 := clampi(y + dy, 0, rangs.size() - 1); 
+			if y2 != y:
+				sel = mini(x, rangs[y2][1].size() - 1)
+				for k in y2: sel += rangs[k][1].size()
+	Sons.jouer("mot", jeu.oreille(), 0.6)
 func survol(p: Vector2) -> bool:
 	for i in zones.size(): if zones[i].has_point(p): sel = i; return true
 	return false
 func valider() -> void:
 	if ecran in ["menu", "titre"] and sel < menu.l.size(): Sons.jouer("dalle", jeu.oreille(), 0.5); menu.l[sel][1].call()
-	elif ecran == "roue": Etat.choisi = sel; Etat.change.emit(); jeu.fermer()
+	elif ecran == "roue": Etat.choisi = maxi(Etat.connus.find(ordre()[clampi(sel, 0, ordre().size() - 1)]), 0); Etat.change.emit(); jeu.fermer()
 	elif ecran in ["carte", "fin"]: jeu.fermer()

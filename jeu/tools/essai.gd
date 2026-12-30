@@ -438,7 +438,7 @@ func e47() -> void: # vieilles parties, dialogues interrompus, affichage plein
 	await partie("vallee", Vector3(2.6, 0, 17.0), ["bloc"], ["voyage_foret_village"]); await tourner(2.6, 18.6); await coup("agir", 10); verif("un dialogue s'ouvre", not j.hud.lignes.is_empty() and h.bloque); j.pause(); j.fermer(); verif("apres la pause, Ougo ecoute encore", h.bloque and not j.hud.lignes.is_empty()); await lire(); await tic(5); verif("puis il est libre", not h.bloque)
 	await tourner(2.6, 18.6); await coup("agir", 10); j.pause(); j.voyager(); j.hud.menu.l[0][1].call(); await tic(180); h = j.heros; verif("voyager ferme le dialogue", j.monde.nom == "foret" and j.hud.lignes.is_empty() and not h.bloque)
 	var v := SubViewport.new(); v.size = Vector2i(1600, 900); add_child(v); j.hud.reparent(v)
-	for nb in [4, 11, 12, 13, 14, 15, 16, 17]:
+	for nb in [4, 8, 9, 13, 17, 24, 32]:
 		Etat.connus = Array(Empreintes.TOUT.keys().slice(0, nb), TYPE_STRING, "", null) if Etat.connus.is_typed() else Empreintes.TOUT.keys().slice(0, nb); j.hud.ecran = "roue"; j.hud.queue_redraw(); await tic(6); var r0: Rect2 = j.hud.zones[0]; var r1: Rect2 = j.hud.zones[-1]; verif("roue a %d empreintes : dans l'ecran (%.0f a %.0f)" % [nb, r0.position.y, r1.end.y], r0.position.y > 88.0 and r1.end.y < 760.0)
 	for id in Empreintes.TOUT: var l: float = j.hud.police.get_string_size(Empreintes.TOUT[id].aide, 0, -1, 23).x; verif("aide de %s : %.0f" % [id, l], l < 1150.0) if l >= 1150.0 else null
 	j.hud.ecran = ""; j.hud.reparent(j.couche)
@@ -1586,3 +1586,16 @@ func e178() -> void: # le numero d'une perle d'ambre est dans les parties sauvee
 	if OS.has_environment("PERLES"): var o := FileAccess.open(f, FileAccess.WRITE); o.store_string(JSON.stringify(la)); o.close(); sues = la
 	verif("toutes les terres sont suivies : %d" % la.size(), la.size() == sues.size() and la.size() > 15)
 	for n in sues: verif("%s : %d perles, dans le meme ordre" % [n, la[n].size()], str(JSON.parse_string(JSON.stringify(la[n]))).left(str(sues[n]).length() - 1) == str(sues[n]).left(-1))
+func e179() -> void: # les empreintes par familles, et les favorites
+	var vues := []; for f in Empreintes.FAMILLES: vues.append_array(f[1])
+	verif("chaque empreinte a une seule famille : %d" % vues.size(), vues.size() == Empreintes.TOUT.size() and Empreintes.TOUT.keys().all(func(q: String) -> bool: return vues.count(q) == 1))
+	await partie("vallee", Vector3(0, 0, 20), Empreintes.TOUT.keys()); choisir("feu"); j.commun(false, false, true, false, false); await tic(4); var hu: Hud = j.hud; var l := hu.ordre(); verif("la page s'ouvre sur l'empreinte en main", hu.ecran == "roue" and l.size() == 32 and l[hu.sel] == "feu" and hu.zones.size() == 32)
+	var atteints := {}; hu.sel = 0; for i in 40: atteints[l[hu.sel]] = true; hu.nav(1, 0)
+	verif("a droite, on passe par toutes : %d" % atteints.size(), atteints.size() == 32); hu.sel = 0; for i in 4: hu.nav(0, 1)
+	verif("en bas, quatre familles plus loin : %s" % l[hu.sel], l[hu.sel] == "raptounet"); hu.nav(0, 1); verif("la derniere ligne arrete", l[hu.sel] == "raptounet"); hu.sel = l.find("nautile"); hu.nav(0, 1); hu.nav(0, 1); verif("une ligne plus courte prend le bout : %s" % l[hu.sel], l[hu.sel] == "miroir"); hu.nav(0, -1); hu.nav(0, -1); hu.nav(0, -1); hu.nav(0, -1); verif("en haut : %s" % l[hu.sel], l[hu.sel] == "marcheur")
+	for q in ["bloc", "tortue", "ptero"]: hu.sel = l.find(q); hu.favori()
+	verif("trois favorites", Etat.favoris == ["bloc", "tortue", "ptero"]); hu.sel = l.find("tortue"); hu.valider(); await tic(3); verif("choisir ferme la page", hu.ecran == "" and Etat.courant() == "tortue"); var suite := []; for i in 3: Etat.tourner(1); suite.append(Etat.courant())
+	verif("la molette ne passe que par elles : %s" % [suite], suite == ["ptero", "bloc", "tortue"]); choisir("miroir"); verif("depuis une autre, on revient aux favorites", Etat.voisine(1) == "bloc" and Etat.voisine(-1) == "ptero"); Etat.tourner(-1); verif("en arriere", Etat.courant() == "ptero")
+	Etat.sauver(); Etat.neuf(); verif("partie neuve sans favorite", Etat.favoris.is_empty()); verif("les favorites sont dans la partie", Etat.charger() and Etat.favoris == ["bloc", "tortue", "ptero"]); for q in ["bloc", "tortue", "ptero"]: Etat.favori(q)
+	choisir("bloc"); Etat.tourner(1); verif("sans favorite, toutes, comme avant : %s" % Etat.courant(), Etat.favoris.is_empty() and Etat.courant() == "rondin"); Etat.tourner(-1); Etat.tourner(-1); verif("et en arriere : %s" % Etat.courant(), Etat.courant() == Etat.connus[-1])
+	j.auto = false; Etat.choisi = 0; j.commun(false, false, true, false, false); await tic(4); await manette(JOY_BUTTON_X); verif("X a la manette met la favorite", Etat.favoris == ["bloc"] and hu.ecran == "roue"); var c := InputEventMouseButton.new(); c.button_index = MOUSE_BUTTON_RIGHT; c.pressed = true; c.position = hu.zones[1].get_center(); j._input(c); await tic(3); verif("clic droit aussi : %s" % [Etat.favoris], Etat.favoris == ["bloc", l[1]]); j.fermer(); j.auto = true; Input.mouse_mode = Input.MOUSE_MODE_VISIBLE

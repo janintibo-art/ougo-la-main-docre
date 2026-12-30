@@ -75,6 +75,7 @@ Le jeu a été essayé sur un vrai Quest 2, où il fonctionne bien. Le Quest 3 e
 | Toucher, parler, ouvrir | E | X | B |
 | Peindre | clic gauche | Y | gâchette droite, à l'endroit visé |
 | Changer d'empreinte | molette, ou Tab | LB et RB | stick droit haut et bas, ou X |
+| Favorite, dans la page des empreintes | clic droit, ou E | X | prise droite |
 | Liane | clic droit | RT | prise droite |
 | Inverser la liane | F | LT | prise gauche |
 | Tout effacer | R | B | gâchette gauche |

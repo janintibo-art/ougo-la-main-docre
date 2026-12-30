@@ -1,6 +1,12 @@
 class_name Empreintes
 # Catalogue des choses qu'Ougo sait recopier. Ajouter une ligne ici suffit pour une nouvelle empreinte.
 # cout = pots d'ocre, d = distance de pose devant Ougo, boite = taille de collision, h = centre de la boite
+const FAMILLES := [   # pour la page des empreintes ; chaque empreinte est dans une seule famille (essai e179)
+	["Grimper et peser", ["bloc", "tambour", "graine", "grenouille", "geyser", "marcheur"]],
+	["Traverser", ["rondin", "filant", "lianepont", "tortue", "nuagedodu", "bulle", "nautile"]],
+	["Porter et voler", ["ptero", "scarabee", "glacon", "traineau", "chouette", "crabe", "oeufballon"]],
+	["Feu et lumière", ["feu", "champilampe", "luciole", "piment", "orage", "miroir"]],
+	["Amis et souffles", ["raptounet", "mammouton", "grillon", "os", "coquille", "eventail"]]]
 const TOUT := {
 	"bloc": {"nom": "Bloc de pierre", "cout": 1, "d": 1.45, "boite": Vector3(1.18, 1.2, 1.18), "h": 0.6, "aide": "Pour grimper, ou pour peser sur une dalle."},
 	"rondin": {"nom": "Rondin", "cout": 1, "d": 2.6, "boite": Vector3(0.8, 0.8, 3.8), "h": 0.42, "flotte": true, "aide": "Il flotte. Pose-le sur l'eau pour traverser."},

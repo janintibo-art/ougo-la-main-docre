@@ -135,7 +135,7 @@ func evanoui() -> void:
 func objectif() -> String: return monde.region.objectif(monde)
 
 # ------------------------------------------------------------ commandes
-const NOMS := {"agir": ["E", "X", "B"], "saut": ["Espace", "A", "A"], "peindre": ["Clic", "Y", "Gâchette"], "liane": ["Clic droit", "RT", "Prise droite"], "inverse": ["F", "LT", "Prise gauche"]}
+const NOMS := {"agir": ["E", "X", "B"], "saut": ["Espace", "A", "A"], "peindre": ["Clic", "Y", "Gâchette"], "liane": ["Clic droit", "RT", "Prise droite"], "inverse": ["F", "LT", "Prise gauche"], "favori": ["Clic droit", "X", "Prise droite"], "changer": ["Molette", "LB et RB", "Stick droit"]}
 func touche(n: String) -> String: return "[" + NOMS[n][2 if vr else (1 if manette else 0)] + "]"
 func _touches() -> void:
 	var c := {"haut": [KEY_W, KEY_UP], "bas": [KEY_S, KEY_DOWN], "gauche": [KEY_A, KEY_LEFT], "droite": [KEY_D, KEY_RIGHT], "saut": [KEY_SPACE], "agir": [KEY_E], "effacer": [KEY_R], "inverse": [KEY_F], "roue": [KEY_TAB], "carte": [KEY_M], "pause": [KEY_ESCAPE], "valider": [KEY_ENTER], "suivant": [KEY_C], "precedent": [KEY_X], "peindre": [], "liane": []}
@@ -163,6 +163,7 @@ func _input(ev: InputEvent) -> void:
 	if hud.ecran != "":
 		if ev is InputEventMouseButton:
 			if ev.pressed and ev.button_index == MOUSE_BUTTON_LEFT and (hud.survol(ev.position) or hud.ecran in ["carte", "fin"]): hud.valider()
+			elif ev.pressed and ev.button_index == MOUSE_BUTTON_RIGHT and hud.survol(ev.position): hud.favori()
 			return
 		if ev is InputEventJoypadButton and ev.button_index in [JOY_BUTTON_DPAD_UP, JOY_BUTTON_DPAD_DOWN, JOY_BUTTON_DPAD_LEFT, JOY_BUTTON_DPAD_RIGHT]:
 			if ev.pressed: hud.nav(int(ev.button_index == JOY_BUTTON_DPAD_RIGHT) - int(ev.button_index == JOY_BUTTON_DPAD_LEFT), int(ev.button_index == JOY_BUTTON_DPAD_DOWN) - int(ev.button_index == JOY_BUTTON_DPAD_UP))
@@ -173,6 +174,7 @@ func _input(ev: InputEvent) -> void:
 			if dx != 0 or dy != 0: stick_nav = t + 0.22
 		if dx != 0 or dy != 0: hud.nav(dx, dy)
 		elif ev.is_action_pressed("valider") or ev.is_action_pressed("saut"): hud.valider()
+		elif ev.is_action_pressed("agir") and hud.ecran == "roue": hud.favori()
 		elif ev.is_action_pressed("pause") or ev.is_action_pressed("roue") or ev.is_action_pressed("carte") or (ev is InputEventJoypadButton and ev.is_action_pressed("effacer")):
 			if joue: fermer()
 		return
@@ -184,7 +186,7 @@ func _input(ev: InputEvent) -> void:
 func commun(suiv: bool, prec: bool, roue: bool, carte: bool, pau: bool) -> void:
 	if suiv: Etat.tourner(1)
 	if prec: Etat.tourner(-1)
-	if roue and not Etat.connus.is_empty(): get_tree().paused = true; hud.sel = Etat.choisi; hud.ecran = "roue"; Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	if roue and not Etat.connus.is_empty(): get_tree().paused = true; hud.ouvrir_roue(); Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	elif carte: get_tree().paused = true; hud.ecran = "carte"; Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	elif pau: pause()
 

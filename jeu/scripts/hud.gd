@@ -14,6 +14,14 @@ func _ready() -> void:
 	police = FontVariation.new(); police.base_font = ThemeDB.fallback_font; police.variation_embolden = 0.75; police.spacing_glyph = 1
 	for n in TERRES: if ResourceLoader.exists("res://images/carte_%s.png" % n): cartes[n] = load("res://images/carte_%s.png" % n)
 	for id in Empreintes.TOUT: _icone(id)
+	_figer()
+func _figer() -> void: # une fois les photos prises, on garde les images et on rend la memoire des trente-deux petits decors
+	if DisplayServer.get_name() == "headless": return
+	for i in 3: await RenderingServer.frame_post_draw
+	for id in Empreintes.TOUT:
+		var v: SubViewport = photos[id]; var im := v.get_texture().get_image(); if im == null or im.is_empty(): continue
+		icones[id] = ImageTexture.create_from_image(im); photos.erase(id); v.queue_free(); queue_redraw(); await RenderingServer.frame_post_draw
+var photos := {}
 func _icone(id: String) -> void: # photo du modele, prise une seule fois
 	var v := SubViewport.new(); v.size = Vector2i(192, 192); v.transparent_bg = true; v.own_world_3d = true; v.msaa_3d = Viewport.MSAA_4X; v.render_target_update_mode = SubViewport.UPDATE_ONCE; add_child(v)
 	var o := Modele.creer(id, 0.0, 0.03); v.add_child(o); Modele.param(o, "vif", 1.0); o.rotation.y = 0.55 if id != "rondin" else 1.0; if id == "filant": o.rotation.x = 0.5
@@ -22,7 +30,7 @@ func _icone(id: String) -> void: # photo du modele, prise une seule fois
 	var c := Camera3D.new(); c.projection = Camera3D.PROJECTION_ORTHOGONAL; c.size = b.size.length() * 0.80; v.add_child(c); c.position = b.get_center() + Vector3(0, 3.0, 6.0); c.look_at_from_position(c.position, b.get_center())
 	if id == "bulle": for m in Modele.maillages(o): var f := StandardMaterial3D.new(); f.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED; f.albedo_color = Color("#8fe3f2"); var g := StandardMaterial3D.new(); g.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED; g.albedo_color = ENCRE; g.cull_mode = BaseMaterial3D.CULL_FRONT; g.grow = true; g.grow_amount = 0.06; f.next_pass = g; m.material_override = f   # transparente, elle ne se verrait pas sur la carte
 	if id == "bulle": for q in [[Vector3(-0.42, 0.50, 0.95), 0.20], [Vector3(-0.12, 0.72, 0.95), 0.09]]: var r := MeshInstance3D.new(); var s := SphereMesh.new(); s.radius = q[1]; s.height = q[1] * 2.0; r.mesh = s; var f := StandardMaterial3D.new(); f.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED; f.no_depth_test = true; f.render_priority = 1; f.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA; r.material_override = f; v.add_child(r); r.position = b.get_center() + q[0]
-	var l := DirectionalLight3D.new(); l.rotation_degrees = Vector3(-40, 30, 0); l.light_energy = 0.9; v.add_child(l); var w := WorldEnvironment.new(); var e := Environment.new(); e.background_mode = Environment.BG_COLOR; e.background_color = Color(0, 0, 0, 0); e.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR; e.ambient_light_color = Color("#b0a4f0"); e.ambient_light_energy = 0.7; w.environment = e; v.add_child(w); icones[id] = v.get_texture()
+	var l := DirectionalLight3D.new(); l.rotation_degrees = Vector3(-40, 30, 0); l.light_energy = 0.9; v.add_child(l); var w := WorldEnvironment.new(); var e := Environment.new(); e.background_mode = Environment.BG_COLOR; e.background_color = Color(0, 0, 0, 0); e.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR; e.ambient_light_color = Color("#b0a4f0"); e.ambient_light_energy = 0.7; w.environment = e; v.add_child(w); icones[id] = v.get_texture(); photos[id] = v
 
 func _process(dt: float) -> void:
 	size = get_viewport_rect().size; t += dt; avis_t = maxf(0, avis_t - dt); g_t = maxf(0, g_t - dt)

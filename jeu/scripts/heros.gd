@@ -353,11 +353,13 @@ func peindre() -> void:
 		return
 	if not sur_lui and is_instance_valid(pointille) and pointille and not pointille.fini and pointille.accepte(id) and pointille.d.e != id: Sons.jouer("non", global_position); m.eclaboussure(pointille.global_position + Vector3.UP * 0.6, Color("#cfc8e6"), 10); m.hud.toast("Non, ce n'est pas ça. La peinture coule et s'en va."); return
 	if not sur_lui and is_instance_valid(pointille) and pointille and not pointille.fini and pointille.d.e == id: geste = 0.45; Sons.jouer("peindre", global_position); pointille._remplir(null, self); pointille = null; return
-	if id in ["tortue", "geyser"]: var porte := _dessous(); for c in copies.duplicate(): if c.id == id and c not in porte: copies.erase(c); c.effacer()   # une seule tortue, un seul geyser a la fois
 	var garde: Array = (_dessous() if m.lave or m.nues or sur_nuage > 0.0 else []) + ([a_nouer] if id in ["oeufballon", "bulle"] and is_instance_valid(a_nouer) and a_nouer else [bulle] if sous and is_instance_valid(bulle) else [])   # au-dessus de la lave, ce qui porte Ougo ne s'efface pas
+	var reste := int(i.cout); for c in copies: if c in garde: reste += int(Empreintes.TOUT[c.id].cout)
+	if reste > Etat.ocre_max: Sons.jouer("non", global_position); m.hud.toast("Il ne reste que ce qui porte Ougo. Descends d'abord !"); return   # on refuse avant d'effacer quoi que ce soit
+	if id in ["tortue", "geyser"]: var porte := _dessous(); for c in copies.duplicate(): if c.id == id and c not in porte: copies.erase(c); c.effacer()   # une seule tortue, un seul geyser a la fois
 	while cout_total() + int(i.cout) > Etat.ocre_max and not copies.is_empty(): # la plus ancienne s'efface
 		var vieille: Node3D = null; for c in copies: if c not in garde: vieille = c; break
-		if vieille == null: Sons.jouer("non", global_position); m.hud.toast("Il ne reste que ce qui porte Ougo. Descends d'abord !"); return
+		if vieille == null: return
 		copies.erase(vieille); vieille.effacer()
 	var o: Node3D = m.creer_pont(travee[0], travee[1]) if i.get("pont", false) else m.creer_copie(id, pose_pos if not sur_lui else global_position + Vector3.UP * 1.6 + (devant() * 0.8 if id == "luciole" else Vector3.ZERO), corps.rotation.y if not fantome or sur_lui else fantome.rotation.y)
 	if id == "bulle": o.tenir(a_nouer if is_instance_valid(a_nouer) and a_nouer else self)

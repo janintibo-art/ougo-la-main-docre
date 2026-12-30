@@ -23,7 +23,11 @@ func _ready() -> void:
 	if finesse < 2: Engine.max_physics_steps_per_frame = 3; get_viewport().mesh_lod_threshold = [5.0, 3.0][finesse]; RenderingServer.directional_shadow_atlas_set_size([1024, 2048][finesse], true); RenderingServer.directional_soft_shadow_filter_set_quality(RenderingServer.SHADOW_QUALITY_HARD if finesse == 0 else RenderingServer.SHADOW_QUALITY_SOFT_VERY_LOW)
 	if FileAccess.file_exists("user://reglages.json"):
 		var r: Variant = JSON.parse_string(FileAccess.get_file_as_string("user://reglages.json"))
-		if r is Dictionary: reglages.merge(r, true)
+		if r is Dictionary: regler(r)
+func regler(r: Dictionary) -> void: # ne prend que ce qui a le bon genre : un fichier abime ne casse rien
+	for k in reglages:
+		if reglages[k] is bool: if r.get(k) is bool: reglages[k] = r[k]
+		if reglages[k] is float and _nombre(r.get(k)): reglages[k] = clampf(r[k], 0.0, 1.0)
 
 func neuf() -> void:
 	connus = []; choisi = 0; ocre_max = 3; vie_max = 4; vie = 4; ambres = 0; faits = {}; region = "vallee"; pos = Vector3.ZERO; joue = 0.0; change.emit()
@@ -52,9 +56,11 @@ func sauver() -> bool:
 	var neuve := _a_cote("neuve"); var f := FileAccess.open(neuve, FileAccess.WRITE); if f == null: return false
 	f.store_string(JSON.stringify({"v": 1, "connus": connus, "choisi": choisi, "ocre_max": ocre_max, "vie_max": vie_max, "vie": vie, "ambres": ambres, "faits": faits, "region": region, "pos": [pos.x, pos.y, pos.z], "joue": joue})); f.close()
 	if not _saine(_lire(neuve)): return false   # disque plein, ecriture coupee : l'ancienne partie ne bouge pas
-	if _saine(_lire(fichier)): DirAccess.rename_absolute(fichier, _a_cote("secours"))
-	return DirAccess.rename_absolute(neuve, fichier) == OK
-func existe() -> bool: return FileAccess.file_exists(fichier) or FileAccess.file_exists(_a_cote("secours"))
+	var avait := _saine(_lire(fichier)); if avait and DirAccess.rename_absolute(fichier, _a_cote("secours")) != OK: return false
+	if DirAccess.rename_absolute(neuve, fichier) == OK: return true
+	if avait: DirAccess.copy_absolute(_a_cote("secours"), fichier)   # la mise en place a rate : la partie d'avant reprend sa place
+	return false
+func existe() -> bool: return FileAccess.file_exists(fichier) or FileAccess.file_exists(_a_cote("secours")) or _saine(_lire(_a_cote("neuve")))
 func oublier() -> void: for f in [fichier, _a_cote("secours"), _a_cote("neuve"), _a_cote("abimee")]: if FileAccess.file_exists(f): DirAccess.remove_absolute(f)
 func _lire(f: String) -> Dictionary:
 	if not FileAccess.file_exists(f): return {}
@@ -65,7 +71,7 @@ func _place(x: Variant) -> bool: return x is Array and x.size() == 3 and x.all(f
 func _saine(d: Dictionary) -> bool:
 	return d.get("connus") is Array and d.get("faits") is Dictionary and _terre(d.get("region")) and _place(d.get("pos")) and ["choisi", "ocre_max", "vie_max", "vie", "ambres"].all(func(k: String) -> bool: return _nombre(d.get(k)))
 func charger() -> bool: # la partie, sinon la precedente, sinon ce qu'on peut sauver du fichier abime
-	secouru = ""; var d := _lire(fichier)
+	secouru = ""; var d := _lire(fichier); if not FileAccess.file_exists(fichier): d = _lire(_a_cote("neuve"))   # coupure juste avant la mise en place : la plus recente est encore a cote
 	if not _saine(d):
 		if FileAccess.file_exists(fichier): DirAccess.copy_absolute(fichier, _a_cote("abimee"))   # gardee a part : rien n'est jete
 		var s := _lire(_a_cote("secours"))
@@ -79,6 +85,7 @@ func charger() -> bool: # la partie, sinon la precedente, sinon ce qu'on peut sa
 	faits = d.faits; choisi = n.call("choisi", 0, 0, 9999); ocre_max = n.call("ocre_max", 3, 3, 99); vie_max = n.call("vie_max", 4, 4, 99); vie = clampi(n.call("vie", vie_max, 0, 99), 2, vie_max); ambres = n.call("ambres", 0, 0, 99999); joue = float(d.joue) if _nombre(d.get("joue")) else 0.0
 	region = d.region if _terre(d.get("region")) else "vallee"; var o: Vector3 = Monde.donnees(region).depart; pos = o
 	if region == d.get("region") and _place(d.get("pos")): pos = Vector3(d.pos[0], d.pos[1], d.pos[2])
+	var bord: float = Monde.donnees(region).get("taille", 160.0) / 2.0 + 2.0; if absf(pos.x) > bord or absf(pos.z) > bord: pos = o   # hors de la carte : on reprend a l'entree
 	change.emit(); return true
 func garder_reglages() -> void:
 	var f := FileAccess.open("user://reglages.json", FileAccess.WRITE)

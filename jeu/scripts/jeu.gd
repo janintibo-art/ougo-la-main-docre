@@ -7,7 +7,7 @@ var premiere_personne := false:
 var lacet := 0.0; var tangage := -0.62; var recul := 9.0; var pivot := Vector3.ZERO; var recul_vu := 9.0; var hausse := 0.0; var leve := 0.0; var t := 0.0; var stick_nav := 0.0
 
 func _ready() -> void:
-	process_mode = PROCESS_MODE_ALWAYS; auto = OS.get_cmdline_user_args().size() > 0 or get_parent() != get_tree().root
+	process_mode = PROCESS_MODE_ALWAYS; auto = get_parent() != get_tree().root or OS.get_cmdline_user_args().has("controle") or OS.get_cmdline_user_args().has("faux_casque")
 	_touches(); hud = Hud.new(); hud.jeu = self
 	var x := XRServer.find_interface("OpenXR"); var casque := x != null and x.is_initialized()
 	if casque or OS.get_cmdline_user_args().has("faux_casque"):
@@ -58,10 +58,13 @@ func aller(n: String, ou: Variant = null, cap := PI) -> void:
 	charger(n, ou); heros.corps.rotation.y = cap; lacet = wrapf(cap + PI, -PI, PI); hud.toast(monde.d.nom); Etat.faire("vu_" + n); garder()
 	if vr: vr.cap = lacet; vr.recentrer()
 	w = create_tween(); w.tween_property(hud, "voile", 0.0, 0.7); occupe = false
-func garder() -> void:
-	if heros == null or auto: return
-	Etat.region = monde.nom; Etat.pos = heros.sur; _abri(monde.d); if not Etat.sauver(): hud.toast("La partie n'a pas pu être sauvée. Le disque est peut-être plein.")
-	Etat.region = monde.nom
+func garder() -> bool:
+	if heros == null or auto: return true
+	Etat.region = monde.nom; Etat.pos = heros.sur; _abri(monde.d); var bon := Etat.sauver(); if not bon: hud.toast("La partie n'a pas pu être sauvée. Le disque est peut-être plein.")
+	Etat.region = monde.nom; return bon
+func sortir() -> void: # on ne quitte jamais une partie sans dire qu'elle n'est pas sauvee
+	if garder(): titre(); return
+	hud.ouvrir_menu("Ta partie n'a pas pu être sauvée", [["Réessayer", sortir], ["Continuer à jouer", fermer], ["Quitter sans sauver", titre]])
 func _abri(d: Dictionary) -> void: # chez un gardien deja soigne, on reprendra dehors
 	var a: Array = d.get("abri", [])
 	if not a.is_empty() and Etat.fait(a[0]) and Vector2(Etat.pos.x, Etat.pos.z).distance_to(a[1]) < a[2]: Etat.region = a[3]; Etat.pos = a[4]
@@ -89,7 +92,7 @@ func pause() -> void:
 	if vr: l.append([func() -> String: return "Vue : " + ("dans la peau d'Ougo" if premiere_personne else "maquette"), vr.changer_vue]); l.append([func() -> String: return "Caméra : " + ("douce" if Etat.reglages.vr_doux else "par sauts (confort)"), func() -> void: Etat.reglages.vr_doux = not Etat.reglages.vr_doux; Etat.garder_reglages()]); l.append([func() -> String: return "Tourner : " + ("en continu" if Etat.reglages.vr_tourne else "par crans (confort)"), func() -> void: Etat.reglages.vr_tourne = not Etat.reglages.vr_tourne; Etat.garder_reglages()]); l.append(["Recentrer", vr.recentrer])
 	else: l.append(["Plein écran", plein])
 	if not pierres().is_empty() and not monde.d.get("sombre", false): l.insert(2, ["Voyager", voyager])
-	l.append(["Commandes", commandes]); l.append(["Sauver et revenir au titre", func() -> void: garder(); titre()]); hud.ouvrir_menu("Pause" if Etat.finesse == 2 else "Pause (%d images/s)" % cadence, l)
+	l.append(["Commandes", commandes]); l.append(["Sauver et revenir au titre", sortir]); hud.ouvrir_menu("Pause" if Etat.finesse == 2 else "Pause (%d images/s)" % cadence, l)
 func _regle(n: String) -> void: Etat.reglages[n] = fposmod(Etat.reglages[n] + 0.2, 1.2) if Etat.reglages[n] < 0.99 else 0.0; Etat.reglages[n] = snappedf(Etat.reglages[n], 0.2); Sons.regler(); Etat.garder_reglages()
 func plein() -> void: DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_WINDOWED if DisplayServer.window_get_mode() == DisplayServer.WINDOW_MODE_FULLSCREEN else DisplayServer.WINDOW_MODE_FULLSCREEN)
 func quitter() -> void: get_tree().quit()

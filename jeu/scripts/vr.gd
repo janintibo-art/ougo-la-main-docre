@@ -1,6 +1,7 @@
 class_name Vr extends XROrigin3D
 # Casque. Deux vues : la maquette (le monde est une table vivante) et « dans la peau d'Ougo ».
 const MAQUETTE := 5.0
+const FIN := 1.2   # Quest 3 seul : l'image demandee par le casque est plus petite que ses ecrans, on la calcule un peu plus grande
 var jeu; var hud: Hud; var reel := false; var cam: XRCamera3D; var G: XRController3D; var D: XRController3D
 var vue: SubViewport; var ecran: MeshInstance3D; var rayon: MeshInstance3D; var cible: MeshInstance3D; var outils: Array[Node3D] = []
 var cap := 0.0; var ancre := Vector3.ZERO; var tete0 := Vector3(0, 1.6, 0); var cap0 := 0.0; var avant := {}; var cran := false; var cran_y := false; var nav := 0.0; var voile: MeshInstance3D; var noir := 0.0; var tunnel := 0.0; var haut := 0.0; var recentre := 3; var t := 0.0; var accroche := false; var tourne := false
@@ -9,7 +10,7 @@ func _ready() -> void:
 	G = XRController3D.new(); G.tracker = "left_hand"; G.pose = "aim"; D = XRController3D.new(); D.tracker = "right_hand"; D.pose = "aim"; add_child(G); add_child(D)
 	for c in [G, D]: var o := Modele.creer("main", 0.0, 0.02); o.rotation = Vector3(-PI / 2, 0, 0); Modele.param(o, "couleur", Color("#ff5a30") if c == D else Color("#f3a878")); o.set_meta("e", 0.10); for q in Modele.maillages(o): q.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; c.add_child(o); outils.append(o)
 	vue = SubViewport.new(); vue.size = Vector2i(1600, 900); vue.transparent_bg = true; vue.render_target_update_mode = SubViewport.UPDATE_ALWAYS; add_child(vue); vue.add_child(hud)
-	ecran = MeshInstance3D.new(); ecran.top_level = true; var q := QuadMesh.new(); q.size = Vector2(1.6, 0.9); ecran.mesh = q; var m := StandardMaterial3D.new(); m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED; m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA; m.albedo_texture = vue.get_texture(); m.no_depth_test = true; m.render_priority = 20; m.disable_fog = true; ecran.material_override = m; add_child(ecran)
+	ecran = MeshInstance3D.new(); ecran.top_level = true; var q := QuadMesh.new(); q.size = Vector2(1.6, 0.9); ecran.mesh = q; var m := ShaderMaterial.new(); m.shader = preload("res://shaders/panneau_vr.gdshader"); m.set_shader_parameter("page", vue.get_texture()); m.set_shader_parameter("points", 4 if Etat.finesse == 0 else 8); m.render_priority = 20; ecran.material_override = m; ecran.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; add_child(ecran)
 	rayon = _trait(Color("#ffb347")); cible = MeshInstance3D.new(); cible.top_level = true; var to := TorusMesh.new(); to.inner_radius = 0.30; to.outer_radius = 0.42; cible.mesh = to; cible.material_override = rayon.material_override; cible.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; add_child(cible)
 	voile = MeshInstance3D.new(); var s := SphereMesh.new(); s.radius = 0.3; s.height = 0.6; s.flip_faces = true; voile.mesh = s; var mv := ShaderMaterial.new(); mv.shader = preload("res://shaders/voile_vr.gdshader"); mv.render_priority = 30; voile.material_override = mv; cam.add_child(voile)
 	var x := XRServer.find_interface("OpenXR")
@@ -17,7 +18,7 @@ func _ready() -> void:
 	if reel and x and x.has_signal("session_stopping"): x.session_stopping.connect(func() -> void: if jeu.joue: jeu.garder())   # sortie par le menu du casque
 	if reel and x and x.has_signal("session_visible"): x.session_visible.connect(func() -> void: if jeu.joue and hud.ecran == "" and hud.lignes.is_empty() and not get_tree().paused: jeu.pause())   # le menu du casque est ouvert : le jeu attend
 	if reel and x: x.session_begun.connect(_cadence.bind(x)); if x.has_signal("refresh_rate_changed"): x.refresh_rate_changed.connect(func(_f: float) -> void: _cadence(x))
-	if reel and Etat.finesse < 2: var ecr := get_viewport(); ecr.vrs_mode = Viewport.VRS_XR; ecr.msaa_3d = Viewport.MSAA_2X if Etat.finesse == 0 else Viewport.MSAA_4X; nettete()
+	if reel and Etat.finesse < 2: var ecr := get_viewport(); ecr.vrs_mode = Viewport.VRS_XR; ecr.msaa_3d = Viewport.MSAA_2X if Etat.finesse == 0 else Viewport.MSAA_4X; nettete(); if Etat.finesse == 1 and x: x.render_target_size_multiplier = FIN   # avant la premiere image, et jamais change ensuite : sinon les bords alleges ne marchent plus
 	world_scale = MAQUETTE
 func _trait(c: Color) -> MeshInstance3D:
 	var r := MeshInstance3D.new(); r.top_level = true; var cy := CylinderMesh.new(); cy.top_radius = 0.02; cy.bottom_radius = 0.02; cy.height = 1.0; cy.radial_segments = 6; r.mesh = cy; var m := StandardMaterial3D.new(); m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED; m.albedo_color = c; r.material_override = m; r.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; add_child(r); return r

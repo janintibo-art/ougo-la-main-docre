@@ -1,4 +1,4 @@
-**Version 1.1.1**, une image plus nette sur Quest 3. L'aventure est complète, avec ses dix terres.
+**Version 1.1.2**, un menu qui ne tremble plus au casque. L'aventure est complète, avec ses dix terres.
 
 **Un jeu d'aventure et d'énigmes, pour PC Windows, PC VR, Quest 2 et Quest 3.** Ougo est un petit homme préhistorique. Sa main d'ocre se souvient des choses qu'elle touche, et il les repeint où il veut pour résoudre les énigmes.
 
@@ -9,6 +9,11 @@
 - `OUGO-Quest.apk` : pour un Quest 2, un Quest 3 ou un Quest 3S, sans PC. À installer avec SideQuest. Il s'installe par-dessus la version d'avant, en gardant la partie.
 
 Un seul fichier suffit, et ceux du PC ne s'installent pas. Les commandes sont dans le menu « Commandes » du jeu. Une partie commencée avec une version d'avant continue dans celle-ci.
+
+**Corrigé dans la 1.1.2**
+
+- Au casque, les lettres du menu et des panneaux sont lissées : elles n'ondulent plus quand la tête bouge.
+- Sur Quest 3 sans PC, l'image est calculée un peu plus grande, donc plus fine partout.
 
 **Changé dans la 1.1.1**
 

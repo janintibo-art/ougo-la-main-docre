@@ -19,6 +19,10 @@ sed -i -E 's/^renderer\/rendering_method=.*/renderer\/rendering_method="mobile"/
 sed -i -E "s/^version\/code=.*/version\/code=$CODE/; s/^version\/name=.*/version\/name=\"$V\"/" "$P/export_presets.cfg"
 # 3. le projet Android de Godot
 if [ "$(cat "$P/android/.build_version" 2>/dev/null)" != "4.8.stable" ]; then rm -rf "$P/android"; mkdir -p "$P/android/build"; unzip -q "$GAB/android_source.zip" -d "$P/android/build" || exit 1; echo -n "4.8.stable" > "$P/android/.build_version"; touch "$P/android/build/.gdignore"; fi
+# exige par la boutique de Meta : casque obligatoire (le module Quest le declare facultatif)
+M="$P/android/build/src/main/AndroidManifest.xml"; [ -f "$M" ] || M="$P/android/build/AndroidManifest.xml"
+grep -q "vr.headtracking" "$M" || sed -i 's|^\( *\)<application|    <uses-feature android:name="android.hardware.vr.headtracking" android:required="true" android:version="1" tools:node="replace" />\n\n\1<application|' "$M"
+grep -q "vr.headtracking" "$M" || { echo "ECHEC : manifeste Android"; exit 1; }
 cp outils/quest_icones.gd "$P/"; (cd "$P"; timeout 60 "$G" --headless --xr-mode off --path . -s res://quest_icones.gd 2>&1 | grep -q ICONES) || { echo "ECHEC : icones"; exit 1; }; rm -f "$P/quest_icones.gd"
 # 4. import, puis fabrication (une petite fenetre s'ouvre : les shaders sont prepares d'avance)
 cd "$P"; for i in 1 2; do timeout ${LIMITE:-100} "$G" --headless --xr-mode off --path . --import > "$L" 2>&1; done; if grep -E "SCRIPT ERROR|SHADER ERROR" -A2 "$L" | head -12 | grep .; then echo "ECHEC de l'import"; exit 1; fi

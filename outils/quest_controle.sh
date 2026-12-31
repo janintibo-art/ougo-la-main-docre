@@ -17,6 +17,9 @@ if [ "$CLE" = ougo ]; then contient "certificate SHA-256 digest: $EMPREINTE" $J/
 contient "^package: name='com.ougo.maindocre' versionCode='$CODE' versionName='$V'" $J/apk_badge.txt "numero de version $V, code $CODE"
 for q in quest2 quest3 quest3s; do contient "\"([a-z0-9]+\|)*$q[|\"]" $J/apk_manifeste.txt "casque declare : $q"; done
 contient "com.oculus.intent.category.VR" $J/apk_manifeste.txt "application en realite virtuelle"
+"$BT/aapt2$X" dump xmltree --file AndroidManifest.xml "$A" | tr '\n' ' ' | sed 's/E: /\n/g' > $J/apk_balises.txt   # une balise par ligne
+contient "^uses-feature.*vr.headtracking.*required[^=]*=true" $J/apk_balises.txt "boutique Meta : casque obligatoire"
+contient "^activity .*GodotApp\".*excludeFromRecents[^=]*=true" $J/apk_balises.txt "boutique Meta : absent des applications recentes"
 if grep "uses-permission" $J/apk_badge.txt | grep -vq "org.khronos.openxr.permission"; then grep "uses-permission" $J/apk_badge.txt; bon 1 "aucune autorisation inutile"; else bon 0 "aucune autorisation inutile"; fi
 for l in libgodot_android libopenxr_loader libgodotopenxrvendors; do contient "lib/arm64-v8a/$l.so" $J/apk_liste.txt "moteur : $l"; done
 for m in jeu/mondes/*.res; do contient "assets/mondes/$(basename "$m")$" $J/apk_liste.txt "terre : $(basename "$m" .res)"; done

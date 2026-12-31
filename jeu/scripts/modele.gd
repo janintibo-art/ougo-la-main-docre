@@ -22,7 +22,7 @@ static func creer(nom: String, vent := 0.0, contour := 0.016) -> Node3D:
 		elif nom in ["ambre", "main"]: l = 0.35
 		m.material_override = mat(vent, l, 0.0 if l > 0.8 else contour)
 		if Etat.finesse < 2 and nom == "geant": m.set_meta("entier", m.mesh); m.mesh = allege(m.mesh, 3 if m.name == "arbre" else 1)   # il porte tout un village : on est toujours trop pres pour que le moteur le simplifie de lui-meme
-		if Etat.finesse < 2: m.lod_bias = 0.25 if nom in ["geant", "arbremere"] else 0.3 if nom in AERIENS else 0.6; if nom in ["geant", "arbremere", "cabane", "igloo", "tronccouche", "hutte", "hutteronde", "huttecote"] or nom in AERIENS: ombre_simple(m, 4 if nom in ["geant", "arbremere"] else 2)   # casque seul : formes simplifiees plus tot
+		if Etat.finesse < 2: m.lod_bias = 0.12 if nom == "arbremere" else 0.25 if nom == "geant" else 0.3 if nom in AERIENS else 0.6; if nom in ["geant", "arbremere", "terrasse", "cabane", "igloo", "tronccouche", "hutte", "hutteronde", "huttecote"] or nom in AERIENS: ombre_simple(m, 4 if nom in ["geant", "arbremere"] else 1 if nom == "terrasse" else 2)   # casque seul : formes simplifiees plus tot
 	if nom == "graine": n.get_node("tige").scale.y = 0.25; for i in 3: n.get_node("pousse%d" % i).visible = false
 	for c: Array in [["os", "flammeb"], ["boutos", "flammeb"], ["coquille", "nez"], ["coquille", "antennes"], ["grillon", "cache"]]: if nom == c[0]: n.get_node(c[1]).visible = false
 	if nom == "bulle": var sb := ShaderMaterial.new(); sb.shader = preload("res://shaders/bulle.gdshader"); n.get_node("peau").material_override = sb; n.get_node("peau").cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF

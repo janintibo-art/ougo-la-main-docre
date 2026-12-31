@@ -59,7 +59,7 @@ func _ready() -> void:
 	for i in 90: await get_tree().process_frame
 	if OS.get_environment("DETAIL") != "": await detail(); get_tree().quit(); return
 	dire("casque %s, image %s, finesse %d" % [OS.get_model_name(), x.get_render_target_size() if x else ecr.get_visible_rect().size, Etat.finesse])
-	for lieu in [["foret", Vector3(-19, 7.6, 11), 0.5, ["tel quel", "image 0.9", "sans ombres"]], ["foret", Vector3(-19, 7.6, 11), -0.9, ["tel quel", "image 0.9", "sans ombres"]], ["foret", Vector3(-12, 0, 15), 0.5, ["tel quel"]], ["foret", Vector3(34, 0, -26), 0.2, ["tel quel"]], ["foret", Vector3(-12, 0, 15), -2.0, ["tel quel"]], ["foret", Vector3(4, 0.2, -6), 2.4, ["tel quel"]], ["marais", Vector3(9, 0, -34), 0.0, ["tel quel"]], ["toundra", Vector3(-11, 0, -14), 2.6, ["tel quel"]]]:
+	for lieu in [["foret", Vector3(-19, 7.6, 11), 0.5, ["tel quel"]], ["foret", Vector3(-19, 7.6, 11), -0.9, ["tel quel", "sans ombres", "lissage 2x", "tel quel"]], ["foret", Vector3(-19, 7.6, 11), -1.7, ["tel quel"]], ["foret", Vector3(-19, 7.6, 11), -2.6, ["tel quel"]], ["foret", Vector3(-5, 7.6, 9), 1.2, ["tel quel"]], ["foret", Vector3(-5, 7.6, 9), -0.5, ["tel quel"]], ["foret", Vector3(-12, 0, 15), 0.5, ["tel quel"]], ["foret", Vector3(34, 0, -26), 0.2, ["tel quel"]], ["foret", Vector3(-12, 0, 15), -2.0, ["tel quel"]], ["foret", Vector3(4, 0.2, -6), 2.4, ["tel quel"]], ["marais", Vector3(9, 0, -34), 0.0, ["tel quel"]], ["toundra", Vector3(-11, 0, -14), 2.6, ["tel quel"]]]:
 		j.charger(lieu[0], lieu[1]); j.joue = true; j.hud.ecran = ""; j.hud.lignes = []; j.heros.bloque = true; v.cap = lieu[2]; v.recentrer(); env = j.monde.env
 		await attendre(2.0); _materiaux(); _fov(1); dire("--- %s : %d matieres, %d groupes d'herbes, %d arbres qui s'ouvrent sur %d" % [lieu[0], mats.size(), _herbes().size(), get_tree().get_nodes_in_group("ouvrables").filter(func(g: GeometryInstance3D) -> bool: return g.material_override == g.get_meta("ouvre")).size(), get_tree().get_nodes_in_group("ouvrables").size()])
 		for c in lieu[3]:
@@ -76,12 +76,18 @@ func detail() -> void: # sur le PC : ce que chaque modele ajoute, en triangles, 
 		if g.visible: t[n].append(g)
 	var c := func() -> int: return RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME)
 	get_tree().paused = true; var r := []; for i in 6: await get_tree().process_frame
-	var tot: int = c.call()
+	var tot: int = c.call(); var om := OS.get_environment("OMBRES") != ""   # OMBRES=1 : seulement ce que pesent les ombres
 	for n in t:
-		for g in t[n]: g.visible = false
+		var av := {}
+		for g in t[n]:
+			if om: av[g] = g.cast_shadow; if g.cast_shadow == 3: g.visible = false
+			if om: g.cast_shadow = 0
+			else: g.visible = false
 		for i in 4: await get_tree().process_frame
 		r.append([tot - c.call(), n, t[n].size()])
-		for g in t[n]: g.visible = true
+		for g in t[n]:
+			if om: g.cast_shadow = av[g]
+			g.visible = true
 		for i in 3: await get_tree().process_frame
 	r.sort_custom(func(a: Array, b: Array) -> bool: return a[0] > b[0]); print("MESURE total ", tot / 1000, " k triangles")
 	for x in r.slice(0, 22): print("MESURE %-24s %4d k triangles, %d pieces" % [x[1], x[0] / 1000, x[2]])

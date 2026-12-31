@@ -5,7 +5,7 @@ static var formes := {}   # maillages de collision, partages
 var petales: Array = []; var veine: MultiMeshInstance3D; var tetes: Array = []; var tour := 0; var angle := 0.0; var rang := -1; var anneau: MeshInstance3D; var temps := 0.0; var rire := 0.0
 
 func _maille(nom: String, noeud: Node3D, couche := 1) -> void: # collision exacte d'une partie du modele
-	if not formes.has(nom): var m3: Mesh = (noeud as MeshInstance3D).mesh; var f: ConcavePolygonShape3D = m3.create_trimesh_shape(); f.backface_collision = true; formes[nom] = f
+	if not formes.has(nom): var m3: Mesh = noeud.get_meta("entier") if noeud.has_meta("entier") else (noeud as MeshInstance3D).mesh; var f: ConcavePolygonShape3D = m3.create_trimesh_shape(); f.backface_collision = true; formes[nom] = f
 	_solide(formes[nom], 0.0, couche)
 func _arbre(nom: String, contour: float) -> void: # tronc et feuillage qui s'effacent devant la camera
 	corps = Modele.creer(nom); Modele.effacable(corps, contour)

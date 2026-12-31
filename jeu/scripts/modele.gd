@@ -21,6 +21,7 @@ static func creer(nom: String, vent := 0.0, contour := 0.016) -> Node3D:
 		elif nom == "champilampe" and m.name == "chapeau": l = 0.55
 		elif nom in ["ambre", "main"]: l = 0.35
 		m.material_override = mat(vent, l, 0.0 if l > 0.8 else contour)
+		if Etat.finesse < 2 and nom == "geant": m.set_meta("entier", m.mesh); m.mesh = allege(m.mesh, 2 if m.name == "arbre" else 1)   # il porte tout un village : on est toujours trop pres pour que le moteur le simplifie de lui-meme
 		if Etat.finesse < 2: m.lod_bias = 0.25 if nom in ["geant", "arbremere"] else 0.3 if nom in AERIENS else 0.6; if nom in ["geant", "arbremere", "cabane", "igloo", "tronccouche", "hutte", "hutteronde", "huttecote"] or nom in AERIENS: ombre_simple(m, 4 if nom in ["geant", "arbremere"] else 2)   # casque seul : formes simplifiees plus tot
 	if nom == "graine": n.get_node("tige").scale.y = 0.25; for i in 3: n.get_node("pousse%d" % i).visible = false
 	for c: Array in [["os", "flammeb"], ["boutos", "flammeb"], ["coquille", "nez"], ["coquille", "antennes"], ["grillon", "cache"]]: if nom == c[0]: n.get_node(c[1]).visible = false
@@ -64,5 +65,5 @@ static func ombre_simple(g: GeometryInstance3D, crans := 2) -> void: # l'ombre v
 		var s: MultiMesh = g.multimesh; var mm := MultiMesh.new(); mm.transform_format = s.transform_format; mm.use_colors = s.use_colors; mm.use_custom_data = s.use_custom_data; mm.mesh = allege(s.mesh, crans); mm.instance_count = s.instance_count
 		if s.buffer.size() > 0: mm.buffer = s.buffer
 		o = MultiMeshInstance3D.new(); o.multimesh = mm
-	else: o = MeshInstance3D.new(); o.mesh = allege(g.mesh, crans)
+	else: o = MeshInstance3D.new(); o.mesh = allege(g.get_meta("entier") if g.has_meta("entier") else g.mesh, crans)
 	o.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY; o.name = "ombre"; o.material_override = mat(0.0, 0.0, 0.0); g.add_child(o)

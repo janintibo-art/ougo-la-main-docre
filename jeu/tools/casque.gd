@@ -34,6 +34,14 @@ func regler(c: String, oui: bool) -> void:
 		"image 1.2": if x: x.render_target_size_multiplier = 1.2 if oui else 1.0
 		"allege": for k in ["lissage 2x", "contours pres"]: regler(k, oui)
 		"effacement partout": j.monde.set_process(not oui); for g in get_tree().get_nodes_in_group("ouvrables"): if oui: g.material_override = g.get_meta("ouvre")
+		"moyennes 45 m": for n in _herbes(): if n.visibility_range_end > 70.0: n.visibility_range_end = 45.0 if oui else 80.0
+		"moyennes sans contour":
+			for n in _herbes():
+				if n.get_meta("plante") in Monde.FEUILLUS or n.material_override == null: continue
+				if oui and n.material_override.next_pass: n.set_meta("avant", n.material_override); n.material_override = _nu(n.material_override)
+				elif not oui and n.has_meta("avant"): n.material_override = n.get_meta("avant"); n.remove_meta("avant")
+		"allege 2": for k in ["lissage 2x", "moyennes 45 m", "contours pres"]: regler(k, oui)
+		"image 0.9": ecr.scaling_3d_scale = 0.9 if oui else 1.0
 		"sans arbres": _plantes(func(n: String) -> bool: return n in Monde.FEUILLUS, not oui)
 		"sans petites herbes": _plantes(func(n: String) -> bool: return n in Monde.PETITS, not oui)
 		"sans plantes moyennes": _plantes(func(n: String) -> bool: return n not in Monde.PETITS and n not in Monde.FEUILLUS, not oui)
@@ -49,13 +57,34 @@ func _ready() -> void:
 	for q in Empreintes.TOUT: Etat.apprendre(q)
 	RenderingServer.viewport_set_measure_render_time(ecr.get_viewport_rid(), true); RenderingServer.viewport_set_measure_render_time(v.vue.get_viewport_rid(), true)
 	for i in 90: await get_tree().process_frame
+	if OS.get_environment("DETAIL") != "": await detail(); get_tree().quit(); return
 	dire("casque %s, image %s, finesse %d" % [OS.get_model_name(), x.get_render_target_size() if x else ecr.get_visible_rect().size, Etat.finesse])
-	for lieu in [["foret", Vector3(-19, 7.6, 11), 0.5, ["tel quel", "effacement partout", "lissage 2x", "contours pres", "sans ombres", "sans contours", "sans arbres", "sans plantes moyennes", "sans petites herbes", "allege", "tel quel"]], ["vallee", Vector3(1.5, 0, 21), 0.25, ["tel quel", "effacement partout", "allege"]]] + AILLEURS.map(func(l: Array) -> Array: return l + [["tel quel", "allege"]]):
+	for lieu in [["foret", Vector3(-19, 7.6, 11), 0.5, ["tel quel", "lissage 2x", "moyennes 45 m", "moyennes sans contour", "contours pres", "allege 2", "sans ombres", "image 0.9", "tel quel"]], ["foret", Vector3(-19, 7.6, 11), -0.9, ["tel quel", "allege 2"]], ["foret", Vector3(-12, 0, 15), 0.5, ["tel quel", "allege 2"]], ["foret", Vector3(34, 0, -26), 0.2, ["tel quel", "allege 2"]]]:
 		j.charger(lieu[0], lieu[1]); j.joue = true; j.hud.ecran = ""; j.hud.lignes = []; j.heros.bloque = true; v.cap = lieu[2]; v.recentrer(); env = j.monde.env
 		await attendre(2.0); _materiaux(); _fov(1); dire("--- %s : %d matieres, %d groupes d'herbes, %d arbres qui s'ouvrent sur %d" % [lieu[0], mats.size(), _herbes().size(), get_tree().get_nodes_in_group("ouvrables").filter(func(g: GeometryInstance3D) -> bool: return g.material_override == g.get_meta("ouvre")).size(), get_tree().get_nodes_in_group("ouvrables").size()])
 		for c in lieu[3]:
 			if seuls.is_empty() or c in seuls: await mesurer(c)
 	var f := FileAccess.open("user://mesures.txt", FileAccess.WRITE); f.store_string("\n".join(L)); f.close(); print("MESURE FINIE"); get_tree().quit()
+func detail() -> void: # sur le PC : ce que chaque modele ajoute, en triangles, dans la vue la plus lourde (DETAIL=1)
+	j.charger("foret", Vector3(-19, 7.6, 11)); j.joue = true; j.hud.ecran = ""; j.heros.bloque = true; v.cap = 0.5; v.recentrer(); await attendre(2.0)
+	var t := {}
+	for g in j.monde.find_children("*", "GeometryInstance3D", true, false):
+		var n := ""; var q: Node = g
+		while q and q != j.monde and n == "": n = q.get_meta("plante") if q.has_meta("plante") else q.scene_file_path.get_file(); q = q.get_parent()
+		if n == "": n = "sol et divers"
+		if not t.has(n): t[n] = []
+		if g.visible: t[n].append(g)
+	var c := func() -> int: return RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME)
+	get_tree().paused = true; var r := []; for i in 6: await get_tree().process_frame
+	var tot: int = c.call()
+	for n in t:
+		for g in t[n]: g.visible = false
+		for i in 4: await get_tree().process_frame
+		r.append([tot - c.call(), n, t[n].size()])
+		for g in t[n]: g.visible = true
+		for i in 3: await get_tree().process_frame
+	r.sort_custom(func(a: Array, b: Array) -> bool: return a[0] > b[0]); print("MESURE total ", tot / 1000, " k triangles")
+	for x in r.slice(0, 22): print("MESURE %-24s %4d k triangles, %d pieces" % [x[1], x[0] / 1000, x[2]])
 func attendre(s: float) -> void:
 	var t0 := Time.get_ticks_msec()
 	while Time.get_ticks_msec() - t0 < s * 1000.0: await get_tree().process_frame

@@ -2,6 +2,7 @@ class_name Monde extends Node3D
 # Construit une region entiere a partir de ses donnees, et rend service a tout ce qui y vit.
 var jeu; var hud; var heros: Heros; var nom := ""; var d: Dictionary; var cuit: TerrainCuit; var eau := -0.45; var lave := false; var voiles := false; var nues := false; var lagon := false; var dome: MeshInstance3D; var sous_vue := 0.0; var goutte := Color("#9df5ee"); var terre: StaticBody3D   # lave : la nappe brule ; goutte : couleur des eclaboussures
 var etats := {}; var camps := {}; var env: Environment; var soleil: DirectionalLight3D; var noir := 0.0; var blanc_r: Array = []; var boss: Node3D
+var dense := false   # Quest 3 : une terre tres chargee, un peu plus legere pour tenir 72 images par seconde
 var region: GDScript; var pal: Dictionary; var penombre := 0.0   # penombre : obscurite voulue par un gardien
 var basse := false; var nappe: MeshInstance3D; var nappe_mat: ShaderMaterial; var flottants: Node3D   # l'eau qui monte et descend
 const PETITS := ["herbe", "fleur", "nenuphar", "lueurs", "brindille", "perceneige", "herbedoree", "fleurbraise", "herbesable", "fleursable", "coquillage", "pissenlit", "herbelongue"]
@@ -13,6 +14,7 @@ static func donnees(n: String) -> Dictionary: return load("res://scripts/regions
 func construire(n: String) -> void:
 	nom = n; region = load("res://scripts/regions/%s.gd" % n); d = region.donnees(); eau = d.eau; lave = d.get("lave", false); voiles = d.get("voiles", false); nues = d.get("nues", false); lagon = d.get("lagon", false); if nues: goutte = Color("#ffe3ec")
 	if lave: goutte = Color("#ff9a5a")
+	dense = Etat.finesse == 1 and d.get("dense", false); if dense or (jeu and jeu.vr and jeu.vr.reel and Etat.finesse == 1): get_viewport().msaa_3d = Viewport.MSAA_2X if dense else Viewport.MSAA_4X
 	cuit = load("res://mondes/%s.res" % n); pal = Palettes.TOUT[d.get("palette", "jour")]
 	_ciel(); _sol(); _decor()
 	var i := 0
@@ -52,7 +54,7 @@ func _ciel() -> void:
 	env.fog_enabled = true; env.fog_mode = Environment.FOG_MODE_DEPTH; env.fog_light_color = Color(pal.brume); env.fog_depth_begin = pal.brume_de; env.fog_depth_end = pal.brume_a; env.fog_density = pal.brume_d; env.fog_sky_affect = 0.0
 	we.environment = env; add_child(we)
 	soleil = DirectionalLight3D.new(); soleil.rotation_degrees = pal.soleil_r; soleil.light_color = Color(pal.soleil); soleil.light_energy = pal.soleil_e; soleil.shadow_enabled = true; soleil.directional_shadow_max_distance = 70.0; soleil.shadow_blur = 0.6; soleil.shadow_bias = 0.04; soleil.shadow_normal_bias = 1.2; add_child(soleil)
-	if Etat.finesse < 2: soleil.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL; soleil.directional_shadow_max_distance = [22.0, 30.0][Etat.finesse]; soleil.directional_shadow_fade_start = 0.85
+	if Etat.finesse < 2: soleil.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL; soleil.directional_shadow_max_distance = [22.0, 24.0 if dense else 30.0][Etat.finesse]; soleil.directional_shadow_fade_start = 0.85
 	amb = env.ambient_light_energy; ens = soleil.light_energy
 
 func _aurores() -> Vector3: return Vector3(float(Etat.fait("cristal_v")), float(Etat.fait("cristal_r")), float(Etat.fait("cristal_b"))) if pal.has("aurore") else Vector3.ZERO
@@ -137,14 +139,14 @@ func _decor() -> void:
 				if n in ["rocher", "rocneige", "rocvolcan", "rocsable", "rocstrate"]: var f := SphereShape3D.new(); f.radius = 1.0 * s; c.shape = f; c.position = tr.origin + Vector3.UP * 0.2
 				else: c.shape = Mecanisme.cylindre({"menhir": 0.55, "stalagmite": 0.4, "souche": 0.95, "paletuvier": 0.5, "pic": 0.5, "orgue": 1.0, "cactusrond": 0.55, "cristalorange": 0.5}.get(n, 0.35) * s, 3.0 if n != "souche" else 2.0); c.position = tr.origin + Vector3.UP * (1.5 if n != "souche" else -0.15)
 				solides.add_child(c)
-		var ma: Mesh = Modele.maillage(n) if Etat.finesse == 2 else Modele.allege(Modele.maillage(n), mini(2 - Etat.finesse, {"pissenlit": 1, "herbelongue": 0, "herbedoree": 0, "fleurbraise": 1, "herbesable": 0, "fleursable": 1}.get(n, 2))); var vent: float = {"pinpenche": 0.012, "touffeplume": 0.05, "algue": 0.09, "corailplume": 0.03, "cocotier": 0.012, "pissenlit": 0.05, "herbelongue": 0.06, "herbe": 0.05, "fougere": 0.025, "fleur": 0.05, "arbre_boule": 0.012, "arbre_dragon": 0.008, "saule": 0.012, "arbre_fougere": 0.014, "crosse": 0.02, "clochette": 0.035, "roseau": 0.03, "paletuvier": 0.008, "sapin": 0.006, "brindille": 0.05, "perceneige": 0.04, "parasol": 0.008, "herbedoree": 0.05, "fleurbraise": 0.04, "herbesable": 0.05, "fleursable": 0.04, "palmos": 0.007}.get(n, 0.0); var petit: bool = n in PETITS; var brille: float = 0.75 if n == "lueurs" else 0.0
+		var ma: Mesh = Modele.maillage(n) if Etat.finesse == 2 else Modele.allege(Modele.maillage(n), mini(2 if dense and n in FEUILLUS else 2 - Etat.finesse, {"pissenlit": 1, "herbelongue": 0, "herbedoree": 0, "fleurbraise": 1, "herbesable": 0, "fleursable": 1}.get(n, 2))); var vent: float = {"pinpenche": 0.012, "touffeplume": 0.05, "algue": 0.09, "corailplume": 0.03, "cocotier": 0.012, "pissenlit": 0.05, "herbelongue": 0.06, "herbe": 0.05, "fougere": 0.025, "fleur": 0.05, "arbre_boule": 0.012, "arbre_dragon": 0.008, "saule": 0.012, "arbre_fougere": 0.014, "crosse": 0.02, "clochette": 0.035, "roseau": 0.03, "paletuvier": 0.008, "sapin": 0.006, "brindille": 0.05, "perceneige": 0.04, "parasol": 0.008, "herbedoree": 0.05, "fleurbraise": 0.04, "herbesable": 0.05, "fleursable": 0.04, "palmos": 0.007}.get(n, 0.0); var petit: bool = n in PETITS; var brille: float = 0.75 if n == "lueurs" else 0.0
 		for cle in lots:
 			var mm := MultiMesh.new(); mm.transform_format = MultiMesh.TRANSFORM_3D; mm.mesh = ma; mm.instance_count = lots[cle].size()
 			for i in lots[cle].size(): mm.set_instance_transform(i, lots[cle][i])
 			var mi := MultiMeshInstance3D.new(); mi.multimesh = mm; mi.material_override = Modele.mat(vent, brille, 0.0 if petit else 0.022, 0.0, n in FEUILLUS); mi.set_meta("plante", n); (flottants if nage else self).add_child(mi)
 			if Etat.finesse < 2 and n in FEUILLUS: Modele.ouvrable(mi, Modele.mat(vent, brille, 0.022))
 			if petit: mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; mi.visibility_range_end = [34.0, 42.0, 62.0][Etat.finesse]; mi.visibility_range_end_margin = 6.0
-			elif Etat.finesse < 2 and n in ["fougere", "champignon", "crosse", "clochette", "roseau", "lotus", "buisson", "boulemousse", "cailloulave", "osselet", "rosesable", "touffeplume"]: mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; mi.visibility_range_end = [60.0, 80.0][Etat.finesse]; mi.visibility_range_end_margin = 8.0
+			elif Etat.finesse < 2 and n in ["fougere", "champignon", "crosse", "clochette", "roseau", "lotus", "buisson", "boulemousse", "cailloulave", "osselet", "rosesable", "touffeplume"]: mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; mi.visibility_range_end = [60.0, 45.0 if dense else 80.0][Etat.finesse]; mi.visibility_range_end_margin = 8.0; _encre_pres(mi, vent, brille)
 			elif n in MARINS: mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; mi.visibility_range_end = [44.0, 52.0, 70.0][Etat.finesse]; mi.visibility_range_end_margin = 6.0
 			elif Etat.finesse < 2: Modele.ombre_simple(mi)
 
@@ -209,6 +211,9 @@ func _process(dt: float) -> void:
 		var b: Array = d.blancs[k]
 		if Etat.fait(b[2]) and blanc_r[k] > 0.0: blanc_r[k] = maxf(0.0, blanc_r[k] - dt * (14.0 if b[2] == "blanc" else 5.0)); RenderingServer.global_shader_parameter_set(BLANCS[k], Vector4(b[0].x, 0, b[0].y, blanc_r[k]))
 
+func _encre_pres(g: GeometryInstance3D, vent_: float, brille: float) -> void: # terre chargee : ces plantes perdent leur trait d'encre au loin
+	if not dense: return
+	g.set_meta("encre", g.material_override); g.set_meta("nu", Modele.mat(vent_, brille, 0.0)); g.add_to_group("encres")
 func ouvrir() -> void: # les feuillages tout pres de la vue, ou entre elle et Ougo, recoivent la matiere qui s'ouvre ; tous les autres restent pleins
 	var c: Camera3D = jeu.vr.cam if jeu.vr else jeu.cam
 	if c == null: return
@@ -221,6 +226,10 @@ func ouvrir() -> void: # les feuillages tout pres de la vue, ou entre elle et Ou
 		else: b = g.global_transform * g.get_aabb()
 		var m: Material = g.get_meta("ouvre" if not non and (b.grow(6.0).has_point(o) or b.grow(3.0).intersects_segment(o, u)) else "plein")
 		if g.material_override != m and (g.material_override == g.get_meta("ouvre") or g.material_override == g.get_meta("plein")): g.material_override = m
+	if dense and Engine.get_process_frames() % 12 == 0:
+		for g: GeometryInstance3D in get_tree().get_nodes_in_group("encres"): # le trait d'encre des plantes basses, seulement pres de la vue
+			if not g.has_meta("boite"): g.set_meta("boite", g.global_transform * g.get_aabb())
+			var k: AABB = g.get_meta("boite"); g.material_override = g.get_meta("encre" if k.grow(18.0).has_point(o) else "nu")
 func courant(p: Vector3) -> Vector3: # le plus fort des courants qui passent ici
 	var r := Vector3.ZERO; if not lagon: return r
 	for f: Node3D in get_tree().get_nodes_in_group("flots"): var v: Vector3 = f.pousse_en(p); if v.length() > r.length(): r = v

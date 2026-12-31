@@ -4,7 +4,7 @@ const A := Vector2(-22, 8); const B := Vector2(-4, 6); const C := Vector2(-14, 2
 static func donnees() -> Dictionary:
 	var V := func(a: float, b: float) -> Vector2: return Vector2(a, b)
 	var r := {
-	"nom": "Forêt des Arbres-Dragons", "taille": 160.0, "pas": 0.5, "base": 0.0, "houle": 0.35, "eau": -3.2, "depart": Vector3(-64, 0, 14), "musique": "foret", "bord": 73.0, "palette": "foret",
+	"nom": "Forêt des Arbres-Dragons", "taille": 160.0, "pas": 0.5, "base": 0.0, "houle": 0.35, "eau": -3.2, "depart": Vector3(-64, 0, 14), "musique": "foret", "bord": 73.0, "dense": true, "palette": "foret",
 	"blancs": [[Vector2(-27, -43), 19.0, "fleur_n"], [SOUCHE, 14.0, "fleur_s"], [Vector2(58, 8), 13.0, "fleur_e"]],
 	"buts": [["fleur_n", "fleur", "#ffd23f"], ["fleur_s", "fleur", "#ff6f9f"], ["fleur_e", "fleur", "#6fb8ff"]], "buts_finis": "Leur sève rejoint l'Arbre-Mère. La porte à ses pieds s'ouvre !",
 	"carte": {"mots": [[V.call(-14, 13), "Perchebourg"], [V.call(-66, 14), "Vallée"], [V.call(34, -46), "Arbre-Mère"], [V.call(-27, -30), "Jardins"], [V.call(30, 28), "Totems"], [V.call(-12, 37), "Course"], [V.call(38, 50), "Grignotes"], [V.call(-54, 30), "Plage"]],

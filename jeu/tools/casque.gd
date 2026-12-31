@@ -59,14 +59,14 @@ func _ready() -> void:
 	for i in 90: await get_tree().process_frame
 	if OS.get_environment("DETAIL") != "": await detail(); get_tree().quit(); return
 	dire("casque %s, image %s, finesse %d" % [OS.get_model_name(), x.get_render_target_size() if x else ecr.get_visible_rect().size, Etat.finesse])
-	for lieu in [["foret", Vector3(-19, 7.6, 11), 0.5, ["tel quel", "lissage 2x", "moyennes 45 m", "moyennes sans contour", "contours pres", "allege 2", "sans ombres", "image 0.9", "tel quel"]], ["foret", Vector3(-19, 7.6, 11), -0.9, ["tel quel", "allege 2"]], ["foret", Vector3(-12, 0, 15), 0.5, ["tel quel", "allege 2"]], ["foret", Vector3(34, 0, -26), 0.2, ["tel quel", "allege 2"]]]:
+	for lieu in [["foret", Vector3(-19, 7.6, 11), 0.5, ["tel quel", "image 0.9", "sans ombres"]], ["foret", Vector3(-19, 7.6, 11), -0.9, ["tel quel", "image 0.9", "sans ombres"]], ["foret", Vector3(-12, 0, 15), 0.5, ["tel quel"]], ["foret", Vector3(34, 0, -26), 0.2, ["tel quel"]], ["foret", Vector3(-12, 0, 15), -2.0, ["tel quel"]], ["foret", Vector3(4, 0.2, -6), 2.4, ["tel quel"]], ["marais", Vector3(9, 0, -34), 0.0, ["tel quel"]], ["toundra", Vector3(-11, 0, -14), 2.6, ["tel quel"]]]:
 		j.charger(lieu[0], lieu[1]); j.joue = true; j.hud.ecran = ""; j.hud.lignes = []; j.heros.bloque = true; v.cap = lieu[2]; v.recentrer(); env = j.monde.env
 		await attendre(2.0); _materiaux(); _fov(1); dire("--- %s : %d matieres, %d groupes d'herbes, %d arbres qui s'ouvrent sur %d" % [lieu[0], mats.size(), _herbes().size(), get_tree().get_nodes_in_group("ouvrables").filter(func(g: GeometryInstance3D) -> bool: return g.material_override == g.get_meta("ouvre")).size(), get_tree().get_nodes_in_group("ouvrables").size()])
 		for c in lieu[3]:
 			if seuls.is_empty() or c in seuls: await mesurer(c)
 	var f := FileAccess.open("user://mesures.txt", FileAccess.WRITE); f.store_string("\n".join(L)); f.close(); print("MESURE FINIE"); get_tree().quit()
 func detail() -> void: # sur le PC : ce que chaque modele ajoute, en triangles, dans la vue la plus lourde (DETAIL=1)
-	j.charger("foret", Vector3(-19, 7.6, 11)); j.joue = true; j.hud.ecran = ""; j.heros.bloque = true; v.cap = 0.5; v.recentrer(); await attendre(2.0)
+	j.charger("foret", Vector3(-19, 7.6, 11)); j.joue = true; j.hud.ecran = ""; j.heros.bloque = true; v.cap = float(OS.get_environment("DETAIL")); v.recentrer(); await attendre(2.0)
 	var t := {}
 	for g in j.monde.find_children("*", "GeometryInstance3D", true, false):
 		var n := ""; var q: Node = g

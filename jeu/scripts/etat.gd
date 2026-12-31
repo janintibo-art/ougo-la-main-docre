@@ -16,12 +16,13 @@ var pos := Vector3.ZERO
 var joue := 0.0
 var fichier := FICHIER
 var finesse := 2              # 2 : PC, tout est affiche ; 1 : Quest 3 seul ; 0 : Quest 2 seul (moins d'herbe, ombres plus simples)
-var reglages := {"son": 0.8, "musique": 0.6, "souris": 1.0, "vr_doux": true, "vr_tourne": false}
+var reglages := {"son": 0.8, "musique": 0.6, "souris": 1.0, "vr_doux": true, "vr_tourne": false, "net": true}   # net : casque seul, toute la vue est fine ; sinon les bords sont allégés pour aller plus vite
 
 func _ready() -> void:
 	if OS.has_feature("quest"): finesse = 0 if OS.get_model_name().to_lower().contains("quest 2") else 1
 	if OS.has_environment("FINESSE"): finesse = clampi(int(OS.get_environment("FINESSE")), 0, 2)   # pour voir sur PC ce que montre un Quest
 	if finesse < 2: Engine.max_physics_steps_per_frame = 3; get_viewport().mesh_lod_threshold = [5.0, 3.0][finesse]; RenderingServer.directional_shadow_atlas_set_size([1024, 2048][finesse], true); RenderingServer.directional_soft_shadow_filter_set_quality(RenderingServer.SHADOW_QUALITY_HARD if finesse == 0 else RenderingServer.SHADOW_QUALITY_SOFT_VERY_LOW)
+	reglages.net = finesse != 0   # le Quest 2 a moins de force : il garde les bords allégés
 	if FileAccess.file_exists("user://reglages.json"):
 		var r: Variant = JSON.parse_string(FileAccess.get_file_as_string("user://reglages.json"))
 		if r is Dictionary: regler(r)

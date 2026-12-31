@@ -72,6 +72,7 @@ func titre() -> void:
 	hud.lignes = []; hud.apres = Callable(); hud.chrono = 0.0; hud.voile = 0.0; joue = false; get_tree().paused = false; charger("vallee", Vector3(-0.6, 0, 20.5)); heros.corps.rotation.y = 0.1; heros.bloque = true; heros.visible = true; var l := [["Nouvelle partie", recommencer if Etat.existe() else nouvelle]]
 	if Etat.existe(): l.push_front(["Continuer", continuer])
 	l.append(["Commandes", commandes]); if vr == null: l.append(["Plein écran", plein])
+	if vr and Etat.finesse < 2: l.append(_image())
 	l.append(["Quitter", quitter]); hud.ouvrir_menu("", l, "titre"); Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 func recommencer() -> void: hud.ouvrir_menu("Recommencer efface ta partie. Tu es sûr ?", [["Non, je garde ma partie", titre], ["Oui, tout recommencer", nouvelle]])
 func nouvelle() -> void:
@@ -91,8 +92,10 @@ func pause() -> void:
 	var l := [["Reprendre", fermer], ["Carte", func() -> void: hud.ecran = "carte"], [pc.call("musique"), _regle.bind("musique")], [pc.call("son"), _regle.bind("son")]]
 	if vr: l.append([func() -> String: return "Vue : " + ("dans la peau d'Ougo" if premiere_personne else "maquette"), vr.changer_vue]); l.append([func() -> String: return "Caméra : " + ("douce" if Etat.reglages.vr_doux else "par sauts (confort)"), func() -> void: Etat.reglages.vr_doux = not Etat.reglages.vr_doux; Etat.garder_reglages()]); l.append([func() -> String: return "Tourner : " + ("en continu" if Etat.reglages.vr_tourne else "par crans (confort)"), func() -> void: Etat.reglages.vr_tourne = not Etat.reglages.vr_tourne; Etat.garder_reglages()]); l.append(["Recentrer", vr.recentrer])
 	else: l.append(["Plein écran", plein])
+	if vr and Etat.finesse < 2: l.append(_image())
 	if not pierres().is_empty() and not monde.d.get("sombre", false): l.insert(2, ["Voyager", voyager])
 	l.append(["Commandes", commandes]); l.append(["Sauver et revenir au titre", sortir]); hud.ouvrir_menu("Pause" if Etat.finesse == 2 else "Pause (%d images/s)" % cadence, l)
+func _image() -> Array: return [func() -> String: return "Image : " + ("nette partout" if Etat.reglages.net else "bords allégés (rapide)"), func() -> void: Etat.reglages.net = not Etat.reglages.net; Etat.garder_reglages(); vr.nettete()]
 func _regle(n: String) -> void: Etat.reglages[n] = fposmod(Etat.reglages[n] + 0.2, 1.2) if Etat.reglages[n] < 0.99 else 0.0; Etat.reglages[n] = snappedf(Etat.reglages[n], 0.2); Sons.regler(); Etat.garder_reglages()
 func plein() -> void: DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_WINDOWED if DisplayServer.window_get_mode() == DisplayServer.WINDOW_MODE_FULLSCREEN else DisplayServer.WINDOW_MODE_FULLSCREEN)
 func quitter() -> void: get_tree().quit()

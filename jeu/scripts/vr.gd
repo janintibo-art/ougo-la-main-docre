@@ -17,14 +17,17 @@ func _ready() -> void:
 	if reel and x and x.has_signal("session_stopping"): x.session_stopping.connect(func() -> void: if jeu.joue: jeu.garder())   # sortie par le menu du casque
 	if reel and x and x.has_signal("session_visible"): x.session_visible.connect(func() -> void: if jeu.joue and hud.ecran == "" and hud.lignes.is_empty() and not get_tree().paused: jeu.pause())   # le menu du casque est ouvert : le jeu attend
 	if reel and x: x.session_begun.connect(_cadence.bind(x)); if x.has_signal("refresh_rate_changed"): x.refresh_rate_changed.connect(func(_f: float) -> void: _cadence(x))
-	if reel and Etat.finesse < 2: var ecr := get_viewport(); ecr.vrs_mode = Viewport.VRS_XR; ecr.msaa_3d = Viewport.MSAA_2X if Etat.finesse == 0 else Viewport.MSAA_4X   # casque seul : les bords de la vue un peu moins fins
+	if reel and Etat.finesse < 2: var ecr := get_viewport(); ecr.vrs_mode = Viewport.VRS_XR; ecr.msaa_3d = Viewport.MSAA_2X if Etat.finesse == 0 else Viewport.MSAA_4X; nettete()
 	world_scale = MAQUETTE
 func _trait(c: Color) -> MeshInstance3D:
 	var r := MeshInstance3D.new(); r.top_level = true; var cy := CylinderMesh.new(); cy.top_radius = 0.02; cy.bottom_radius = 0.02; cy.height = 1.0; cy.radial_segments = 6; r.mesh = cy; var m := StandardMaterial3D.new(); m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED; m.albedo_color = c; r.material_override = m; r.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; add_child(r); return r
 func recentrer() -> void: recentre = 3
+func nettete() -> void: # casque seul. Vue nette : les bords a peine alleges, toujours pareil. Vue rapide : bords tres alleges, et le casque regle leur finesse sans arret
+	var x := XRServer.find_interface("OpenXR"); if not (reel and x and Etat.finesse < 2): return
+	x.foveation_with_subsampled_images = false; x.foveation_dynamic = not Etat.reglages.net; x.foveation_level = 1 if Etat.reglages.net else 3
 func _cadence(x: Object) -> void: # un pas de physique par image du casque, sinon le decor tremble a 72 ou 120 Hz
 	if Etat.finesse < 2 and reel and x.get_display_refresh_rate() > 72.5: x.set_display_refresh_rate(72.0)   # casque seul : une image toutes les 14 ms
-	var f: float = x.get_display_refresh_rate(); if f >= 60.0: Engine.physics_ticks_per_second = clampi(roundi(f), 60, 144)
+	nettete(); var f: float = x.get_display_refresh_rate(); if f >= 60.0: Engine.physics_ticks_per_second = clampi(roundi(f), 60, 144)
 func changer_vue() -> void: jeu.premiere_personne = not jeu.premiere_personne; world_scale = 0.8 if jeu.premiere_personne else MAQUETTE; noir = 1.0; recentre = 3; voile.visible = true; voile.scale = Vector3.ONE * world_scale; voile.material_override.set_shader_parameter("noir", 1.0)
 func _front(c: XRController3D, b: String, analog := false) -> bool:
 	var v: bool = c.get_float(b) > 0.55 if analog else c.is_button_pressed(b); var k := str(c.tracker) + b; var f: bool = v and not avant.get(k, false); avant[k] = v if not analog else (v or (avant.get(k, false) and c.get_float(b) > 0.35)); return f

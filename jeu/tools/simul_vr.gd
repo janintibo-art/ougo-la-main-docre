@@ -36,7 +36,8 @@ func _ready() -> void:
 	var tu := v.tunnel; entree("right_hand", "primary", Vector2.ZERO); await images(20); var pose := v.cam.global_position - h.global_position
 	verif("rotation en continu : %.2f rad en 60 images, %.3f au plus par image, %.1f m derriere, bords %.1f" % [c0 - v.cap, pas, Vector2(pose.x, pose.z).length(), tu], c0 - v.cap > 0.6 and pas < 0.05 and absf(Vector2(pose.x, pose.z).length() - 5.6) < 0.8 and tu > 0.4 and v.tunnel < 0.2); Etat.reglages.vr_tourne = false
 	await bouton("left_hand", "ax_button"); await images(4); verif("choix des empreintes", j.hud.ecran == "roue" and get_tree().paused); await bouton("left_hand", "ax_button"); await images(4); verif("choix referme", j.hud.ecran == "" and not get_tree().paused)
-	await bouton("left_hand", "menu_button"); await images(20); verif("pause", j.hud.ecran == "menu"); await photo("vr_pause"); await bouton("right_hand", "by_button"); await images(5); verif("reprise", not get_tree().paused)
+	await bouton("left_hand", "menu_button"); await images(20); verif("pause", j.hud.ecran == "menu"); await photo("vr_pause"); if Etat.finesse < 2: var net: bool = Etat.reglages.net; (j._image()[1] as Callable).call(); verif("l'image se regle : nette ou rapide", Etat.reglages.net != net); (j._image()[1] as Callable).call()
+	await bouton("right_hand", "by_button"); await images(5); verif("reprise", not get_tree().paused)
 	Etat.apprendre("feu"); Etat.apprendre("tambour"); Etat.choisi = 0; var vus: Array = []
 	for y: float in [-1.0, -1.0, 1.0]: entree("right_hand", "primary", Vector2(0, y)); await images(5); entree("right_hand", "primary", Vector2.ZERO); await images(5); vus.append(Etat.choisi)
 	verif("stick droit en haut ou en bas : une empreinte a chaque coup %s" % [vus], vus[0] != 0 and vus[1] != vus[0] and vus[2] == vus[0]); Etat.choisi = 0

@@ -10,6 +10,7 @@ var menu := {}; var sel := 0; var zones: Array = []; var ecran := ""   # "", men
 var chrono := 0.0; var voile := 0.0; var cartes := {}; var vr := false
 
 func _ready() -> void:
+	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	set_anchors_preset(PRESET_FULL_RECT); process_mode = PROCESS_MODE_ALWAYS; mouse_filter = MOUSE_FILTER_IGNORE
 	police = FontVariation.new(); police.base_font = ThemeDB.fallback_font; police.variation_embolden = 0.75; police.spacing_glyph = 1
 	for n in TERRES: if ResourceLoader.exists("res://images/carte_%s.png" % n): cartes[n] = load("res://images/carte_%s.png" % n)
@@ -37,7 +38,11 @@ func _process(dt: float) -> void:
 	if not lignes.is_empty(): 
 		var av := int(lettre); lettre += dt * 48.0
 		if int(lettre) / 5 != av / 5 and lettre < str(lignes[0]).length(): Sons.jouer("mot", jeu.oreille(), 0.5)
-	queue_redraw()
+	if not vr or Etat.finesse == 2: queue_redraw(); return
+	# casque seul : on redessine quand quelque chose change, sinon une image sur cinq (la boussole, les lettres qui defilent)
+	var k := [ecran, sel, size, lignes.size(), Etat.vie, Etat.ocre_max, Etat.vie_max, Etat.ambres, Etat.courant(), avis, g1, avis_t > 0.0, g_t > 0.0, voile > 0.0]; attente -= 1
+	if attente <= 0 or k != cle: cle = k; attente = 5; queue_redraw(); (get_viewport() as SubViewport).render_target_update_mode = SubViewport.UPDATE_ONCE
+var cle: Array = []; var attente := 0
 func toast(s: String) -> void: avis = s; avis_t = 4.5
 func gain(a: String, b: String) -> void: g1 = a; g2 = b; g_t = 4.0; g_d = 5.0; g_id = ""; jeu.heros.visage.joie()
 func carte_liane() -> void: g1 = "La liane d'Ougo"; g2 = jeu.touche("liane") + " accrocher une chose et la tirer      " + jeu.touche("inverse") + " se laisser emmener par elle"; g_t = 9.0; g_d = 9.0; g_id = "liane"; Sons.jouer("gagne", jeu.oreille(), 0.6)
@@ -50,6 +55,14 @@ func suite() -> void:
 	if lignes.is_empty(): jeu.heros.bloque = false; if apres.is_valid(): apres.call()
 
 # ------------------------------------------------------------ outils de dessin
+static var disque: Texture2D
+func rond(c: Vector2, r: float, k: Color) -> void: # un rond lisse, tire d'une image toute prete : en tracer un vrai a chaque image coutait plus cher au processeur que le reste du jeu
+	if disque == null:
+		var im := Image.create(128, 128, false, Image.FORMAT_RGBA8)
+		for y in 128:
+			for x in 128: im.set_pixel(x, y, Color(1, 1, 1, clampf(62.5 - Vector2(x - 63.5, y - 63.5).length(), 0.0, 1.0)))
+		im.generate_mipmaps(); disque = ImageTexture.create_from_image(im)
+	var g := r * 64.0 / 62.0; draw_texture_rect(disque, Rect2(c - Vector2(g, g), Vector2(g, g) * 2.0), false, k)
 func txt(p: Vector2, s: String, n: int, c := ENCRE, al := HORIZONTAL_ALIGNMENT_LEFT, l := -1.0, bord := 0, cb := PEAU) -> void:
 	if al == HORIZONTAL_ALIGNMENT_CENTER and l < 0: l = 1200.0; p.x -= 600.0
 	if bord > 0: draw_string_outline(police, p, s, al, l, n, bord, cb)
@@ -62,18 +75,18 @@ func peau(r: Rect2, c := PEAU, g := 1.0, bord := ENCRE) -> void: # morceau de pe
 	var om := PackedVector2Array(); for p in pts: om.append(p + Vector2(4, 7))
 	draw_colored_polygon(om, Color(0.1, 0.02, 0.08, 0.28)); draw_colored_polygon(pts, c); pts.append(pts[0]); draw_polyline(pts, bord, 4.5, true)
 func main_dessin(p: Vector2, s: float, c: Color) -> void:
-	for a in [[-2.75, 0.62], [-2.15, 0.86], [-1.65, 0.95], [-1.15, 0.88], [-0.45, 0.66]]: draw_line(p, p + Vector2(cos(a[0]), sin(a[0])) * s * a[1], c, s * 0.24, true); draw_circle(p + Vector2(cos(a[0]), sin(a[0])) * s * a[1], s * 0.12, c, true, -1.0, true)
-	draw_circle(p + Vector2(0, s * 0.05), s * 0.42, c, true, -1.0, true)
+	for a in [[-2.75, 0.62], [-2.15, 0.86], [-1.65, 0.95], [-1.15, 0.88], [-0.45, 0.66]]: draw_line(p, p + Vector2(cos(a[0]), sin(a[0])) * s * a[1], c, s * 0.24, true); rond(p + Vector2(cos(a[0]), sin(a[0])) * s * a[1], s * 0.12, c)
+	rond(p + Vector2(0, s * 0.05), s * 0.42, c)
 func but_dessin(f: String, p: Vector2, c: Color, e: float) -> void:
 	if f == "main": main_dessin(p, 25 * e, ENCRE); main_dessin(p, 19 * e, c); return
 	if f == "fleur": # Grande Fleur
 		for z in [[1.0, ENCRE], [0.76, c]]:
-			for i in 7: var a := i * TAU / 7 - PI / 2; draw_circle(p + Vector2(cos(a), sin(a)) * 14 * e, 11.5 * e * z[0], z[1], true, -1, true)
-		draw_circle(p, 9 * e, ENCRE, true, -1, true); draw_circle(p, 6.5 * e, JAUNE, true, -1, true); return
+			for i in 7: var a := i * TAU / 7 - PI / 2; rond(p + Vector2(cos(a), sin(a)) * 14 * e, 11.5 * e * z[0], z[1])
+		rond(p, 9 * e, ENCRE); rond(p, 6.5 * e, JAUNE); return
 	if f == "patte": # Patte de Ronron : un coussinet et quatre doigts
 		for z in [[2.6, ENCRE], [0.0, c]]:
-			draw_circle(p + Vector2(0, 7) * e, (10.0 + z[0]) * e, z[1], true, -1, true); draw_circle(p + Vector2(-6.5, 10) * e, (6.0 + z[0]) * e, z[1], true, -1, true); draw_circle(p + Vector2(6.5, 10) * e, (6.0 + z[0]) * e, z[1], true, -1, true)
-			for q in [[-15.0, -3.0], [-6.0, -13.0], [6.0, -13.0], [15.0, -3.0]]: draw_circle(p + Vector2(q[0], q[1]) * e, (4.8 + z[0]) * e, z[1], true, -1, true)
+			rond(p + Vector2(0, 7) * e, (10.0 + z[0]) * e, z[1]); rond(p + Vector2(-6.5, 10) * e, (6.0 + z[0]) * e, z[1]); rond(p + Vector2(6.5, 10) * e, (6.0 + z[0]) * e, z[1])
+			for q in [[-15.0, -3.0], [-6.0, -13.0], [6.0, -13.0], [15.0, -3.0]]: rond(p + Vector2(q[0], q[1]) * e, (4.8 + z[0]) * e, z[1])
 		return
 	if f == "plume": # un Grand Vent : une plume
 		for z in [[1.0, ENCRE], [0.70, c]]:
@@ -82,22 +95,22 @@ func but_dessin(f: String, p: Vector2, c: Color, e: float) -> void:
 			draw_colored_polygon(pts, z[1])
 		draw_line(p + Vector2(-17, 20) * e, p + Vector2(7, -8) * e, ENCRE, 2.4 * e, true); return
 	if f == "perle": # une perle dans sa coquille ouverte
-		for z in [[1.0, ENCRE], [0.74, Color("#fff0d8")]]: for i in 5: var a := PI * (1.1 + 0.2 * i); draw_circle(p + Vector2(cos(a) * 13.0, sin(a) * 12.0 + 3.0) * e, 7.0 * e * z[0], z[1], true, -1, true)
-		draw_circle(p + Vector2(0, 4) * e, 11.5 * e, ENCRE, true, -1, true); draw_circle(p + Vector2(0, 4) * e, 9.0 * e, c, true, -1, true); draw_circle(p + Vector2(-3, 1) * e, 2.6 * e, Color.WHITE, true, -1, true); return
+		for z in [[1.0, ENCRE], [0.74, Color("#fff0d8")]]: for i in 5: var a := PI * (1.1 + 0.2 * i); rond(p + Vector2(cos(a) * 13.0, sin(a) * 12.0 + 3.0) * e, 7.0 * e * z[0], z[1])
+		rond(p + Vector2(0, 4) * e, 11.5 * e, ENCRE); rond(p + Vector2(0, 4) * e, 9.0 * e, c); rond(p + Vector2(-3, 1) * e, 2.6 * e, Color.WHITE); return
 	if f == "caillou": # un caillou de Geant, qui dort
-		for z in [[1.0, ENCRE], [0.80, c]]: draw_circle(p + Vector2(-6, 3) * e, 13.5 * e * z[0], z[1], true, -1, true); draw_circle(p + Vector2(6, 1) * e, 14.5 * e * z[0], z[1], true, -1, true)
+		for z in [[1.0, ENCRE], [0.80, c]]: rond(p + Vector2(-6, 3) * e, 13.5 * e * z[0], z[1]); rond(p + Vector2(6, 1) * e, 14.5 * e * z[0], z[1])
 		for x: float in [-6.0, 6.0]: draw_arc(p + Vector2(x, 0) * e, 3.6 * e, 0.3, PI - 0.3, 8, ENCRE, 2.2 * e, true)
 		return
 	if f == "tache": # une tache de couleur
-		for z in [[1.0, ENCRE], [0.80, c]]: for q: Array in [[0, 0, 13], [-11, 6, 6], [10, 8, 7], [8, -10, 5]]: draw_circle(p + Vector2(q[0], q[1]) * e, q[2] * e * z[0], z[1], true, -1, true)
+		for z in [[1.0, ENCRE], [0.80, c]]: for q: Array in [[0, 0, 13], [-11, 6, 6], [10, 8, 7], [8, -10, 5]]: rond(p + Vector2(q[0], q[1]) * e, q[2] * e * z[0], z[1])
 		return
 	if f == "porteur": # un vieux menhir, les yeux fermes
-		for z in [[1.0, ENCRE], [0.80, c]]: draw_circle(p + Vector2(0, -7) * e, 11.5 * e * z[0], z[1], true, -1, true); draw_circle(p + Vector2(0, 8) * e, 10.5 * e * z[0], z[1], true, -1, true)
+		for z in [[1.0, ENCRE], [0.80, c]]: rond(p + Vector2(0, -7) * e, 11.5 * e * z[0], z[1]); rond(p + Vector2(0, 8) * e, 10.5 * e * z[0], z[1])
 		for x: float in [-4.5, 4.5]: draw_arc(p + Vector2(x, -8) * e, 3.0 * e, 0.3, PI - 0.3, 8, ENCRE, 2.0 * e, true)
 		return
 	if f == "voix": # Grande Voix : une conque
 		for z in [[2.8, ENCRE], [0.0, c]]:
-			draw_circle(p + Vector2(4, 3) * e, (12.5 + z[0]) * e, z[1], true, -1, true); draw_circle(p + Vector2(-8, -5) * e, (7.5 + z[0]) * e, z[1], true, -1, true); draw_circle(p + Vector2(-14.5, -12) * e, (4.0 + z[0]) * e, z[1], true, -1, true)
+			rond(p + Vector2(4, 3) * e, (12.5 + z[0]) * e, z[1]); rond(p + Vector2(-8, -5) * e, (7.5 + z[0]) * e, z[1]); rond(p + Vector2(-14.5, -12) * e, (4.0 + z[0]) * e, z[1])
 		draw_arc(p + Vector2(5, 3) * e, 6.5 * e, 0.4, 5.4, 18, ENCRE, 2.6 * e, true); return
 	if f == "cristal": # Cristal d'aurore
 		for z in [[1.0, ENCRE], [0.74, c]]:
@@ -107,11 +120,11 @@ func but_dessin(f: String, p: Vector2, c: Color, e: float) -> void:
 	for k in [[25.0, ENCRE], [20.0, c]]:
 		var pts := PackedVector2Array(); for i in 17: var a := PI + i * PI / 16; pts.append(p + Vector2(cos(a) * k[0], sin(a) * k[0] * 0.92 + (5.0 if k[0] > 22 else 2.0)) * e)
 		draw_colored_polygon(pts, k[1])
-	for q in [Vector2(-9, -6), Vector2(3, -10), Vector2(10, -3)]: draw_circle(p + q * e, 3.0 * e, Color(1, 1, 0.9), true, -1, true)
+	for q in [Vector2(-9, -6), Vector2(3, -10), Vector2(10, -3)]: rond(p + q * e, 3.0 * e, Color(1, 1, 0.9))
 func liane_dessin(p: Vector2, s: float, vive := true) -> void: # une liane enroulee, avec son bout qui depasse
 	var pts := PackedVector2Array(); for i in 49: var a := i * 0.27; pts.append(p + Vector2(cos(a), sin(a)) * s * (0.16 + 0.62 * i / 48.0))
 	pts.append(pts[-1] + Vector2(-s * 0.02, s * 0.20)); pts.append(pts[-1] + Vector2(s * 0.10, s * 0.16)); pts.append(pts[-1] + Vector2(s * 0.20, s * 0.04))
-	for q in [[0.34, ENCRE], [0.19, Color("#4fd68a") if vive else Color("#8fb8a0")]]: draw_polyline(pts, q[1], s * q[0], true); draw_circle(pts[0], s * q[0] / 2, q[1], true, -1, true); draw_circle(pts[-1], s * q[0] / 2, q[1], true, -1, true)
+	for q in [[0.34, ENCRE], [0.19, Color("#4fd68a") if vive else Color("#8fb8a0")]]: draw_polyline(pts, q[1], s * q[0], true); rond(pts[0], s * q[0] / 2, q[1]); rond(pts[-1], s * q[0] / 2, q[1])
 func flamme(p: Vector2, s: float, plein: bool) -> void:
 	var f := sin(t * 7.0 + p.x) * 0.06 if plein else 0.0
 	for k in [[1.0, OCRE if plein else Color("#7d6a78")], [0.6, JAUNE if plein else Color("#9a8894")]]:
@@ -119,7 +132,7 @@ func flamme(p: Vector2, s: float, plein: bool) -> void:
 		for i in 20: var a := i * TAU / 20; var y := -cos(a); var x := sin(a) * (0.62 if y > 0 else 0.62 * (1.0 + y * 0.95)); pts.append(p + Vector2(x * z + (f * s if y < -0.5 else 0.0), y * z * (1.0 if y > 0 else 1.35) * (0.62 if y > 0 else 1.0) + s * 0.25 * (1 - k[0])))
 		draw_colored_polygon(pts, k[1]); if k[0] == 1.0: pts.append(pts[0]); draw_polyline(pts, ENCRE, 3.5, true)
 func pot(p: Vector2, plein: bool) -> void:
-	draw_circle(p, 15, ENCRE, true, -1.0, true); draw_circle(p, 11.5, OCRE if plein else Color("#a08a86"), true, -1.0, true); if plein: draw_circle(p + Vector2(-3.5, -4), 3.2, Color("#ffd9a8"), true, -1.0, true)
+	rond(p, 15, ENCRE); rond(p, 11.5, OCRE if plein else Color("#a08a86")); if plein: rond(p + Vector2(-3.5, -4), 3.2, Color("#ffd9a8"))
 
 func _draw() -> void:
 	var S := size; zones.clear()
@@ -141,7 +154,7 @@ func _jeu(S: Vector2) -> void:
 	for i in Etat.ocre_max: pot(Vector2(54 + i * 36, 112), i < Etat.ocre_max - pris)
 	# mains et ambre
 	var x := S.x - 60
-	draw_circle(Vector2(x, 56), 17, ENCRE, true, -1, true); draw_circle(Vector2(x, 56), 13, JAUNE, true, -1, true); draw_circle(Vector2(x - 4, 51), 4, Color.WHITE, true, -1, true); txt(Vector2(x - 130, 68), str(Etat.ambres), 32, ENCRE, HORIZONTAL_ALIGNMENT_RIGHT, 100, 9)
+	rond(Vector2(x, 56), 17, ENCRE); rond(Vector2(x, 56), 13, JAUNE); rond(Vector2(x - 4, 51), 4, Color.WHITE); txt(Vector2(x - 130, 68), str(Etat.ambres), 32, ENCRE, HORIZONTAL_ALIGNMENT_RIGHT, 100, 9)
 	var i2 := 0
 	for b in jeu.monde.d.get("buts", [["main_rouge", "main", "#ff4b2b"], ["main_jaune", "main", "#ffc928"], ["main_bleue", "main", "#2fb4ff"]]): but_dessin(b[1], Vector2(x - 190 - i2 * 50, 60), Color(b[2]) if Etat.fait(b[0]) else Color("#cfc3cf"), 1.0); i2 += 1
 	if ecran != "" : return
@@ -183,15 +196,15 @@ func cap_vers(d: Vector2) -> float: # angle d'une direction du monde (x vers l'e
 	var c: Camera3D = jeu.vr.cam if jeu.vr else jeu.cam; var f := -c.global_basis.z; return wrapf(atan2(d.x, -d.y) - atan2(f.x, -f.z), -PI, PI)
 func buts_restants() -> Array: return jeu.monde.d.get("carte", {}).get("buts", []).filter(func(l: Array) -> bool: return not Etat.fait(l[0]))
 func _boussole(p: Vector2) -> void: # le nord en rouge ; au bord, une pastille de couleur vers chaque but de la carte qui reste a trouver
-	draw_circle(p + Vector2(3, 6), 50, Color(0.1, 0.02, 0.08, 0.28), true, -1, true); draw_circle(p, 50, ENCRE, true, -1, true); draw_circle(p, 45.5, Color("#fff3dc"), true, -1, true)
+	rond(p + Vector2(3, 6), 50, Color(0.1, 0.02, 0.08, 0.28)); rond(p, 50, ENCRE); rond(p, 45.5, Color("#fff3dc"))
 	var n := cap_vers(Vector2(0, -1)); var h: Vector3 = jeu.heros.global_position
 	for i in 8: var a := n + i * PI / 4; var v := Vector2(sin(a), -cos(a)); if i % 2 == 1: draw_line(p + v * 36, p + v * 42, Color("#b9a08a"), 3.0, true)
 	var u := Vector2(sin(n), -cos(n)); var w := Vector2(-u.y, u.x) * 7.5
-	draw_colored_polygon(PackedVector2Array([p - w, p + u * 22, p + w]), OCRE); draw_colored_polygon(PackedVector2Array([p - w, p - u * 22, p + w]), Color("#b9a08a")); draw_circle(p, 4.5, ENCRE, true, -1, true)
+	draw_colored_polygon(PackedVector2Array([p - w, p + u * 22, p + w]), OCRE); draw_colored_polygon(PackedVector2Array([p - w, p - u * 22, p + w]), Color("#b9a08a")); rond(p, 4.5, ENCRE)
 	for q in [["N", 0.0], ["E", PI / 2], ["S", PI], ["O", -PI / 2]]: var a: float = n + q[1]; txt(p + Vector2(sin(a), -cos(a)) * 33 + Vector2(-20, 7), q[0], 21 if q[0] == "N" else 17, OCRE if q[0] == "N" else ENCRE, HORIZONTAL_ALIGNMENT_CENTER, 40)
 	for l in buts_restants():
 		var d: Vector2 = l[1] - Vector2(h.x, h.z); if d.length() < 5.0: continue
-		var a := cap_vers(d); var v := p + Vector2(sin(a), -cos(a)) * 50; draw_circle(v, 10.5, ENCRE, true, -1, true); draw_circle(v, 7.5, Color(l[2]), true, -1, true)
+		var a := cap_vers(d); var v := p + Vector2(sin(a), -cos(a)) * 50; rond(v, 10.5, ENCRE); rond(v, 7.5, Color(l[2]))
 func _fleche(S: Vector2, p: Vector3) -> void: # la cible est hors de l'ecran : une fleche verte au bord dit ou regarder
 	if vr or jeu.cam == null: return
 	var z := Rect2(110, 170, S.x - 220, S.y - 440); var l: Vector3 = jeu.cam.global_transform.affine_inverse() * p; var v: Vector2 = jeu.cam.unproject_position(p)
@@ -213,9 +226,9 @@ func _titre(S: Vector2) -> void: # OUGO, trace a la main
 			for i in 33: var a := i * TAU / 32; p.append(c + Vector2(x + cos(a) * 68, sin(a) * 78 + sin(x) * 6))
 			draw_polyline(p, k, l, true)
 		var u := PackedVector2Array([c + Vector2(-172, -78)]); for i in 17: var a := PI - i * PI / 16; u.append(c + Vector2(-112 + cos(a) * 58, 24 + sin(a) * 56)); 
-		u.append(c + Vector2(-54, -80)); draw_polyline(u, k, l, true); draw_circle(u[0], l / 2, k, true, -1, true); draw_circle(u[-1], l / 2, k, true, -1, true)
+		u.append(c + Vector2(-54, -80)); draw_polyline(u, k, l, true); rond(u[0], l / 2, k); rond(u[-1], l / 2, k)
 		var g := PackedVector2Array(); for i in 27: var a := -0.75 - i * 0.205; g.append(c + Vector2(98 + cos(a) * 68, sin(a) * 78)); 
-		g.append(c + Vector2(112, 14)); draw_polyline(g, k, l, true); draw_circle(g[0], l / 2, k, true, -1, true); draw_circle(g[-1], l / 2, k, true, -1, true)
+		g.append(c + Vector2(112, 14)); draw_polyline(g, k, l, true); rond(g[0], l / 2, k); rond(g[-1], l / 2, k)
 	main_dessin(c + Vector2(306, 14), 46, ENCRE); main_dessin(c + Vector2(306, 14), 37, OCRE); e = 1.0
 	txt(c + Vector2(0, 158), "La Main d'Ocre", 54, OCRE, HORIZONTAL_ALIGNMENT_CENTER, -1, 16, Color("#fff3dc"))
 func ouvrir_menu(titre: String, l: Array, genre := "menu") -> void: menu = {"titre": titre, "l": l}; sel = 0; ecran = genre
@@ -261,7 +274,7 @@ func _carte(S: Vector2) -> void:
 		draw_texture_rect(cartes[jeu.monde.nom], q, false); draw_rect(q, ENCRE, false, 4.0); txt(Vector2(q.get_center().x, q.position.y + 30), "N", 28, OCRE, HORIZONTAL_ALIGNMENT_CENTER, -1, 9); var f := func(p: Vector2) -> Vector2: return q.position + (p / 160.0 + Vector2(0.5, 0.5)) * q.size
 		for l in dc.mots: txt(f.call(l[0]) + Vector2(0, 26), l[1], 17, ENCRE, HORIZONTAL_ALIGNMENT_CENTER, -1, 6)
 		for l in dc.buts: but_dessin("tache" if l[0].begins_with("co_") else "caillou" if l[0].begins_with("pg_caillou") else "perle" if l[1] == "perle" and dc.get("lagon", false) else "main" if l[0].begins_with("main_") else ("fleur" if l[0].begins_with("fleur_") else ("cristal" if l[0].begins_with("cristal_") else ("patte" if l[0].begins_with("patte_") else ("voix" if l[0].begins_with("voix_") else ("plume" if l[0].begins_with("fa_vent_") else "lampe"))))), f.call(l[1]), Color(l[2]) if Etat.fait(l[0]) else Color("#d8ccd8"), 0.76)
-		var p: Vector2 = f.call(Vector2(jeu.heros.global_position.x, jeu.heros.global_position.z)); draw_circle(p, 12 + sin(t * 6) * 2, ENCRE, true, -1, true); draw_circle(p, 8, OCRE, true, -1, true)
+		var p: Vector2 = f.call(Vector2(jeu.heros.global_position.x, jeu.heros.global_position.z)); rond(p, 12 + sin(t * 6) * 2, ENCRE); rond(p, 8, OCRE)
 	else: txt(q.get_center(), "Sous la terre, pas de carte.", 24, ENCRE, HORIZONTAL_ALIGNMENT_CENTER)
 	var m := Rect2(r.position + Vector2(710, 90), Vector2(640, 610)); txt(m.position + Vector2(0, -26), "Le monde d'Ougo", 32, OCRE)
 	for i in PLAN.size():

@@ -85,6 +85,7 @@ func _libre(p: Vector2, r: float) -> bool:
 	for g in geants: if p.distance_to(g) < 4.4 + r: return false
 	return true
 var geants: Array[Vector2] = []; var plats: Array = []   # plats : les mares de sable, ou rien ne pousse
+const FEUILLUS := ["arbre_boule", "arbre_dragon", "saule", "paletuvier", "arbre_fougere", "sapin", "parasol", "palmos", "pinpenche", "cocotier"]   # ils s'ouvrent en pointilles devant Ougo
 const MARINS := ["corailbranche", "corailplume", "corailboule", "algue", "etoilemer"]
 func _decor() -> void:
 	for o in d.objets: if o.g == "geant": geants.append(o.p)
@@ -128,6 +129,7 @@ func _decor() -> void:
 			var s := r.randf_range(0.75, 1.3) if n != "herbe" else r.randf_range(0.8, 1.5); pose += 1
 			var tr := Transform3D(Basis(Vector3.UP, r.randf() * TAU).scaled(Vector3.ONE * s), Vector3(p.x, h, p.y)); var cle := Vector2i(floori(p.x / 32.0), floori(p.y / 32.0))
 			if Etat.finesse < 2 and n in PETITS: cle = Vector2i(floori(p.x / 20.0), floori(p.y / 20.0)); if pose % 5 > [1, 2][Etat.finesse]: continue   # deux ou trois brins sur cinq
+			if Etat.finesse < 2 and n in FEUILLUS: cle = Vector2i(floori(p.x / 14.0), floori(p.y / 14.0))   # par petits bosquets : seul celui qui cache Ougo s'ouvre
 			if not lots.has(cle): lots[cle] = []
 			lots[cle].append(tr)
 			if grand:
@@ -139,7 +141,8 @@ func _decor() -> void:
 		for cle in lots:
 			var mm := MultiMesh.new(); mm.transform_format = MultiMesh.TRANSFORM_3D; mm.mesh = ma; mm.instance_count = lots[cle].size()
 			for i in lots[cle].size(): mm.set_instance_transform(i, lots[cle][i])
-			var mi := MultiMeshInstance3D.new(); mi.multimesh = mm; mi.material_override = Modele.mat(vent, brille, 0.0 if petit else 0.022, 0.0, n in ["arbre_boule", "arbre_dragon", "saule", "paletuvier", "arbre_fougere", "sapin", "parasol", "palmos", "pinpenche", "cocotier"]); (flottants if nage else self).add_child(mi)
+			var mi := MultiMeshInstance3D.new(); mi.multimesh = mm; mi.material_override = Modele.mat(vent, brille, 0.0 if petit else 0.022, 0.0, n in FEUILLUS); mi.set_meta("plante", n); (flottants if nage else self).add_child(mi)
+			if Etat.finesse < 2 and n in FEUILLUS: Modele.ouvrable(mi, Modele.mat(vent, brille, 0.022))
 			if petit: mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; mi.visibility_range_end = [34.0, 42.0, 62.0][Etat.finesse]; mi.visibility_range_end_margin = 6.0
 			elif Etat.finesse < 2 and n in ["fougere", "champignon", "crosse", "clochette", "roseau", "lotus", "buisson", "boulemousse", "cailloulave", "osselet", "rosesable", "touffeplume"]: mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; mi.visibility_range_end = [60.0, 80.0][Etat.finesse]; mi.visibility_range_end_margin = 8.0
 			elif n in MARINS: mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; mi.visibility_range_end = [44.0, 52.0, 70.0][Etat.finesse]; mi.visibility_range_end_margin = 6.0
@@ -194,6 +197,7 @@ func eclaboussure(p: Vector3, c := Color("#ff6a20"), n := 14) -> void:
 
 func _process(dt: float) -> void:
 	if heros == null: return
+	if Etat.finesse < 2 and Engine.get_process_frames() % 3 == 0: ouvrir()
 	var v := 0.0; var p := Vector2(heros.global_position.x, heros.global_position.z)
 	for z in d.get("noirs", []): v = maxf(v, (1.0 - smoothstep(z[1] - 2.5, z[1] + 1.0, p.distance_to(z[0]))) * (0.4 if est_actif(z[2]) else 1.0))
 	v = maxf(v, penombre)
@@ -205,6 +209,18 @@ func _process(dt: float) -> void:
 		var b: Array = d.blancs[k]
 		if Etat.fait(b[2]) and blanc_r[k] > 0.0: blanc_r[k] = maxf(0.0, blanc_r[k] - dt * (14.0 if b[2] == "blanc" else 5.0)); RenderingServer.global_shader_parameter_set(BLANCS[k], Vector4(b[0].x, 0, b[0].y, blanc_r[k]))
 
+func ouvrir() -> void: # les feuillages tout pres de la vue, ou entre elle et Ougo, recoivent la matiere qui s'ouvre ; tous les autres restent pleins
+	var c: Camera3D = jeu.vr.cam if jeu.vr else jeu.cam
+	if c == null: return
+	var o := c.global_position; var u := heros.global_position + Vector3.UP * 0.9; var non: bool = jeu.premiere_personne
+	for g: GeometryInstance3D in get_tree().get_nodes_in_group("ouvrables"):
+		var b: AABB
+		if g is MultiMeshInstance3D: # il ne bouge pas : sa boite est gardee
+			if not g.has_meta("boite"): g.set_meta("boite", g.global_transform * g.get_aabb())
+			b = g.get_meta("boite")
+		else: b = g.global_transform * g.get_aabb()
+		var m: Material = g.get_meta("ouvre" if not non and (b.grow(6.0).has_point(o) or b.grow(3.0).intersects_segment(o, u)) else "plein")
+		if g.material_override != m and (g.material_override == g.get_meta("ouvre") or g.material_override == g.get_meta("plein")): g.material_override = m
 func courant(p: Vector3) -> Vector3: # le plus fort des courants qui passent ici
 	var r := Vector3.ZERO; if not lagon: return r
 	for f: Node3D in get_tree().get_nodes_in_group("flots"): var v: Vector3 = f.pousse_en(p); if v.length() > r.length(): r = v

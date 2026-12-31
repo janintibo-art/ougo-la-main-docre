@@ -30,7 +30,9 @@ static func creer(nom: String, vent := 0.0, contour := 0.016) -> Node3D:
 	return n
 const AERIENS := ["nidmaison", "perchoir", "pteroperche", "filetnoeud", "pontcorde", "moulinet", "potence", "potencebasse", "cerfvolant", "kitepiquet", "girouette", "filetcorde", "chaussette"]   # beaucoup de petites pieces, vues de loin
 static func effacable(n: Node3D, contour: float) -> void: # s'ouvre en pointilles devant Ougo
-	for m in maillages(n): m.material_override = mat(0.0015 if m.name == "arbre" else 0.0, 0.0, contour, 0.0, true)
+	for m in maillages(n): var v := 0.0015 if m.name == "arbre" else 0.0; m.material_override = mat(v, 0.0, contour, 0.0, true); if Etat.finesse < 2: ouvrable(m, mat(v, 0.0, contour))
+static func ouvrable(g: GeometryInstance3D, plein: ShaderMaterial) -> void: # casque seul : cette matiere trouee coute tres cher a sa carte graphique, le monde ne la met qu'a ce qui passe devant Ougo
+	g.set_meta("ouvre", g.material_override); g.set_meta("plein", plein); g.add_to_group("ouvrables")
 static func maillages(n: Node) -> Array[MeshInstance3D]:
 	var r: Array[MeshInstance3D] = []
 	if n is MeshInstance3D: r.append(n)

@@ -1,4 +1,5 @@
 extends Node
+const AILLEURS := [["foret", Vector3(-28, 16.7, -50), -0.6], ["marais", Vector3(22, 0, 12), 0.3], ["plateau", Vector3(6, 0.2, 40), 0.1], ["toundra", Vector3(1.5, 0, 25), 0.3], ["volcan", Vector3(1, 0, -12), 0.3], ["falaises", Vector3(12, 0, 34), 0.2], ["desert", Vector3(1, 0, 9), 0.2], ["archipel", Vector3(0, 1, -66), 3.2], ["coeur", Vector3(0, 0.2, 10), 0.0]]
 # Mesure dans un vrai casque (outils/casque.sh) : au village puis en foret, on enleve une chose a la fois et on note le temps de la carte graphique et du processeur.
 # Resultats : lignes MESURE du journal, et user://mesures.txt
 var j: Jeu; var v: Vr; var x: Object; var ecr: Viewport; var L: Array[String] = []; var env: Environment; var mats: Array = []; var passes := {}; var seuls := Array(OS.get_environment("SEULS").split(",", false))
@@ -6,9 +7,14 @@ func dire(s: String) -> void: print("MESURE ", s); L.append(s)
 func _materiaux() -> void:
 	mats.clear(); passes.clear()
 	for n in j.find_children("*", "GeometryInstance3D", true, false):
-		for m in [n.material_override, n.material_overlay]: if m is ShaderMaterial and m not in mats: mats.append(m); passes[m] = m.next_pass
+		for m in [n.material_override, n.material_overlay, n.get_meta("plein") if n.has_meta("plein") else null, n.get_meta("ouvre") if n.has_meta("ouvre") else null]: if m is ShaderMaterial and m not in mats: mats.append(m); passes[m] = m.next_pass
 func _sols() -> Array: return j.monde.find_children("*", "MeshInstance3D", true, false).filter(func(n: MeshInstance3D) -> bool: return n.material_override is ShaderMaterial and n.material_override.shader.resource_path.ends_with("terrain.gdshader") or (n.mesh and n.mesh.get_surface_count() > 0 and n.mesh.surface_get_material(0) is ShaderMaterial and n.mesh.surface_get_material(0).shader.resource_path.ends_with("terrain.gdshader")))
-func _herbes() -> Array: return j.monde.find_children("*", "MultiMeshInstance3D", true, false)
+func _herbes() -> Array: return j.monde.find_children("*", "MultiMeshInstance3D", true, false).filter(func(n: Node) -> bool: return n.has_meta("plante"))
+func _plantes(f: Callable, oui: bool) -> void: for n in _herbes(): if f.call(n.get_meta("plante")): n.visible = oui
+var nus := {}
+func _nu(m: ShaderMaterial) -> ShaderMaterial:
+	if not nus.has(m): nus[m] = m.duplicate(); nus[m].next_pass = null
+	return nus[m]
 func _fov(n: int) -> void: if x: x.foveation_dynamic = false; x.foveation_level = n
 func regler(c: String, oui: bool) -> void:
 	match c:
@@ -26,7 +32,16 @@ func regler(c: String, oui: bool) -> void:
 		"sans monde": j.monde.visible = not oui
 		"jeu arrete": j.process_mode = Node.PROCESS_MODE_DISABLED if oui else Node.PROCESS_MODE_INHERIT
 		"image 1.2": if x: x.render_target_size_multiplier = 1.2 if oui else 1.0
-		"allege": for k in ["bords 2", "lissage 2x", "sans reglage de couleur"]: regler(k, oui)
+		"allege": for k in ["lissage 2x", "contours pres"]: regler(k, oui)
+		"effacement partout": j.monde.set_process(not oui); for g in get_tree().get_nodes_in_group("ouvrables"): if oui: g.material_override = g.get_meta("ouvre")
+		"sans arbres": _plantes(func(n: String) -> bool: return n in Monde.FEUILLUS, not oui)
+		"sans petites herbes": _plantes(func(n: String) -> bool: return n in Monde.PETITS, not oui)
+		"sans plantes moyennes": _plantes(func(n: String) -> bool: return n not in Monde.PETITS and n not in Monde.FEUILLUS, not oui)
+		"contours pres": # au-dela de 25 m, les plantes qui ne sont pas des arbres perdent leur trait d'encre
+			for g in _herbes():
+				if g.get_meta("plante") in Monde.FEUILLUS: continue
+				if oui and g.material_override.next_pass and (g.global_transform * g.get_aabb()).grow(25.0).has_point(j.heros.global_position) == false: g.set_meta("avant", g.material_override); g.material_override = _nu(g.material_override)
+				elif not oui and g.has_meta("avant"): g.material_override = g.get_meta("avant"); g.remove_meta("avant")
 func _ready() -> void:
 	Etat.fichier = "user://mesure_partie.json"; AudioServer.set_bus_mute(0, true); process_mode = PROCESS_MODE_ALWAYS
 	j = load("res://jeu.tscn").instantiate(); add_child(j); v = j.vr; ecr = get_viewport(); x = XRServer.find_interface("OpenXR") if v and v.reel else null
@@ -35,19 +50,18 @@ func _ready() -> void:
 	RenderingServer.viewport_set_measure_render_time(ecr.get_viewport_rid(), true); RenderingServer.viewport_set_measure_render_time(v.vue.get_viewport_rid(), true)
 	for i in 90: await get_tree().process_frame
 	dire("casque %s, image %s, finesse %d" % [OS.get_model_name(), x.get_render_target_size() if x else ecr.get_visible_rect().size, Etat.finesse])
-	for lieu in [["vallee", Vector3(1.5, 0, 21), 0.25], ["foret", Vector3(-19, 7.6, 11), 0.5]]:
+	for lieu in [["foret", Vector3(-19, 7.6, 11), 0.5, ["tel quel", "effacement partout", "lissage 2x", "contours pres", "sans ombres", "sans contours", "sans arbres", "sans plantes moyennes", "sans petites herbes", "allege", "tel quel"]], ["vallee", Vector3(1.5, 0, 21), 0.25, ["tel quel", "effacement partout", "allege"]]] + AILLEURS.map(func(l: Array) -> Array: return l + [["tel quel", "allege"]]):
 		j.charger(lieu[0], lieu[1]); j.joue = true; j.hud.ecran = ""; j.hud.lignes = []; j.heros.bloque = true; v.cap = lieu[2]; v.recentrer(); env = j.monde.env
-		await attendre(3.0); _materiaux(); _fov(1); dire("--- %s : %d matieres, %d sols, %d groupes d'herbes" % [lieu[0], mats.size(), _sols().size(), _herbes().size()])
-		for c in ["tel quel", "bords 2", "bords 3", "lissage 2x", "sans ombres", "sans panneau", "panneau fige", "panneau 8 points", "sans reglage de couleur", "sans contours", "sans sol", "sans herbes ni feuillages", "sans monde", "jeu arrete", "allege", "tel quel"]:
+		await attendre(2.0); _materiaux(); _fov(1); dire("--- %s : %d matieres, %d groupes d'herbes, %d arbres qui s'ouvrent sur %d" % [lieu[0], mats.size(), _herbes().size(), get_tree().get_nodes_in_group("ouvrables").filter(func(g: GeometryInstance3D) -> bool: return g.material_override == g.get_meta("ouvre")).size(), get_tree().get_nodes_in_group("ouvrables").size()])
+		for c in lieu[3]:
 			if seuls.is_empty() or c in seuls: await mesurer(c)
-	await mesurer("image 1.2")
 	var f := FileAccess.open("user://mesures.txt", FileAccess.WRITE); f.store_string("\n".join(L)); f.close(); print("MESURE FINIE"); get_tree().quit()
 func attendre(s: float) -> void:
 	var t0 := Time.get_ticks_msec()
 	while Time.get_ticks_msec() - t0 < s * 1000.0: await get_tree().process_frame
 func mesurer(c: String) -> void:
-	regler(c, true); await attendre(1.0); print("MESURE debut ", c); var r := ecr.get_viewport_rid(); var h := v.vue.get_viewport_rid(); var n := 0; var g := 0.0; var gh := 0.0; var p := 0.0; var t0 := Time.get_ticks_usec(); var pr := 0.0; var ph := 0.0; var tp := 0.0
-	while Time.get_ticks_usec() - t0 < 2000000:
+	regler(c, true); await attendre(0.7); print("MESURE debut ", c); var r := ecr.get_viewport_rid(); var h := v.vue.get_viewport_rid(); var n := 0; var g := 0.0; var gh := 0.0; var p := 0.0; var t0 := Time.get_ticks_usec(); var pr := 0.0; var ph := 0.0; var tp := 0.0
+	while Time.get_ticks_usec() - t0 < 1700000:
 		await get_tree().process_frame; n += 1; g += RenderingServer.viewport_get_measured_render_time_gpu(r); gh += RenderingServer.viewport_get_measured_render_time_gpu(h); p += RenderingServer.viewport_get_measured_render_time_cpu(r) + RenderingServer.viewport_get_measured_render_time_cpu(h) + RenderingServer.get_frame_setup_time_cpu()
 	pr = Performance.get_monitor(Performance.TIME_PROCESS) * 1000.0; ph = Performance.get_monitor(Performance.TIME_PHYSICS_PROCESS) * 1000.0; var s := (Time.get_ticks_usec() - t0) / 1000000.0
 	dire("%-26s %5.1f images/s, carte %5.2f ms + panneau %5.2f, dessin %5.2f ms, scripts %5.2f (pire), physique %5.2f (pire), %d appels, %d k triangles" % [c, n / s, g / n, gh / n, p / n, pr, ph, RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME), RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME) / 1000])

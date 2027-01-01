@@ -144,7 +144,7 @@ func _decor() -> void:
 			var mm := MultiMesh.new(); mm.transform_format = MultiMesh.TRANSFORM_3D; mm.mesh = ma; mm.instance_count = lots[cle].size()
 			for i in lots[cle].size(): mm.set_instance_transform(i, lots[cle][i])
 			var mi := MultiMeshInstance3D.new(); mi.multimesh = mm; mi.material_override = Modele.mat(vent, brille, 0.0 if petit else 0.022, 0.0, n in FEUILLUS); mi.set_meta("plante", n); (flottants if nage else self).add_child(mi)
-			if Etat.finesse < 2 and n in FEUILLUS: Modele.ouvrable(mi, Modele.mat(vent, brille, 0.022)); mi.lod_bias = 0.5 if dense else 1.0
+			if Etat.finesse < 2 and n in FEUILLUS: Modele.ouvrable(mi, Modele.mat(vent, brille, 0.022)); mi.set_meta("loin", Modele.mat(vent, brille, 0.0)); mi.set_meta("boite", mi.global_transform * mi.get_aabb()); mi.lod_bias = 0.5 if dense else 1.0
 			if petit: mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; mi.visibility_range_end = [34.0, 42.0, 62.0][Etat.finesse]; mi.visibility_range_end_margin = 6.0
 			elif Etat.finesse < 2 and n in ["fougere", "champignon", "crosse", "clochette", "roseau", "lotus", "buisson", "boulemousse", "cailloulave", "osselet", "rosesable", "touffeplume"]: mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; mi.visibility_range_end = [60.0, 45.0 if dense else 80.0][Etat.finesse]; mi.visibility_range_end_margin = 8.0; _encre_pres(mi, vent, brille)
 			elif n in MARINS: mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; mi.visibility_range_end = [44.0, 52.0, 70.0][Etat.finesse]; mi.visibility_range_end_margin = 6.0
@@ -200,6 +200,7 @@ func eclaboussure(p: Vector3, c := Color("#ff6a20"), n := 14) -> void:
 func _process(dt: float) -> void:
 	if heros == null: return
 	if Etat.finesse < 2 and Engine.get_process_frames() % 3 == 0: ouvrir()
+	if Etat.finesse < 2: eclairer()
 	var v := 0.0; var p := Vector2(heros.global_position.x, heros.global_position.z)
 	for z in d.get("noirs", []): v = maxf(v, (1.0 - smoothstep(z[1] - 2.5, z[1] + 1.0, p.distance_to(z[0]))) * (0.4 if est_actif(z[2]) else 1.0))
 	v = maxf(v, penombre)
@@ -223,6 +224,23 @@ func _cache(b: AABB, t: Transform3D, me: Mesh, rais: Array[PackedVector3Array], 
 	if devant: for r in rais: var d1 := tm.intersect_segment(i * r[0], i * r[1]); if not d1.is_empty() and (t * (d1.position as Vector3)).y > bas: return true
 	if pres: for v in AUTOUR: if not tm.intersect_segment(i * o, i * (o + v * 4.6)).is_empty(): return true
 	return false
+const LAMPES := 6
+var allumees := LAMPES
+func eclairer() -> void: # casque seul : les six lampes les plus proches de la vue, donnees aux shaders ; les autres s'effacent avant de ceder leur place
+	var c: Camera3D = get_viewport().get_camera_3d(); if c == null: return
+	var o := c.global_position; var l := []
+	for g: OmniLight3D in get_tree().get_nodes_in_group("lampes"):
+		if g.get_world_3d() != get_world_3d(): continue
+		RenderingServer.instance_set_scenario(g.get_instance(), RID())
+		if g.is_visible_in_tree() and g.light_energy > 0.005: l.append([g.global_position.distance_to(o), g])
+	l.sort_custom(func(a: Array, b: Array) -> bool: return a[0] < b[0])
+	var loin: float = l[LAMPES][0] if l.size() > LAMPES else 90.0
+	for i in LAMPES:
+		if i < l.size():
+			var g: OmniLight3D = l[i][1]; var p := g.global_position; var t := g.light_color.srgb_to_linear() * g.light_energy; var f := 1.0 - smoothstep(loin - 4.0, loin, l[i][0])
+			RenderingServer.global_shader_parameter_set("lampe%d" % i, Vector4(p.x, p.y, p.z, 1.0 / (g.omni_range * g.omni_range))); RenderingServer.global_shader_parameter_set("lueur%d" % i, Vector4(t.r, t.g, t.b, f))
+		elif i < allumees: RenderingServer.global_shader_parameter_set("lampe%d" % i, Vector4(0, 0, 0, 1e6)); RenderingServer.global_shader_parameter_set("lueur%d" % i, Vector4.ZERO)
+	allumees = mini(l.size(), LAMPES)
 func ouvrir() -> void: # les feuillages tout pres de la vue, ou entre elle et Ougo, recoivent la matiere qui s'ouvre ; tous les autres restent pleins
 	var c: Camera3D = jeu.vr.cam if jeu.vr else jeu.cam
 	if c == null: return
@@ -234,7 +252,7 @@ func ouvrir() -> void: # les feuillages tout pres de la vue, ou entre elle et Ou
 		for q in 12: var a := q * TAU / 6.0 + (0.5 if q > 5 else 0.0); var e := (x * cos(a) + y * sin(a)) * (1.45 if q > 5 else 0.75); rais.append(PackedVector3Array([o + e * 0.3, fin + e]))
 	var bas := u.y - 0.8
 	for g: GeometryInstance3D in get_tree().get_nodes_in_group("ouvrables"):
-		if g.material_override != g.get_meta("ouvre") and g.material_override != g.get_meta("plein"): continue
+		if g.material_override != g.get_meta("ouvre") and g.material_override != g.get_meta("plein") and not (g.has_meta("loin") and g.material_override == g.get_meta("loin")): continue
 		var ouvert := false
 		if not non:
 			if g is MultiMeshInstance3D: # il ne bouge pas : ses boites sont gardees
@@ -245,11 +263,8 @@ func ouvrir() -> void: # les feuillages tout pres de la vue, ou entre elle et Ou
 			elif g is MeshInstance3D and g.is_visible_in_tree(): ouvert = _cache(g.global_transform * g.get_aabb(), g.global_transform, g.mesh, rais, o, u, bas)
 		if ouvert: g.set_meta("vu", ms)
 		elif not non and ms - int(g.get_meta("vu", -9999)) < 400: ouvert = true   # il reste ouvert un instant : sinon il clignoterait au bord
-		var m: Material = g.get_meta("ouvre" if ouvert else "plein"); if g.material_override != m: g.material_override = m
-	if Engine.get_process_frames() % 12 == 0:
-		for la: OmniLight3D in get_tree().get_nodes_in_group("lampes"): # une lampe a zero couterait autant qu'une lampe allumee
-			if la.visible and la.light_energy < 0.01: la.visible = false; la.set_meta("vide", true)
-			elif la.has_meta("vide") and (la.visible or la.light_energy >= 0.01): la.visible = true; la.remove_meta("vide")
+		var m: Material = g.get_meta("ouvre" if ouvert else "loin" if dense and g.has_meta("loin") and not (g.get_meta("boite") as AABB).grow(45.0).has_point(o) else "plein")   # au loin, le trait d'encre des arbres est plus fin qu'un point : on ne le dessine plus
+		if g.material_override != m: g.material_override = m
 	if dense and Engine.get_process_frames() % 12 == 0:
 		for g: GeometryInstance3D in get_tree().get_nodes_in_group("encres"): # le trait d'encre des plantes basses, seulement pres de la vue
 			if not g.has_meta("boite"): g.set_meta("boite", g.global_transform * g.get_aabb())

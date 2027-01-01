@@ -13,5 +13,8 @@ void fragment() {
 	c = mix(c, vec3(1.0), max(l * (0.45 + 0.55 * fele), l2 * (0.15 + 0.85 * fele)));
 	float r = pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 2.0) * (1.0 - abs(nm.y) * 0.85);
 	ALBEDO = effacer(mix(c, vec3(0.95, 1.0, 1.0), r * 0.5), pm, bruit_monde(pm), tr.r); ALPHA = clamp(voile + r * 0.2 + max(l, l2) * 0.15, 0.0, 1.0); ROUGHNESS = 1.0;
+#if CURRENT_RENDERER == RENDERER_MOBILE
+	EMISSION = ALBEDO * eclairer(lampes(pm, normalize(nm)), grain);
+#endif
 }
 #include "res://shaders/lumiere.gdshaderinc"

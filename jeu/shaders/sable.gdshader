@@ -20,5 +20,8 @@ void fragment() {
 	vec3 c = mix(creux.rgb, couleur.rgb, v) * mix(0.90, 1.08, a.b);
 	c = mix(c, vec3(0.42, 0.93, 0.85), danse * (1.0 - v) * 0.42);
 	ALBEDO = effacer(c, pm, bruit_monde(pm), a.r); EMISSION = c * 0.10 * danse; ROUGHNESS = 1.0;
+#if CURRENT_RENDERER == RENDERER_MOBILE
+	EMISSION += ALBEDO * eclairer(lampes(pm, normalize(nm)), grain);
+#endif
 }
 #include "res://shaders/lumiere.gdshaderinc"

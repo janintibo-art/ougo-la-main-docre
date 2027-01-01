@@ -1,5 +1,5 @@
 extends Node
-const CHOSES := ["tel quel", "sans lampes", "plantes sans lampes", "3 lampes", "2 lampes", "encre des arbres a 35 m", "ombres a 16 m", "tout ensemble", "tout ensemble, bords 3", "image 0.9", "simple:peinture.gdshader", "sans lumiere peinte", "sans texture"]
+const CHOSES := ["tel quel", "bords 0", "bords 1", "bords 3", "lissage 4x", "sans contours", "sans ombres", "simple:peinture.gdshader", "simple:terrain.gdshader"]
 const LIEUX := [["foret", Vector3(-19, 7.6, 11), -0.9], ["toundra", Vector3(1.5, 0, 25), 0.3], ["falaises", Vector3(12, 0, 34), 0.2], ["vallee", Vector3(1.5, 0, 21), 0.25], ["foret", Vector3(-12, 0, 15), 0.5], ["foret", Vector3(-28, 16.7, -50), -0.6], ["marais", Vector3(22, 0, 12), 0.3], ["plateau", Vector3(6, 0.2, 40), 0.1], ["volcan", Vector3(1, 0, -12), 0.3], ["falaises", Vector3(12, 0, 34), 0.2], ["desert", Vector3(1, 0, 9), 0.2], ["archipel", Vector3(0, 1, -66), 3.2], ["coeur", Vector3(0, 0.2, 10), 0.0]]
 const AILLEURS := [["foret", Vector3(-28, 16.7, -50), -0.6], ["marais", Vector3(22, 0, 12), 0.3], ["plateau", Vector3(6, 0.2, 40), 0.1], ["toundra", Vector3(1.5, 0, 25), 0.3], ["volcan", Vector3(1, 0, -12), 0.3], ["falaises", Vector3(12, 0, 34), 0.2], ["desert", Vector3(1, 0, 9), 0.2], ["archipel", Vector3(0, 1, -66), 3.2], ["coeur", Vector3(0, 0.2, 10), 0.0]]
 # Mesure dans un vrai casque (outils/casque.sh) : au village puis en foret, on enleve une chose a la fois et on note le temps de la carte graphique et du processeur.
@@ -148,7 +148,7 @@ func _ready() -> void:
 		await attendre(0.4); v.set_process(false); var h: Vector3 = j.heros.global_position; var oeil := h + Vector3(sin(lieu[2]), 0, cos(lieu[2])) * 5.6 + Vector3.UP * 4.4; fixe = Transform3D(Basis(), oeil).looking_at(h + Vector3.UP * 1.2)
 		await attendre(1.1); _materiaux(); _fov(2); liss = Viewport.MSAA_2X; ecr.msaa_3d = liss as Viewport.MSAA; dire("--- " + lieu[0])
 		print("MESURE lampes ", get_tree().get_nodes_in_group("lampes").filter(func(l: Light3D) -> bool: return l.is_visible_in_tree()).map(func(l: Light3D) -> String: return "%.0f m/%.0f" % [l.global_position.distance_to(v.cam.global_position), (l as OmniLight3D).omni_range])); print("MESURE ouverts ", get_tree().get_nodes_in_group("ouvrables").filter(func(g: GeometryInstance3D) -> bool: return g.material_override == g.get_meta("ouvre")).size())
-		for c in (CHOSES if lieu in LIEUX.slice(0, 3) else ["tel quel", "sans lampes", "tout ensemble, bords 3"]): if seuls.is_empty() or c in seuls: await mesurer(c)
+		for c in (CHOSES if lieu in LIEUX.slice(0, 3) else ["tel quel", "bords 1", "bords 3"]): if seuls.is_empty() or c in seuls: await mesurer(c)
 	var f := FileAccess.open("user://mesures.txt", FileAccess.WRITE); f.store_string("\n".join(L)); f.close(); print("MESURE FINIE"); get_tree().quit()
 func detail() -> void: # sur le PC : ce que chaque modele ajoute, en triangles, dans la vue la plus lourde (DETAIL=1)
 	j.charger("foret", Vector3(-19, 7.6, 11)); j.joue = true; j.hud.ecran = ""; j.heros.bloque = true; v.cap = float(OS.get_environment("DETAIL")); v.recentrer(); await attendre(2.0)

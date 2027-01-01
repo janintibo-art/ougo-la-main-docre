@@ -29,7 +29,7 @@ func _ready() -> void:
 	if id not in ["champilampe", "ptero", "feu", "luciole", "filant", "graine", "traineau", "chouette", "grillon", "os", "coquille", "eventail", "nuagedodu", "oeufballon"]: add_to_group("poids")
 	if id == "scarabee": collision_mask = 1 | 4; for n in corps.get_children(): n.set_meta("p", n.position)
 	if LUMIERES.has(id):
-		add_to_group("lumiere"); var l := OmniLight3D.new(); l.position.y = 1.1 if id != "luciole" else 0.0; l.light_color = Color(LUMIERES[id][0]); l.light_energy = LUMIERES[id][1]; l.omni_range = LUMIERES[id][2]; l.omni_attenuation = 1.0; add_child(l); Modele.lampe(l, m); flamme = corps.get_node_or_null("flamme") if id == "feu" else null
+		add_to_group("lumiere"); var l := OmniLight3D.new(); l.position.y = 1.1 if id != "luciole" else 0.0; l.light_color = Color(LUMIERES[id][0]); l.light_energy = LUMIERES[id][1]; l.omni_range = LUMIERES[id][2]; l.omni_attenuation = 1.0; add_child(l); Modele.lampe(l); flamme = corps.get_node_or_null("flamme") if id == "feu" else null
 	if id == "feu": add_to_group("chaud")
 func _physics_process(dt: float) -> void:
 	t += dt

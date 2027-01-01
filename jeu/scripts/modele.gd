@@ -34,9 +34,8 @@ static func effacable(n: Node3D, contour: float) -> void: # s'ouvre en pointille
 	for m in maillages(n): var v := 0.0015 if m.name == "arbre" else 0.0; m.material_override = mat(v, 0.0, contour, 0.0, true); if Etat.finesse < 2: ouvrable(m, mat(v, 0.0, contour))
 static func ouvrable(g: GeometryInstance3D, plein: ShaderMaterial) -> void: # casque seul : cette matiere trouee coute tres cher a sa carte graphique, le monde ne la met qu'a ce qui passe devant Ougo
 	g.set_meta("ouvre", g.material_override); g.set_meta("plein", plein); g.add_to_group("ouvrables")
-static func lampe(l: OmniLight3D, monde: Monde) -> void: # casque seul : chaque lampe se paie sur chaque point de l'image, on eteint en douceur celles qui sont loin
-	if Etat.finesse == 2: return
-	l.add_to_group("lampes"); l.distance_fade_enabled = true; var noir: bool = monde != null and monde.d.get("sombre", false); l.distance_fade_begin = 24.0 if noir else 13.0; l.distance_fade_length = 8.0
+static func lampe(l: OmniLight3D) -> void: # casque seul : la peinture dessine elle-meme la lueur (Monde.eclairer), la lampe du moteur ne sert plus qu'a dire ou elle est
+	if Etat.finesse < 2: l.add_to_group("lampes")
 static func maillages(n: Node) -> Array[MeshInstance3D]:
 	var r: Array[MeshInstance3D] = []
 	if n is MeshInstance3D: r.append(n)

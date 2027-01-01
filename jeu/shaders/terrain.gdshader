@@ -61,6 +61,9 @@ void fragment() {
 		c = mix(c, c * vec3(0.42, 0.74, 0.90), 0.45 + 0.45 * pf) + vec3(0.22, 0.32, 0.28) * (1.0 - smoothstep(0.012, 0.045, abs(a - b))) * smoothstep(0.5, 0.8, nm.y) * smoothstep(0.0, 0.8, lagon_h - pm.y);
 	}
 	ALBEDO = effacer_pres(c, pm, tr.r);
+#if CURRENT_RENDERER == RENDERER_MOBILE
+	EMISSION = ALBEDO * eclairer(lampes(pm, normalize(nm)), grain);
+#endif
 	ROUGHNESS = 1.0;
 }
 #ifndef SANS_LUMIERE

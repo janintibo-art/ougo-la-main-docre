@@ -47,6 +47,54 @@ shaders/enabled=true
 
 [shader_globals]
 
+lampe0={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
+}
+lueur0={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
+}
+lampe1={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
+}
+lueur1={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
+}
+lampe2={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
+}
+lueur2={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
+}
+lampe3={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
+}
+lueur3={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
+}
+lampe4={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
+}
+lueur4={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
+}
+lampe5={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
+}
+lueur5={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
+}
 blanc_a={
 "type": "vec4",
 "value": Vector4(0, 0, 0, 0)

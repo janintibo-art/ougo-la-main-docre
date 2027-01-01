@@ -12,7 +12,10 @@ Un seul fichier suffit, et ceux du PC ne s'installent pas. Les commandes sont da
 
 **Corrigé dans la 1.1.4**
 
-- Sur Quest 3 sans PC, l'image est toujours nette jusqu'aux bords. Le choix « bords allégés » y dessinait de gros carrés sans rien faire gagner : il ne reste que sur Quest 2.
+- Sur Quest sans PC, l'image ne devient plus floue et n'ondule plus. Un réglage automatique du casque la rapetissait sans arrêt pour aller plus vite : il est coupé, et sa taille ne change plus pendant le jeu.
+- Sur Quest 3 sans PC, l'image est dessinée en vraie taille. Le sol au loin, les arbres et la lueur des lampes demandent beaucoup moins de travail au casque, avec le même aspect.
+- Sur Quest 3 sans PC, les textes sont affichés directement par le casque, sur un panneau qui reste posé tant qu'on le regarde.
+- Le choix « bords allégés » ne reste que sur Quest 2.
 
 **Corrigé dans la 1.1.3**
 

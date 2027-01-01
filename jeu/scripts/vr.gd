@@ -26,7 +26,8 @@ func _trait(c: Color) -> MeshInstance3D:
 func recentrer() -> void: recentre = 3
 func nettete() -> void: # casque seul. Vue nette : les bords a peine alleges, toujours pareil. Vue rapide : bords tres alleges, et le casque regle leur finesse sans arret
 	var x := XRServer.find_interface("OpenXR"); if not (reel and x and Etat.finesse < 2): return
-	x.foveation_with_subsampled_images = false; var net: bool = Etat.reglages.net or Etat.finesse == 1; x.foveation_dynamic = not net; x.foveation_level = 2 if Etat.finesse == 1 else 1 if net else 3   # Quest 3 : toujours net. Mesure : les bords alleges n'y font rien gagner, et ils y dessinent de gros carres
+	x.foveation_with_subsampled_images = false; var net: bool = Etat.reglages.net or Etat.finesse == 1; x.foveation_dynamic = not net; x.foveation_level = 2 if Etat.finesse == 1 else 1 if net else 3   # Quest 3 : toujours net
+	if Etat.finesse == 0: x.render_target_size_multiplier = 0.9 if net else 0.75   # Quest 2 : une taille fixe a sa force, pour que l'image ne change jamais de finesse en route
 func _cadence(x: Object) -> void: # un pas de physique par image du casque, sinon le decor tremble a 72 ou 120 Hz
 	if Etat.finesse < 2 and reel and x.get_display_refresh_rate() > 72.5: x.set_display_refresh_rate(72.0)   # casque seul : une image toutes les 14 ms
 	if Etat.finesse < 2 and reel and x.has_method("set_gpu_level"): x.set_gpu_level(2); x.set_cpu_level(2)   # la carte du casque a sa bonne vitesse tout le temps, sans attendre que l'image traine

@@ -16,7 +16,7 @@ var pos := Vector3.ZERO
 var joue := 0.0
 var fichier := FICHIER
 var finesse := 2              # 2 : PC, tout est affiche ; 1 : Quest 3 seul ; 0 : Quest 2 seul (moins d'herbe, ombres plus simples)
-var reglages := {"son": 0.8, "musique": 0.6, "souris": 1.0, "vr_doux": true, "vr_tourne": false, "net": true}   # net : casque seul, toute la vue est fine ; sinon les bords sont allégés pour aller plus vite
+var reglages := {"son": 0.8, "musique": 0.6, "souris": 1.0, "vr_doux": true, "vr_tourne": false, "vr_halo": true, "net": true}   # net : casque seul, toute la vue est fine ; sinon les bords sont allégés pour aller plus vite
 
 func _ready() -> void:
 	if OS.has_feature("quest"): finesse = 0 if OS.get_model_name().to_lower().contains("quest 2") else 1

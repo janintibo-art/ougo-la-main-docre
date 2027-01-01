@@ -103,6 +103,7 @@ Il faut Godot 4.8 avec ses modèles d'export Windows, à placer dans `outils/god
 - `outils/exporter.sh` fabrique `OUGO-PC.exe` et `OUGO-VR.exe`.
 - `outils/quest.sh` fabrique `OUGO-Quest.apk`, et `outils/quest_controle.sh` le vérifie. Il faut en plus les outils Android ; le début du fichier dit lesquels. L'image y est allégée : moins d'herbe, ombres plus simples. `FINESSE=0 RENDU=mobile outils/photo.sh village` montre sur PC ce que verra un Quest 2.
 - `source_3d/modeles.py` fabrique tous les modèles, `outils/sons.py` tous les sons, sauf ceux du volcan, faits par `outils/sons_volcan.py`, ceux du désert, faits par `outils/sons_desert.py`, ceux des falaises, faits par `outils/sons_falaises.py`, ceux de l'archipel, faits par `outils/sons_archipel.py`, ceux du plateau, faits par `outils/sons_plateau.py`, et ceux du Cœur du Blanc, faits par `outils/sons_coeur.py`.
+- `outils/sons_balades.py` fabrique les balades, les rêveries et les ambiances qui alternent avec le thème de chaque lieu, puis `outils/ogg.py` les allège avec Blender.
 
 Personnages, modèles, musiques, textes et énigmes sont des créations originales.
 

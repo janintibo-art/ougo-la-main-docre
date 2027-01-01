@@ -53,7 +53,7 @@ func _process(dt: float) -> void:
 	var p := h.global_position + Vector3(sin(cap), 0, cos(cap)) * 5.6; var sol: float = maxf(jeu.monde.hauteur(p.x, p.z), jeu.monde.hauteur((p.x + h.global_position.x) / 2, (p.z + h.global_position.z) / 2) - 1.0) - h.global_position.y
 	haut = lerpf(haut, clampf(sol + 1.6 - 4.4, 0.0, 6.0), 1 - exp(-2.5 * dt))
 	var v := _voulu(); var ancre0 := ancre; var emporte := h.lance != Vector3.ZERO or h.porte > 0.0
-	tunnel = move_toward(tunnel, 0.0 if menu else (1.0 if jeu.premiere_personne and (emporte or tourne) else (0.6 if tourne else 0.0)), dt * 4.0)
+	tunnel = move_toward(tunnel, 0.0 if menu or not Etat.reglages.vr_halo else (1.0 if jeu.premiere_personne and (emporte or tourne) else (0.6 if tourne else 0.0)), dt * 4.0)
 	if jeu.premiere_personne and h.lance != Vector3.ZERO and not menu and not Etat.reglages.vr_doux: noir = 1.0   # confort : on ferme les yeux pendant le bond
 	elif jeu.premiere_personne and ancre.distance_to(v) > 2.0: ancre = v; noir = 1.0
 	elif jeu.premiere_personne: ancre = Vector3(v.x, lerpf(ancre.y, v.y, 1 - exp(-12 * dt)), v.z) if absf(ancre.y - v.y) < 3.0 else v

@@ -1603,17 +1603,21 @@ func e179() -> void: # les empreintes par familles, et les favorites
 	j.auto = false; Etat.choisi = 0; j.commun(false, false, true, false, false); await tic(4); await manette(JOY_BUTTON_X); verif("X a la manette met la favorite", Etat.favoris == ["bloc"] and hu.ecran == "roue"); var c := InputEventMouseButton.new(); c.button_index = MOUSE_BUTTON_RIGHT; c.pressed = true; c.position = hu.zones[1].get_center(); j._input(c); await tic(3); verif("clic droit aussi : %s" % [Etat.favoris], Etat.favoris == ["bloc", l[1]]); j.fermer(); j.auto = true; Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 
 func e180() -> void: # la musique d'un lieu se promene, celle d'un gardien reste
-	var S := Sons; S.morceau = ""; S.musique("vallee"); verif("le theme d'abord, la nature derriere", S.joue == "m_vallee" and S.suite.size() == 4 and S.nature.playing and S.reste > 30.0)
+	var S := Sons; S.morceau = ""; S.entendu = {}; S.musique("vallee"); verif("le theme d'abord, la nature derriere", S.joue == "m_vallee" and S.suite.size() == 5 and S.nature.playing and S.reste > 30.0)
 	var vus := {}; var double := 0; var silences := 0; var avant := S.joue
 	for i in 30:
-		S._process(S.reste + 0.1); silences += int(S.calme and S.reste >= 14.0 and S.reste <= 30.0); S._process(S.reste + 0.1); double += int(S.joue == avant); avant = S.joue; vus[S.joue] = true
-	verif("quatre morceaux, jamais deux fois de suite, un silence entre chaque : %s, %d, %d" % [vus.keys(), double, silences], vus.size() == 4 and double == 0 and silences == 30)
-	S.musique("gardien"); var r := S.reste; S._process(500.0); verif("le gardien : en boucle, sans ambiance", S.joue == "m_gardien" and (S.mus.stream as AudioStreamOggVorbis).loop and S.suite.is_empty() and S.reste == r and not S.calme and S.nature.stream == null)
-	S.musique("falaises_fin"); verif("apres le gardien, le theme heureux et les balades de la terre", S.joue == "m_falaises_fin" and "m_falaises_b" in S.suite and not "m_falaises" in S.suite)
+		S._process(S.reste - 1.5); silences += int(not S.mus.playing or not S.autre.playing or S.mus == S.autre); double += int(S.joue == avant); avant = S.joue; vus[S.joue] = true
+	verif("cinq morceaux, jamais deux fois de suite, chacun sur la queue de l'autre : %s, %d, %d" % [vus.keys(), double, silences], vus.size() == 5 and double == 0 and silences == 0)
+	S.musique("gardien"); var r := S.reste; S._process(500.0); verif("le gardien : en boucle, sans ambiance", S.joue == "m_gardien" and (S.mus.stream as AudioStreamOggVorbis).loop and S.suite.is_empty() and S.reste == r and S.nature.stream == null)
+	avant = S.entendu.vallee; S.musique("vallee"); verif("on revient dans la vallee : ni le theme, ni le dernier entendu (%s, %s)" % [avant, S.joue], S.joue != avant and S.joue != "m_vallee" and S.joue in S.suite)
+	S.mus.stop(); S._process(0.01); verif("coupee, elle repart", S.mus.playing)
+	for n: String in ["foret", "marais", "desert"]: S.musique(n); await tic(40)   # trois lieux coup sur coup
+	await tic(900); verif("apres trois changements rapides, un seul morceau, a pleine force : %s, %.1f dB" % [S.joue, S.mus.volume_db], S.joue == "m_desert" and S.mus.playing and absf(S.mus.volume_db) < 0.1 and not S.autre.playing)
+	S.entendu = {}; S.musique("falaises_fin"); verif("apres le gardien, le theme heureux et les balades de la terre", S.joue == "m_falaises_fin" and "m_falaises_b" in S.suite and not "m_falaises" in S.suite)
 	var manque := []
 	for n in DirAccess.get_files_at("res://scripts/regions"):
 		if not n.ends_with(".gd"): continue
-		var d := Monde.donnees(n.get_basename()); S.musique(d.musique); if S.suite.size() < 3 or (S.mus.stream is AudioStreamOggVorbis and S.mus.stream.loop) or S.nature.stream == null or not (S.nature.stream as AudioStreamOggVorbis).loop: manque.append(n)
+		var d := Monde.donnees(n.get_basename()); S.entendu = {}; S.musique(d.musique); if S.suite.size() < (5 if FileAccess.file_exists("res://sons/m_%s_e.ogg.import" % S.lieu(d.musique)) else 4) or (S.mus.stream is AudioStreamOggVorbis and S.mus.stream.loop) or S.nature.stream == null or not (S.nature.stream as AudioStreamOggVorbis).loop: manque.append(n)
 	verif("chaque lieu a ses morceaux et sa nature : %s" % [manque], manque.is_empty())
 
 func e181() -> void: # quatre parties cote a cote

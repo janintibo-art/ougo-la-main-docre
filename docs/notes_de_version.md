@@ -1,4 +1,4 @@
-**Version 1.1.10**, pour ne plus rester coincé dans une grotte. L'aventure est complète, avec ses dix terres.
+**Version 1.1.11**, avec une musique qui ne s'arrête plus. L'aventure est complète, avec ses dix terres.
 
 **Un jeu d'aventure et d'énigmes, pour PC Windows, PC VR, Quest 2 et Quest 3.** Ougo est un petit homme préhistorique. Sa main d'ocre se souvient des choses qu'elle touche, et il les repeint où il veut pour résoudre les énigmes.
 
@@ -9,6 +9,12 @@
 - `OUGO-Quest.apk` : pour un Quest 2, un Quest 3 ou un Quest 3S, sans PC. À installer avec SideQuest. Il s'installe par-dessus la version d'avant, en gardant la partie.
 
 Un seul fichier suffit, et ceux du PC ne s'installent pas. Les commandes sont dans le menu « Commandes » du jeu. Une partie commencée avec une version d'avant continue dans celle-ci.
+
+**Nouveau dans la 1.1.11**
+
+- Plus de blanc entre deux morceaux : chacun commence pendant que l'autre s'éteint. Avant, le jeu laissait jusqu'à une demi-minute sans musique.
+- Vingt nouveaux longs morceaux, un pour chaque terre et un pour chaque grotte : 46 minutes de musique en plus.
+- En revenant dans un lieu, la musique reprend par un autre morceau que le thème et que le dernier entendu.
 
 **Nouveau dans la 1.1.10**
 

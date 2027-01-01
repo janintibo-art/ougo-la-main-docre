@@ -88,6 +88,7 @@ func _libre(p: Vector2, r: float) -> bool:
 	return true
 var geants: Array[Vector2] = []; var plats: Array = []   # plats : les mares de sable, ou rien ne pousse
 const FEUILLUS := ["arbre_boule", "arbre_dragon", "saule", "paletuvier", "arbre_fougere", "sapin", "parasol", "palmos", "pinpenche", "cocotier"]   # ils s'ouvrent en pointilles devant Ougo
+const ROCS := ["stalagmite", "pic", "orgue", "rocstrate", "menhir", "arbremort", "cactusrond", "rocvolcan", "rocsable", "rocneige", "rocher"]   # eux aussi
 const MARINS := ["corailbranche", "corailplume", "corailboule", "algue", "etoilemer"]
 func _decor() -> void:
 	for o in d.objets: if o.g == "geant": geants.append(o.p)
@@ -143,8 +144,9 @@ func _decor() -> void:
 		for cle in lots:
 			var mm := MultiMesh.new(); mm.transform_format = MultiMesh.TRANSFORM_3D; mm.mesh = ma; mm.instance_count = lots[cle].size()
 			for i in lots[cle].size(): mm.set_instance_transform(i, lots[cle][i])
-			var mi := MultiMeshInstance3D.new(); mi.multimesh = mm; mi.material_override = Modele.mat(vent, brille, 0.0 if petit else 0.022, 0.0, n in FEUILLUS); mi.set_meta("plante", n); (flottants if nage else self).add_child(mi)
+			var mi := MultiMeshInstance3D.new(); mi.multimesh = mm; mi.material_override = Modele.mat(vent, brille, 0.0 if petit else 0.022, 0.0, n in FEUILLUS or n in ROCS); mi.set_meta("plante", n); (flottants if nage else self).add_child(mi)
 			if Etat.finesse < 2 and n in FEUILLUS: Modele.ouvrable(mi, Modele.mat(vent, brille, 0.022)); mi.set_meta("loin", Modele.mat(vent, brille, 0.0)); mi.set_meta("boite", mi.global_transform * mi.get_aabb()); mi.lod_bias = 0.5 if dense else 1.0
+			elif Etat.finesse < 2 and n in ROCS: Modele.ouvrable(mi, Modele.mat(vent, brille, 0.022))
 			if petit: mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; mi.visibility_range_end = [34.0, 42.0, 62.0][Etat.finesse]; mi.visibility_range_end_margin = 6.0
 			elif Etat.finesse < 2 and n in ["fougere", "champignon", "crosse", "clochette", "roseau", "lotus", "buisson", "boulemousse", "cailloulave", "osselet", "rosesable", "touffeplume"]: mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; mi.visibility_range_end = [60.0, 45.0 if dense else 80.0][Etat.finesse]; mi.visibility_range_end_margin = 8.0; _encre_pres(mi, vent, brille)
 			elif n in MARINS: mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; mi.visibility_range_end = [44.0, 52.0, 70.0][Etat.finesse]; mi.visibility_range_end_margin = 6.0
@@ -162,6 +164,24 @@ func vaincue(b: Bete) -> void:
 	if randf() < 0.5 and Etat.vie < Etat.vie_max: Etat.vie += 1; Etat.change.emit()
 func est_actif(i: String) -> bool: return etats.get(i, false) or Etat.fait(i)
 func hauteur(x: float, z: float) -> float: return cuit.hauteur(x, z)
+var portes: Array = []; var portes_lues := false
+func mur(x: float, z: float) -> float: # ce que la vue ne traverse pas : le relief, et les grandes portes, qui sont posees dans un creux de la falaise
+	var y: float = cuit.hauteur(x, z)
+	if not portes_lues:
+		portes_lues = true
+		for o in d.objets: if o.g == "passage": var a: float = o.get("a", 0.0); portes.append([o.p, Vector2(sin(a), cos(a)), float(o.get("s", 1.0)), cuit.hauteur(o.p.x + sin(a), o.p.y + cos(a))])
+	for p: Array in portes:
+		var e: Vector2 = Vector2(x, z) - p[0]; if absf(e.x) > 7.0 or absf(e.y) > 7.0: continue
+		var f := e.dot(p[1]); if f < 0.45 * p[2] and f > -4.0 and absf(e.dot(Vector2(p[1].y, -p[1].x))) < 2.5 * p[2]: y = maxf(y, p[3] + 5.0 * p[2])
+	return y
+func barre(pied: Vector3, vue: Vector3) -> bool: # une porte fermee, une grille, un tronc geant entre la tete d'Ougo et la vue. Un poteau ou un petit arbre ne compte pas
+	var u := pied + Vector3.UP * 1.3; var q := PhysicsRayQueryParameters3D.create(u, vue + (vue - u).normalized() * 0.45, 1); var non: Array[RID] = []
+	for i in 5:
+		q.exclude = non; var t := get_world_3d().direct_space_state.intersect_ray(q)
+		if t.is_empty(): return false
+		if (t.collider as Object).has_meta("mur"): return true
+		non.append(t.rid)
+	return false
 func sur_glace(p: Vector3) -> bool: # le sol gele, ou une plaque de glace fine
 	if cuit.glace(p.x, p.z) and absf(p.y - cuit.hauteur(p.x, p.z)) < 0.35: return true
 	for f in get_tree().get_nodes_in_group("fine"): if f.sous(p): return true

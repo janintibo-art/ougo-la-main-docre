@@ -1635,3 +1635,22 @@ func e181() -> void: # quatre parties cote a cote
 	var f := FileAccess.open(Etat.sur(2, Etat.ici), FileAccess.WRITE); f.store_string("{"); f.close(); DirAccess.remove_absolute(Etat.sur(2, func() -> String: return Etat._a_cote("secours"))); j.parties(); verif("une partie abimee est dans la liste", noms.call()[1] == "Partie 2 : abîmée")
 	for p in range(1, 5): Etat.sur(p, Etat.oublier)
 	Etat.place = 1
+func e182() -> void: # PC : dos a la falaise ou a une porte, la camera n'entre pas dans la roche, ne passe pas derriere la porte, et Ougo reste dans l'image
+	var n := 0; var dedans := []; var derriere := []; var dehors := []
+	for reg: String in ["foret", "arbre", "glacier", "crane", "panier", "tonnerre", "vallee", "marais"]:
+		await partie(reg, Vector3.ZERO, []); h.process_mode = PROCESS_MODE_DISABLED
+		for o in j.monde.d.objets:
+			if not o.g in ["passage", "porte"]: continue
+			var a: float = o.get("a", 0.0)
+			for k: float in [1.3, 2.6]:
+				var p := Vector3(o.p.x + sin(a) * k, 0, o.p.y + cos(a) * k); p.y = j.monde.hauteur(p.x, p.z); h.global_position = p; await get_tree().physics_frame
+				for i in 12:
+					j.pivot = p + Vector3.UP * 1.1; j.lacet = i * TAU / 12; j.tangage = -0.62; for r in 3: j._camera(5.0)
+					var c: Vector3 = j.cam.global_position; n += 1; var ou := [reg, o.get("id", "?"), k, i]
+					if j.monde.mur(c.x, c.z) + 0.05 > c.y: dedans.append(ou)
+					if j.monde.barre(p, c - (c - p - Vector3.UP * 1.3).normalized() * 0.35): derriere.append(ou + [(c - p).snapped(Vector3.ONE * 0.1)])
+					if not j.cam.is_position_in_frustum(p + Vector3.UP * 1.3): dehors.append(ou)
+		h.process_mode = PROCESS_MODE_INHERIT
+	verif("%d vues, %d dans la roche %s" % [n, dedans.size(), dedans.slice(0, 4)], n > 400 and dedans.is_empty())
+	verif("%d derriere une porte fermee %s" % [derriere.size(), derriere.slice(0, 4)], derriere.size() <= 2)
+	verif("%d fois ou la tete d'Ougo sort de l'image %s" % [dehors.size(), dehors.slice(0, 4)], dehors.is_empty())

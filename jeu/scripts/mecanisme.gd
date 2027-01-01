@@ -6,6 +6,7 @@ var visage: Visage; var corps: Node3D; var t := randf() * 6.0; var actif := fals
 
 func _solide(forme: Shape3D, y: float, couche := 1) -> void:
 	coll = StaticBody3D.new(); coll.collision_layer = couche; coll.collision_mask = 0; var c := CollisionShape3D.new(); c.shape = forme; c.position.y = y; coll.add_child(c); add_child(coll)
+	if g != "barriere" and (forme is BoxShape3D and forme.size.y > 4.5 and maxf(forme.size.x, forme.size.z) > 3.0): coll.set_meta("mur", true)   # la vue ne passe pas derriere
 static func boite(v: Vector3) -> BoxShape3D: var b := BoxShape3D.new(); b.size = v; return b
 static func cylindre(r: float, h: float) -> CylinderShape3D: var c := CylinderShape3D.new(); c.radius = r; c.height = h; return c
 

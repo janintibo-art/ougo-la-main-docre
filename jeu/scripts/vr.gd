@@ -40,23 +40,13 @@ func _voulu() -> Vector3:
 	var mo: Objet = jeu.heros.monture if is_instance_valid(jeu.heros.monture) else null
 	if jeu.premiere_personne: return h + Vector3.UP * (1.05 if mo is ObjetDesert else 1.15) + (mo.ecorce.global_basis.z * 0.9 if mo and mo.ecorce else Vector3.ZERO)   # accroche au scarabee, on recule pour ne pas avoir le nez dessus
 	return h + _recul(h, Vector3(sin(cap), 0, cos(cap)))
-var portes: Array = []; var portes_de: Object = null
-func _mur(x: float, z: float) -> float: # le relief, et les grandes portes, qui sont posees dans un creux de la falaise : la vue ne passe pas derriere
-	var y: float = jeu.monde.hauteur(x, z)
-	if portes_de != jeu.monde:
-		portes_de = jeu.monde; portes = []
-		for o in jeu.monde.d.objets: if o.g == "passage": var a: float = o.get("a", 0.0); portes.append([o.p, Vector2(sin(a), cos(a)), float(o.get("s", 1.0)), jeu.monde.hauteur(o.p.x + sin(a), o.p.y + cos(a))])
-	for p: Array in portes:
-		var e: Vector2 = Vector2(x, z) - p[0]; if absf(e.x) > 7.0 or absf(e.y) > 7.0: continue
-		var f := e.dot(p[1]); if f < 0.45 * p[2] and f > -4.0 and absf(e.dot(Vector2(p[1].y, -p[1].x))) < 2.5 * p[2]: y = maxf(y, p[3] + 5.0 * p[2])
-	return y
 func _recul(h: Vector3, dir: Vector3) -> Vector3: # ou se met la vue de la maquette. Une petite butte derriere Ougo : elle monte un peu. Un mur : elle se rapproche de lui, sans jamais grimper dessus
 	var pr: PackedFloat32Array = []
-	for i in 17: pr.append(_mur(h.x + dir.x * (i + 1) * 0.36, h.z + dir.z * (i + 1) * 0.36) - h.y)
-	for r: float in [0.0, 0.5, 1.0, 1.5]: if _libre(pr, 5.6, 4.4 + r): return dir * 5.6 + Vector3.UP * (4.4 + r)
+	for i in 17: pr.append(jeu.monde.mur(h.x + dir.x * (i + 1) * 0.36, h.z + dir.z * (i + 1) * 0.36) - h.y)
+	for r: float in [0.0, 0.5, 1.0, 1.5]: if _libre(pr, 5.6, 4.4 + r) and not jeu.monde.barre(h, h + dir * 5.6 + Vector3.UP * (4.4 + r)): return dir * 5.6 + Vector3.UP * (4.4 + r)
 	var d := 5.4
 	while d > 0.3:
-		var e := lerpf(2.1, 4.4, d / 5.6); if _libre(pr, d, e): return dir * d + Vector3.UP * e
+		var e := lerpf(2.1, 4.4, d / 5.6); if _libre(pr, d, e) and not jeu.monde.barre(h, h + dir * d + Vector3.UP * e): return dir * d + Vector3.UP * e
 		d -= 0.2
 	return dir * 0.2 + Vector3.UP * 2.2
 func _libre(pr: PackedFloat32Array, d: float, e: float) -> bool: # rien entre la tete d'Ougo et la vue posee a d metres derriere lui, e plus haut
@@ -65,8 +55,8 @@ func _libre(pr: PackedFloat32Array, d: float, e: float) -> bool: # rien entre la
 		if pr[i] + 0.4 > lerpf(1.3, e, minf(x / d, 1.0)): return false
 	return true
 func _cache(p: Vector3, h: Vector3) -> bool: # le decor est entre Ougo et la vue
-	for i in range(3, 9): var q := (h + Vector3.UP * 1.3).lerp(p, i / 8.0); if _mur(q.x, q.z) + 0.15 > q.y: return true
-	return false
+	for i in range(3, 9): var q := (h + Vector3.UP * 1.3).lerp(p, i / 8.0); if jeu.monde.mur(q.x, q.z) + 0.15 > q.y: return true
+	return jeu.monde.barre(h, p)
 var voulu0 := Vector3.ZERO; var couche: OpenXRCompositionLayerQuad; var page := Transform3D.IDENTITY; var page_suit := true   # la page des textes, dans la piece (en metres)
 func _placer(p: Vector3) -> void: # la tete recentree doit se trouver en p, tournee vers cap
 	basis = Basis(Vector3.UP, cap - cap0); global_position = p - basis * (tete0 * world_scale)

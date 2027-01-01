@@ -21,6 +21,7 @@ static func creer(nom: String, vent := 0.0, contour := 0.016) -> Node3D:
 		elif nom == "champilampe" and m.name == "chapeau": l = 0.55
 		elif nom in ["ambre", "main"]: l = 0.35
 		m.material_override = mat(vent, l, 0.0 if l > 0.8 else contour)
+		if nom in OUVRENT and l < 0.8: var plein: ShaderMaterial = m.material_override; m.material_override = mat(vent, l, contour, 0.0, true); if Etat.finesse < 2: ouvrable(m, plein)
 		if Etat.finesse < 2 and nom == "geant": m.set_meta("entier", m.mesh); m.mesh = allege(m.mesh, 3 if m.name == "arbre" else 1)   # il porte tout un village : on est toujours trop pres pour que le moteur le simplifie de lui-meme
 		if Etat.finesse < 2: m.lod_bias = 0.12 if nom == "arbremere" else 0.25 if nom == "geant" else 0.3 if nom in AERIENS else 0.6; if nom in ["geant", "arbremere", "terrasse", "cabane", "igloo", "tronccouche", "hutte", "hutteronde", "huttecote"] or nom in AERIENS: ombre_simple(m, 4 if nom in ["geant", "arbremere"] else 1 if nom == "terrasse" else 2)   # casque seul : formes simplifiees plus tot
 	if nom == "graine": n.get_node("tige").scale.y = 0.25; for i in 3: n.get_node("pousse%d" % i).visible = false
@@ -29,6 +30,7 @@ static func creer(nom: String, vent := 0.0, contour := 0.016) -> Node3D:
 	if nom == "glacon": n.get_node("plaque").visible = false
 	if nom in ["tortue", "piment"]: n.get_node("eveil").visible = false; if nom == "tortue": n.get_node("braise").visible = false
 	return n
+const OUVRENT := ["abri", "arche", "cabane", "cagevent", "champilampe", "grandlampe", "cheminee", "cristal", "dentgeante", "epave", "grandevoix", "grandnid", "gueule", "hutte", "huttecoquille", "huttecote", "huttedolmen", "huttepapier", "hutteronde", "igloo", "nidmaison", "oeilorage", "pattechat", "phare", "pierrevoyage", "pilier", "pilotis", "pimentier", "porteur", "sablier", "totem", "totemorage", "totemt", "haiepierre", "vertebregeante", "lampelave", "lampecoquille", "lampeorage", "polypore", "pelotedecor", "arcadenacre", "portevapeur", "arcade", "pagepliee"]   # assez gros pour cacher Ougo : ils s'ouvrent en pointilles devant lui, comme les arbres
 const AERIENS := ["nidmaison", "perchoir", "pteroperche", "filetnoeud", "pontcorde", "moulinet", "potence", "potencebasse", "cerfvolant", "kitepiquet", "girouette", "filetcorde", "chaussette"]   # beaucoup de petites pieces, vues de loin
 static func effacable(n: Node3D, contour: float) -> void: # s'ouvre en pointilles devant Ougo
 	for m in maillages(n): var v := 0.0015 if m.name == "arbre" else 0.0; m.material_override = mat(v, 0.0, contour, 0.0, true); if Etat.finesse < 2: ouvrable(m, mat(v, 0.0, contour))

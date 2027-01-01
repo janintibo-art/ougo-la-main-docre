@@ -194,7 +194,13 @@ func _jeu(S: Vector2) -> void:
 		elif g_id != "": draw_texture_rect(icones[g_id], Rect2(r.position + Vector2(18, 4), Vector2(116, 116)), false); dx = 60.0
 		txt(Vector2(S.x / 2 + dx, r.position.y + 54), g1, 36, OCRE, HORIZONTAL_ALIGNMENT_CENTER); txt(Vector2(S.x / 2 + dx, r.position.y + 94), g2, 23, ENCRE, HORIZONTAL_ALIGNMENT_CENTER)
 	elif avis_t > 0.0: var w := police.get_string_size(avis, 0, -1, 24).x; peau(Rect2(S.x / 2 - w / 2 - 30, 100, w + 60, 56), Color("#fff3dc")); txt(Vector2(S.x / 2, 137), avis, 24, ENCRE, HORIZONTAL_ALIGNMENT_CENTER)
-	elif jeu.objectif() != "" and lignes.is_empty(): txt(Vector2(S.x / 2, 66), jeu.objectif(), 23, ENCRE, HORIZONTAL_ALIGNMENT_CENTER, -1, 9)
+	elif jeu.objectif() != "" and lignes.is_empty(): _objectif(S)
+func _objectif(S: Vector2) -> void: # entre les flammes et les cristaux ; trop long, il passe sur deux lignes
+	var o: String = jeu.objectif(); var place := 2.0 * minf(S.x / 2 - 90 - (Etat.vie_max - 1) * minf(44.0, 360.0 / Etat.vie_max), 420.0)
+	if police.get_string_size(o, 0, -1, 23).x <= place: txt(Vector2(S.x / 2, 66), o, 23, ENCRE, HORIZONTAL_ALIGNMENT_CENTER, -1, 9); return
+	var m := o.length() / 2; var k := 0
+	for i in o.length(): if o[i] == " " and absi(i - m) < absi(k - m): k = i
+	txt(Vector2(S.x / 2, 52), o.left(k), 23, ENCRE, HORIZONTAL_ALIGNMENT_CENTER, -1, 9); txt(Vector2(S.x / 2, 82), o.substr(k + 1), 23, ENCRE, HORIZONTAL_ALIGNMENT_CENTER, -1, 9)
 func cap_vers(d: Vector2) -> float: # angle d'une direction du monde (x vers l'est, y vers le sud) par rapport a la vue : 0 devant, positif a droite
 	var c: Camera3D = jeu.vr.cam if jeu.vr else jeu.cam; var f := -c.global_basis.z; return wrapf(atan2(d.x, -d.y) - atan2(f.x, -f.z), -PI, PI)
 func buts_restants() -> Array: return jeu.monde.d.get("carte", {}).get("buts", []).filter(func(l: Array) -> bool: return not Etat.fait(l[0]))

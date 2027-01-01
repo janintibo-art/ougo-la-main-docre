@@ -1,4 +1,4 @@
-**Version 1.1.9**, une très grande course de luge. L'aventure est complète, avec ses dix terres.
+**Version 1.1.10**, pour ne plus rester coincé dans une grotte. L'aventure est complète, avec ses dix terres.
 
 **Un jeu d'aventure et d'énigmes, pour PC Windows, PC VR, Quest 2 et Quest 3.** Ougo est un petit homme préhistorique. Sa main d'ocre se souvient des choses qu'elle touche, et il les repeint où il veut pour résoudre les énigmes.
 
@@ -9,6 +9,12 @@
 - `OUGO-Quest.apk` : pour un Quest 2, un Quest 3 ou un Quest 3S, sans PC. À installer avec SideQuest. Il s'installe par-dessus la version d'avant, en gardant la partie.
 
 Un seul fichier suffit, et ceux du PC ne s'installent pas. Les commandes sont dans le menu « Commandes » du jeu. Une partie commencée avec une version d'avant continue dans celle-ci.
+
+**Nouveau dans la 1.1.10**
+
+- Dans le Grand Sommeil, on pouvait arriver en bas de la piste sans l'empreinte de la chouette, et ne plus pouvoir remonter. Une porte y ramène maintenant au début du glacier.
+- Dans toutes les grottes, le menu pause propose « Retourner à l'entrée ». Ce qui est trouvé ou ouvert le reste.
+- Un long conseil s'écrit sur deux lignes, sans passer sur les flammes.
 
 **Nouveau dans la 1.1.9**
 

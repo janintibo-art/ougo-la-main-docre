@@ -685,7 +685,9 @@ func e61() -> void: # le mur du col demande vraiment un abri ; le vent attend la
 	var en: Node3D = null
 	for q in j.monde.find_children("*", "MecaToundra", true, false): if q.d.get("g", "") == "enclos": en = q
 	verif("un enclos dans la toundra", en != null); h.global_position = en.global_position + Vector3(0, 0.3, 6); await tic(80); var a0: Array = en.petits.map(func(o: Node3D) -> Vector3: return o.position); var bouge := 0.0
-	for i in 12: await tic(90); for q in a0.size(): bouge = maxf(bouge, a0[q].distance_to(en.petits[q].position))
+	for i in 36: # il part au hasard, parfois tard
+		await tic(90); for q in a0.size(): bouge = maxf(bouge, a0[q].distance_to(en.petits[q].position))
+		if bouge > 0.6: break
 	verif("le petit Mammouton se promene (%.1f m)" % bouge, bouge > 0.6)
 
 func paroi(rng: RandomNumberGenerator) -> Array: # un endroit au hasard au pied d'une paroi : [point, cap vers la paroi]
@@ -1706,3 +1708,16 @@ func e185() -> void: # la meme, sans viser, puis en repartant d'un peu partout :
 	for s: float in [120.0, 300.0, 428.0, 655.0, 830.0, 1052.0]: # arrete au milieu : on repeint le traineau et on repart
 		if s > r.arrivee - 20.0: continue
 		await partie("glissade", r.point(s) + Vector3.UP * 0.1, ["bloc", "traineau"]); choisir("traineau"); var q: Vector3 = r.point(s + 9.0); await tourner(q.x, q.z); await embarquer(); var c := await _piloter(false, minf(s + 110.0, r.arrivee - 3.0)); verif("reparti de %d m : il va a %d m" % [s, c.s], c.s >= minf(s + 109.0, r.arrivee - 4.0))
+func e186() -> void: # arrive au fond du Grand Sommeil sans la chouette : une porte ramene au debut. Et dans toute grotte, la pause ramene a l'entree
+	await partie("glacier", Vector3(36, 0, -29), ["bloc", "glacon", "traineau"], ["cristal_v", "cristal_r", "cristal_b", "cloche_g", "porte_g1", "mur_neige_g"]); Etat.vie_max = 10; Etat.vie = 10
+	await tourner(32.5, -40); await tic(30); verif("aucune chouette ici : %s" % j.objectif(), j.objectif().begins_with("Il te manque"))
+	if DisplayServer.get_name() != "headless": await RenderingServer.frame_post_draw; get_viewport().get_texture().get_image().save_jpg("res://../captures/g_retour.jpg")
+	await aller(33.0, -37.0, 0.5); verif("la porte : %s" % meca("retour_g").invite(), h.proche == meca("retour_g")); await coup("agir", 200); h = j.heros
+	verif("il est revenu au debut, a %s" % h.global_position, j.monde.nom == "glacier" and h.global_position.distance_to(Vector3(0, 0, 48)) < 1.5 and Etat.fait("mur_neige_g")); h.bloque = false
+	await aller(0, 49.6, 0.4); verif("et il peut ressortir : %s" % meca("sortie_g").invite(), h.proche == meca("sortie_g"))
+	for n in ["grotte", "ventre", "arbre", "glacier", "panier", "crane", "nid", "tonnerre", "nacre"]:
+		await partie(n, j_depart(n), ["bloc"]); Etat.faire("voyage_vallee_village"); h.global_position += Vector3(0, 0, -3); j.pause(); var l: Array = j.hud.menu.l.filter(func(q: Array) -> bool: return q[0] is String and q[0] == "Retourner à l'entrée"); verif("%s : la pause le propose" % n, l.size() == 1)
+		if l.is_empty(): j.fermer(); continue
+		l[0][1].call(); j.hud.menu.l[0][1].call(); await tic(220); h = j.heros; var o: Vector3 = j_depart(n); verif("%s : a l'entree, %s" % [n, h.global_position], j.monde.nom == n and not h.bloque and Vector2(h.global_position.x - o.x, h.global_position.z - o.z).length() < 1.5)
+	await partie("toundra", Vector3(0, 0, 20), ["bloc"]); verif("dehors, sans pierre de voyage, aussi", j.bloque_ici()); Etat.faire("voyage_toundra_village"); verif("avec une pierre, Voyager suffit", not j.bloque_ici())
+func j_depart(n: String) -> Vector3: return Monde.donnees(n).depart

@@ -56,6 +56,7 @@ func aller(n: String, ou: Variant = null, cap := PI) -> void:
 	if occupe: return
 	occupe = true; heros.bloque = true; var w := create_tween(); w.tween_property(hud, "voile", 1.0, 0.5); await w.finished
 	charger(n, ou); heros.corps.rotation.y = cap; lacet = wrapf(cap + PI, -PI, PI); hud.toast(monde.d.nom); Etat.faire("vu_" + n); garder()
+	if monde.d.get("sombre", false): monde.plus_tard(7.0, func() -> void: monde.astuce("entree", "Coincé dans une grotte ? La pause peut te ramener à l'entrée."))
 	if vr: vr.cap = lacet; vr.recentrer()
 	w = create_tween(); w.tween_property(hud, "voile", 0.0, 0.7); occupe = false
 func garder() -> bool:
@@ -112,6 +113,7 @@ func pause() -> void:
 	else: l.append(["Plein écran", plein])
 	if vr and Etat.finesse == 0: l.append(_image())
 	if not pierres().is_empty() and not monde.d.get("sombre", false): l.insert(2, ["Voyager", voyager])
+	if bloque_ici(): l.insert(2, ["Retourner à l'entrée", entree])   # on a pu filouter, et se retrouver la ou rien ne permet de revenir
 	l.append(["Commandes", commandes]); l.append(["Sauver et revenir au titre", sortir]); hud.ouvrir_menu("Pause" if Etat.finesse == 2 else "Pause (%d images/s)" % cadence, l)
 func _image() -> Array: return [func() -> String: return "Image : " + ("nette partout" if Etat.reglages.net else "bords allégés (rapide)"), func() -> void: Etat.reglages.net = not Etat.reglages.net; Etat.garder_reglages(); vr.nettete()]
 func _regle(n: String) -> void: Etat.reglages[n] = fposmod(Etat.reglages[n] + 0.2, 1.2) if Etat.reglages[n] < 0.99 else 0.0; Etat.reglages[n] = snappedf(Etat.reglages[n], 0.2); Sons.regler(); Etat.garder_reglages()
@@ -143,6 +145,9 @@ const PIERRES := {"vallee_village": ["Village de la Vallée", "vallee", Vector3(
 	"co_marge": ["La Marge", "coeur", Vector3(3.2, 0, 10.2), PI],
 	"ar_village": ["Port-Coquille", "archipel", Vector3(-12.0, 0, -30), 1.6], "ar_porte": ["L'Île Blanche, au fond", "archipel", Vector3(3.6, -9, 23.4), PI]}
 func pierres() -> Array: return PIERRES.keys().filter(func(k: String) -> bool: return Etat.fait("voyage_" + k))
+func bloque_ici() -> bool: return monde.d.get("sombre", false) or pierres().is_empty()   # la ou aucune pierre de voyage n'aide
+func entree() -> void:
+	hud.ouvrir_menu("Retourner à l'entrée ? Ce que tu as trouvé ou ouvert le reste.", [["Oui, y retourner", func() -> void: fermer(); aller(monde.nom)], ["Rester ici", fermer]])
 func voyager() -> void:
 	get_tree().paused = true; Input.mouse_mode = Input.MOUSE_MODE_VISIBLE; var l: Array = []
 	for k in pierres(): l.append([PIERRES[k][0], func() -> void: fermer(); aller(PIERRES[k][1], PIERRES[k][2], PIERRES[k][3])])

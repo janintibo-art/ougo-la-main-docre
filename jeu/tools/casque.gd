@@ -1,6 +1,6 @@
 extends Node
-const CHOSES := ["tel quel", "sans lampes", "sans ombres", "sans contours", "sans herbes ni feuillages", "simple:peinture.gdshader", "simple:terrain.gdshader", "bords 3"]
-const LIEUX := [["vallee", Vector3(1.5, 0, 21), 0.25], ["foret", Vector3(-19, 7.6, 11), -0.9], ["toundra", Vector3(1.5, 0, 25), 0.3], ["foret", Vector3(-12, 0, 15), 0.5], ["foret", Vector3(-28, 16.7, -50), -0.6], ["marais", Vector3(22, 0, 12), 0.3], ["plateau", Vector3(6, 0.2, 40), 0.1], ["volcan", Vector3(1, 0, -12), 0.3], ["falaises", Vector3(12, 0, 34), 0.2], ["desert", Vector3(1, 0, 9), 0.2], ["archipel", Vector3(0, 1, -66), 3.2], ["coeur", Vector3(0, 0.2, 10), 0.0]]
+const CHOSES := ["tel quel", "sans lampes", "plantes sans lampes", "3 lampes", "2 lampes", "encre des arbres a 35 m", "ombres a 16 m", "tout ensemble", "tout ensemble, bords 3", "image 0.9", "simple:peinture.gdshader", "sans lumiere peinte", "sans texture"]
+const LIEUX := [["foret", Vector3(-19, 7.6, 11), -0.9], ["toundra", Vector3(1.5, 0, 25), 0.3], ["falaises", Vector3(12, 0, 34), 0.2], ["vallee", Vector3(1.5, 0, 21), 0.25], ["foret", Vector3(-12, 0, 15), 0.5], ["foret", Vector3(-28, 16.7, -50), -0.6], ["marais", Vector3(22, 0, 12), 0.3], ["plateau", Vector3(6, 0.2, 40), 0.1], ["volcan", Vector3(1, 0, -12), 0.3], ["falaises", Vector3(12, 0, 34), 0.2], ["desert", Vector3(1, 0, 9), 0.2], ["archipel", Vector3(0, 1, -66), 3.2], ["coeur", Vector3(0, 0.2, 10), 0.0]]
 const AILLEURS := [["foret", Vector3(-28, 16.7, -50), -0.6], ["marais", Vector3(22, 0, 12), 0.3], ["plateau", Vector3(6, 0.2, 40), 0.1], ["toundra", Vector3(1.5, 0, 25), 0.3], ["volcan", Vector3(1, 0, -12), 0.3], ["falaises", Vector3(12, 0, 34), 0.2], ["desert", Vector3(1, 0, 9), 0.2], ["archipel", Vector3(0, 1, -66), 3.2], ["coeur", Vector3(0, 0.2, 10), 0.0]]
 # Mesure dans un vrai casque (outils/casque.sh) : au village puis en foret, on enleve une chose a la fois et on note le temps de la carte graphique et du processeur.
 # Resultats : lignes MESURE du journal, et user://mesures.txt
@@ -45,6 +45,32 @@ func regler(c: String, oui: bool) -> void:
 	if c == "sol avant":
 		for m: ShaderMaterial in mats: if m.shader.resource_path.ends_with("terrain.gdshader"): m.render_priority = 0 if oui else 50
 		return
+	if c.begins_with("tout ensemble"):
+		for q in ["plantes sans lampes", "3 lampes", "encre des arbres a 35 m"]: regler(q, oui)
+		if c.ends_with("3"): _fov(3 if oui else 2)
+		return
+	if c == "plantes sans lampes":
+		for n in _herbes(): n.layers = 2 if oui else 1
+		for l: Light3D in j.find_children("*", "OmniLight3D", true, false): l.light_cull_mask = 1 if oui else 0xFFFFFFFF
+		return
+	if c.ends_with(" lampes") and c.length() == 8:
+		var ls := get_tree().get_nodes_in_group("lampes"); var u: Vector3 = j.heros.global_position; ls.sort_custom(func(a: Node3D, b: Node3D) -> bool: return a.global_position.distance_squared_to(u) < b.global_position.distance_squared_to(u))
+		if oui:
+			var q := 0
+			for l: Light3D in ls:
+				if not l.visible: continue
+				q += 1; if q > int(c): l.visible = false; l.set_meta("cache_mesure", true)
+		else: for l: Light3D in ls: if l.has_meta("cache_mesure"): l.visible = true; l.remove_meta("cache_mesure")
+		return
+	if c == "encre des arbres a 35 m":
+		for n in _herbes():
+			if n.is_in_group("encres") or not (n.material_override is ShaderMaterial) or n.material_override.next_pass == null and not n.has_meta("avant_nu"): continue
+			if oui and not (n.global_transform * n.get_aabb()).grow(35.0).has_point(v.cam.global_position): n.set_meta("avant_nu", n.material_override); n.material_override = _nu(n.material_override)
+			elif not oui and n.has_meta("avant_nu"): n.material_override = n.get_meta("avant_nu"); n.remove_meta("avant_nu")
+		return
+	if c == "ombres a 16 m": j.monde.soleil.directional_shadow_max_distance = 16.0 if oui else 24.0; return
+	if c == "image 0.9": if x: x.render_target_size_multiplier = 0.9 if oui else 1.0
+	if c == "image 0.9": return
 	if c == "sol plein":
 		for n in j.monde.get_children(): if n is MeshInstance3D and n.mesh in j.monde.cuit.morceaux: n.lod_bias = 100.0 if oui else 0.5
 		return
@@ -121,8 +147,8 @@ func _ready() -> void:
 		j.charger(lieu[0], lieu[1]); j.joue = true; j.hud.ecran = ""; j.hud.lignes = []; j.heros.bloque = true; v.cap = lieu[2]; v.recentrer(); env = j.monde.env; fixe = null
 		await attendre(0.4); v.set_process(false); var h: Vector3 = j.heros.global_position; var oeil := h + Vector3(sin(lieu[2]), 0, cos(lieu[2])) * 5.6 + Vector3.UP * 4.4; fixe = Transform3D(Basis(), oeil).looking_at(h + Vector3.UP * 1.2)
 		await attendre(1.1); _materiaux(); _fov(2); liss = Viewport.MSAA_2X; ecr.msaa_3d = liss as Viewport.MSAA; dire("--- " + lieu[0])
-		print("MESURE ouverts ", get_tree().get_nodes_in_group("ouvrables").filter(func(g: GeometryInstance3D) -> bool: return g.material_override == g.get_meta("ouvre")).size())
-		for c in (CHOSES if lieu in LIEUX.slice(0, 3) else ["tel quel"]): if seuls.is_empty() or c in seuls: await mesurer(c)
+		print("MESURE lampes ", get_tree().get_nodes_in_group("lampes").filter(func(l: Light3D) -> bool: return l.is_visible_in_tree()).map(func(l: Light3D) -> String: return "%.0f m/%.0f" % [l.global_position.distance_to(v.cam.global_position), (l as OmniLight3D).omni_range])); print("MESURE ouverts ", get_tree().get_nodes_in_group("ouvrables").filter(func(g: GeometryInstance3D) -> bool: return g.material_override == g.get_meta("ouvre")).size())
+		for c in (CHOSES if lieu in LIEUX.slice(0, 3) else ["tel quel", "sans lampes", "tout ensemble, bords 3"]): if seuls.is_empty() or c in seuls: await mesurer(c)
 	var f := FileAccess.open("user://mesures.txt", FileAccess.WRITE); f.store_string("\n".join(L)); f.close(); print("MESURE FINIE"); get_tree().quit()
 func detail() -> void: # sur le PC : ce que chaque modele ajoute, en triangles, dans la vue la plus lourde (DETAIL=1)
 	j.charger("foret", Vector3(-19, 7.6, 11)); j.joue = true; j.hud.ecran = ""; j.heros.bloque = true; v.cap = float(OS.get_environment("DETAIL")); v.recentrer(); await attendre(2.0)

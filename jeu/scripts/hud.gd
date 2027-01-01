@@ -41,7 +41,9 @@ func _process(dt: float) -> void:
 	if not vr or Etat.finesse == 2: queue_redraw(); return
 	# casque seul : on redessine quand quelque chose change, sinon une image sur cinq (la boussole, les lettres qui defilent)
 	var k := [ecran, sel, size, lignes.size(), Etat.vie, Etat.ocre_max, Etat.vie_max, Etat.ambres, Etat.courant(), avis, g1, avis_t > 0.0, g_t > 0.0, voile > 0.0]; attente -= 1
-	if attente <= 0 or k != cle: cle = k; attente = 5; queue_redraw(); (get_viewport() as SubViewport).render_target_update_mode = SubViewport.UPDATE_ONCE
+	var page := get_viewport() as SubViewport
+	if attente <= 0 or k != cle: cle = k; attente = 5; queue_redraw(); page.render_target_update_mode = SubViewport.UPDATE_ALWAYS if jeu.vr and jeu.vr.couche else SubViewport.UPDATE_ONCE
+	elif jeu.vr and jeu.vr.couche: page.render_target_update_mode = SubViewport.UPDATE_DISABLED   # le casque garde la derniere page ; UPDATE_ONCE lui ferait refaire son image a chaque fois
 var cle: Array = []; var attente := 0
 func toast(s: String) -> void: avis = s; avis_t = 4.5
 func gain(a: String, b: String) -> void: g1 = a; g2 = b; g_t = 4.0; g_d = 5.0; g_id = ""; jeu.heros.visage.joie()

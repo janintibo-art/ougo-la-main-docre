@@ -1,5 +1,6 @@
 extends Node
-const LOURD := ["image 1.00 2x", "image 1.20 2x", "image 1.35 2x"]
+const TAILLES := [0.85, 1.0, 1.2, 1.35]
+const LIEUX := [["vallee", Vector3(1.5, 0, 21), 0.25], ["foret", Vector3(-19, 7.6, 11), -0.9], ["foret", Vector3(-12, 0, 15), 0.5], ["plateau", Vector3(6, 0.2, 40), 0.1], ["toundra", Vector3(1.5, 0, 25), 0.3], ["falaises", Vector3(12, 0, 34), 0.2], ["desert", Vector3(1, 0, 9), 0.2]]
 const AILLEURS := [["foret", Vector3(-28, 16.7, -50), -0.6], ["marais", Vector3(22, 0, 12), 0.3], ["plateau", Vector3(6, 0.2, 40), 0.1], ["toundra", Vector3(1.5, 0, 25), 0.3], ["volcan", Vector3(1, 0, -12), 0.3], ["falaises", Vector3(12, 0, 34), 0.2], ["desert", Vector3(1, 0, 9), 0.2], ["archipel", Vector3(0, 1, -66), 3.2], ["coeur", Vector3(0, 0.2, 10), 0.0]]
 # Mesure dans un vrai casque (outils/casque.sh) : au village puis en foret, on enleve une chose a la fois et on note le temps de la carte graphique et du processeur.
 # Resultats : lignes MESURE du journal, et user://mesures.txt
@@ -68,11 +69,21 @@ func _ready() -> void:
 	for i in 90: await get_tree().process_frame
 	if OS.get_environment("DETAIL") != "": await detail(); get_tree().quit(); return
 	dire("casque %s, image %s, finesse %d" % [OS.get_model_name(), x.get_render_target_size() if x else ecr.get_visible_rect().size, Etat.finesse])
-	for lieu in [["vallee", Vector3(1.5, 0, 21), 0.25, ["image 1.00 4x", "texture brute", "bords 1", "image 1.20 2x", "image 1.20 4x", "image 1.35 2x", "image 1.50 2x"]], ["foret", Vector3(-19, 7.6, 11), -0.9, LOURD], ["foret", Vector3(-12, 0, 15), 0.5, LOURD], ["plateau", Vector3(6, 0.2, 40), 0.1, LOURD], ["toundra", Vector3(1.5, 0, 25), 0.3, LOURD], ["falaises", Vector3(12, 0, 34), 0.2, LOURD], ["desert", Vector3(1, 0, 9), 0.2, LOURD]]:
-		j.charger(lieu[0], lieu[1]); j.joue = true; j.hud.ecran = ""; j.hud.lignes = []; j.heros.bloque = true; v.cap = lieu[2]; v.recentrer(); env = j.monde.env
-		await attendre(2.0); _materiaux(); _fov(0); dire("--- %s : %d matieres, %d groupes d'herbes, %d arbres qui s'ouvrent sur %d" % [lieu[0], mats.size(), _herbes().size(), get_tree().get_nodes_in_group("ouvrables").filter(func(g: GeometryInstance3D) -> bool: return g.material_override == g.get_meta("ouvre")).size(), get_tree().get_nodes_in_group("ouvrables").size()])
-		for c in lieu[3]:
-			if seuls.is_empty() or c in seuls: await mesurer(c)
+	# La taille de l'image ne redescend pas bien en cours de route : on fait donc le tour des lieux une taille apres l'autre, de la plus petite a la plus grande
+	for t in TAILLES:
+		if x: x.render_target_size_multiplier = t
+		for lieu in LIEUX:
+			j.charger(lieu[0], lieu[1]); j.joue = true; j.hud.ecran = ""; j.hud.lignes = []; j.heros.bloque = true; v.cap = lieu[2]; v.recentrer(); env = j.monde.env
+			await attendre(1.5); _materiaux(); _fov(0); ecr.msaa_3d = Viewport.MSAA_2X if lieu[0] == "foret" else Viewport.MSAA_4X
+			await mesurer("%s %.2f %s" % [lieu[0], t, x.get_render_target_size() if x else ecr.get_visible_rect().size])
+	# a l'oeil : trois images numerotees, au village. Celui qui porte le casque dit laquelle est la plus nette
+	var fil: Object = Engine.get_singleton("OpenXRFbCompositionLayerSettingsExtension") if Engine.has_singleton("OpenXRFbCompositionLayerSettingsExtension") else null
+	var e := Label.new(); e.position = Vector2(500, 300); e.add_theme_font_size_override("font_size", 90); e.add_theme_color_override("font_outline_color", Color.BLACK); e.add_theme_constant_override("outline_size", 20); v.vue.add_child(e)
+	j.charger("vallee", Vector3(1.5, 0, 21)); j.joue = true; j.hud.ecran = ""; j.hud.lignes = []; j.heros.bloque = true; v.cap = 0.25; v.recentrer(); ecr.msaa_3d = Viewport.MSAA_4X
+	for q in [[1, 1.0, 0], [2, 1.2, 0], [3, 1.2, 2]]:
+		if x: x.render_target_size_multiplier = q[1]
+		if fil: fil.set("projection_layer_sharpening_mode", q[2])
+		e.text = "IMAGE %d" % q[0]; await mesurer("oeil %d, taille %.2f, accentuation %d" % q); await attendre(9.0)
 	var f := FileAccess.open("user://mesures.txt", FileAccess.WRITE); f.store_string("\n".join(L)); f.close(); print("MESURE FINIE"); get_tree().quit()
 func detail() -> void: # sur le PC : ce que chaque modele ajoute, en triangles, dans la vue la plus lourde (DETAIL=1)
 	j.charger("foret", Vector3(-19, 7.6, 11)); j.joue = true; j.hud.ecran = ""; j.heros.bloque = true; v.cap = float(OS.get_environment("DETAIL")); v.recentrer(); await attendre(2.0)
@@ -105,8 +116,8 @@ func attendre(s: float) -> void:
 	while Time.get_ticks_msec() - t0 < s * 1000.0: await get_tree().process_frame
 func mesurer(c: String) -> void:
 	regler(c, true); await attendre(0.7); print("MESURE debut ", c); var r := ecr.get_viewport_rid(); var h := v.vue.get_viewport_rid(); var n := 0; var g := 0.0; var gh := 0.0; var p := 0.0; var t0 := Time.get_ticks_usec(); var pr := 0.0; var ph := 0.0; var tp := 0.0
-	while Time.get_ticks_usec() - t0 < 1700000:
+	while Time.get_ticks_usec() - t0 < 3000000:
 		await get_tree().process_frame; n += 1; g += RenderingServer.viewport_get_measured_render_time_gpu(r); gh += RenderingServer.viewport_get_measured_render_time_gpu(h); p += RenderingServer.viewport_get_measured_render_time_cpu(r) + RenderingServer.viewport_get_measured_render_time_cpu(h) + RenderingServer.get_frame_setup_time_cpu()
 	pr = Performance.get_monitor(Performance.TIME_PROCESS) * 1000.0; ph = Performance.get_monitor(Performance.TIME_PHYSICS_PROCESS) * 1000.0; var s := (Time.get_ticks_usec() - t0) / 1000000.0
-	dire("%-26s %5.1f images/s, carte %5.2f ms + panneau %5.2f, dessin %5.2f ms, scripts %5.2f (pire), physique %5.2f (pire), %d appels, %d k triangles" % [c, n / s, g / n, gh / n, p / n, pr, ph, RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME), RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME) / 1000])
+	dire("%-34s %5.1f images/s, carte %5.2f ms + panneau %5.2f, dessin %5.2f ms, scripts %5.2f (pire), physique %5.2f (pire), %d appels, %d k triangles" % [c, n / s, g / n, gh / n, p / n, pr, ph, RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME), RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME) / 1000])
 	regler(c, false)

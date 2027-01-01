@@ -10,6 +10,8 @@ func _ready() -> void:
 	for c in [G, D]: var o := Modele.creer("main", 0.0, 0.02); o.rotation = Vector3(-PI / 2, 0, 0); Modele.param(o, "couleur", Color("#ff5a30") if c == D else Color("#f3a878")); o.set_meta("e", 0.10); for q in Modele.maillages(o): q.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; c.add_child(o); outils.append(o)
 	vue = SubViewport.new(); vue.size = Vector2i(1600, 900); vue.transparent_bg = true; vue.render_target_update_mode = SubViewport.UPDATE_ALWAYS; add_child(vue); vue.add_child(hud)
 	ecran = MeshInstance3D.new(); ecran.top_level = true; var q := QuadMesh.new(); q.size = Vector2(1.6, 0.9); ecran.mesh = q; var m := ShaderMaterial.new(); m.shader = preload("res://shaders/panneau_vr.gdshader"); m.set_shader_parameter("page", vue.get_texture()); m.set_shader_parameter("points", 8 if Etat.finesse == 2 else 4); m.render_priority = 20; ecran.material_override = m; ecran.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; add_child(ecran)
+	if reel and Etat.finesse < 2: # casque seul : le casque affiche lui-meme la page des textes, a sa finesse a lui. Dessinee dans le decor puis redressee avec lui, elle etait floue et ondulait
+		couche = OpenXRCompositionLayerQuad.new(); couche.quad_size = q.size; couche.alpha_blend = true; couche.sort_order = 1; couche.layer_viewport = vue; add_child(couche)
 	rayon = _trait(Color("#ffb347")); cible = MeshInstance3D.new(); cible.top_level = true; var to := TorusMesh.new(); to.inner_radius = 0.30; to.outer_radius = 0.42; cible.mesh = to; cible.material_override = rayon.material_override; cible.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; add_child(cible)
 	voile = MeshInstance3D.new(); var s := SphereMesh.new(); s.radius = 0.3; s.height = 0.6; s.flip_faces = true; voile.mesh = s; var mv := ShaderMaterial.new(); mv.shader = preload("res://shaders/voile_vr.gdshader"); mv.render_priority = 30; voile.material_override = mv; cam.add_child(voile)
 	var x := XRServer.find_interface("OpenXR")
@@ -17,7 +19,7 @@ func _ready() -> void:
 	if reel and x and x.has_signal("session_stopping"): x.session_stopping.connect(func() -> void: if jeu.joue: jeu.garder())   # sortie par le menu du casque
 	if reel and x and x.has_signal("session_visible"): x.session_visible.connect(func() -> void: if jeu.joue and hud.ecran == "" and hud.lignes.is_empty() and not get_tree().paused: jeu.pause())   # le menu du casque est ouvert : le jeu attend
 	if reel and x: x.session_begun.connect(_cadence.bind(x)); if x.has_signal("refresh_rate_changed"): x.refresh_rate_changed.connect(func(_f: float) -> void: _cadence(x))
-	if reel and Etat.finesse < 2: var ecr := get_viewport(); ecr.vrs_mode = Viewport.VRS_XR; ecr.msaa_3d = Viewport.MSAA_2X if Etat.finesse == 0 else Viewport.MSAA_4X; nettete()
+	if reel and Etat.finesse < 2: var ecr := get_viewport(); ecr.vrs_mode = Viewport.VRS_XR if Etat.finesse == 0 else Viewport.VRS_DISABLED; ecr.msaa_3d = Viewport.MSAA_2X if Etat.finesse == 0 else Viewport.MSAA_4X; nettete()
 	world_scale = MAQUETTE
 func _trait(c: Color) -> MeshInstance3D:
 	var r := MeshInstance3D.new(); r.top_level = true; var cy := CylinderMesh.new(); cy.top_radius = 0.02; cy.bottom_radius = 0.02; cy.height = 1.0; cy.radial_segments = 6; r.mesh = cy; var m := StandardMaterial3D.new(); m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED; m.albedo_color = c; r.material_override = m; r.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; add_child(r); return r
@@ -36,7 +38,7 @@ func _voulu() -> Vector3:
 	var mo: Objet = jeu.heros.monture if is_instance_valid(jeu.heros.monture) else null
 	if jeu.premiere_personne: return h + Vector3.UP * (1.05 if mo is ObjetDesert else 1.15) + (mo.ecorce.global_basis.z * 0.9 if mo and mo.ecorce else Vector3.ZERO)   # accroche au scarabee, on recule pour ne pas avoir le nez dessus
 	return h + Vector3(sin(cap), 0, cos(cap)) * 5.6 + Vector3.UP * (4.4 + haut)
-var voulu0 := Vector3.ZERO
+var voulu0 := Vector3.ZERO; var couche: OpenXRCompositionLayerQuad; var page := Transform3D.IDENTITY; var page_suit := true   # la page des textes, dans la piece (en metres)
 func _placer(p: Vector3) -> void: # la tete recentree doit se trouver en p, tournee vers cap
 	basis = Basis(Vector3.UP, cap - cap0); global_position = p - basis * (tete0 * world_scale)
 func _process(dt: float) -> void:
@@ -64,11 +66,13 @@ func _process(dt: float) -> void:
 	if ac != accroche: accroche = ac; ancre = v; noir = 1.0   # le scarabee s'agrippe ou lache : la vue bouge d'un coup, les yeux fermes
 	_placer(ancre); noir = maxf(0.0, noir - dt * 4.0); var cache := maxf(noir, hud.voile); voile.material_override.set_shader_parameter("noir", cache); voile.material_override.set_shader_parameter("tunnel", tunnel); voile.visible = maxf(cache, tunnel) > 0.01; voile.scale = Vector3.ONE * world_scale
 	for o in outils: o.scale = Vector3.ONE * o.get_meta("e") * world_scale
-	# panneau : pres du regard, sans y etre colle ; il avance avec le corps, sinon il reste en arriere
-	ecran.global_position += ancre - ancre0
-	var a := cam.global_basis.get_euler().y; var av := Vector3(-sin(a), 0, -cos(a)); var ep := cam.global_position + (av * (1.5 if menu or not jeu.joue else 1.45) + Vector3.DOWN * (0.10 if menu or not jeu.joue else 0.22)) * world_scale
-	var tr := Transform3D(Basis.looking_at(ep - cam.global_position, Vector3.UP), ep); var k := 1.0 if ecran.global_position.distance_to(ep) > 3.0 * world_scale else 1 - exp(-6 * dt)
-	ecran.global_transform = Transform3D(Basis(ecran.global_basis.orthonormalized().get_rotation_quaternion().slerp(tr.basis.get_rotation_quaternion(), k)), ecran.global_position.lerp(ep, k)).scaled_local(Vector3.ONE * world_scale)
+	# panneau : pose dans la piece, devant soi. Il ne bouge pas tant qu'on le regarde a peu pres ; si on se tourne ou se deplace, il revient devant. Un panneau qui suit sans arret rend les lettres floues
+	var tete := cam.position / world_scale; var a := cam.basis.get_euler().y; var ep := tete + Vector3(-sin(a), 0, -cos(a)) * (1.5 if menu or not jeu.joue else 1.45) + Vector3.DOWN * (0.10 if menu or not jeu.joue else 0.22)
+	var ec := page.origin.distance_to(ep); if ec > 0.55: page_suit = true   # environ vingt degres
+	elif ec < 0.02: page_suit = false
+	if page_suit: var tr := Basis.looking_at(ep - tete, Vector3.UP); var k := 1.0 if ec > 3.0 else 1 - exp(-6 * dt); page = Transform3D(Basis(page.basis.get_rotation_quaternion().slerp(tr.get_rotation_quaternion(), k)), page.origin.lerp(ep, k))
+	ecran.global_transform = global_transform * Transform3D(page.basis, page.origin * world_scale).scaled_local(Vector3.ONE * world_scale)
+	if couche: couche.transform = page; ecran.visible = not (couche.visible and couche.is_natively_supported())
 	_commandes(dt, h, menu)
 func _commandes(dt: float, h: Heros, menu: bool) -> void:
 	var sg := G.get_vector2("primary"); var sd := D.get_vector2("primary"); if sg.length() < 0.18: sg = Vector2.ZERO

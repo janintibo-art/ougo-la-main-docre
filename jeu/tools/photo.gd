@@ -59,7 +59,7 @@ const VUES := {
 	"ar_anneau": {"reg": "archipel", "p": Vector3(0, 0.8, 52), "l": 3.4, "t": -0.75, "r": 34.0, "c": ["nautile", "bulle"]},
 	"ar_epave": {"reg": "archipel", "p": Vector3(-46, -5, 43), "l": 0.9, "t": -0.25, "r": 9.0, "c": ["bulle", "bloc"], "bulle": true, "att": 40},
 	"ar_phare": {"reg": "archipel", "p": Vector3(51, 1, 44), "l": -1.4, "t": -0.12, "r": 9.0, "c": ["nautile", "bulle"]},
-	"titre": {}, "commandes": {},
+	"titre": {}, "commandes": {}, "titre_parties": {}, "parties": {},
 	"depart": {"p": Vector3(0, 0, 63.5), "l": 0.35, "t": -0.6, "r": 9.0},
 	"copie": {"p": Vector3(-0.5, 0, 59.2), "l": 0.5, "t": -0.5, "r": 8.0, "c": ["bloc"], "f": [["bloc", Vector3(-0.6, 0, 57.3)]]},
 	"village": {"p": Vector3(1.5, 0, 21), "l": 0.3, "t": -0.45, "r": 13.0, "c": ["bloc", "feu", "tambour"], "vers": 3.0},
@@ -252,6 +252,11 @@ func _ready() -> void:
 	for n in OS.get_cmdline_user_args():
 		if not VUES.has(n): continue
 		var v: Dictionary = VUES[n]
+		if n == "titre_parties" or n == "parties": # trois parties bien avancees
+			for q: Array in [[1, "coeur", 32400.0, 96], [2, "foret", 8040.0, 31], [3, "vallee", 720.0, 4]]: Etat.place = q[0]; Etat.neuf(); Etat.region = q[1]; Etat.joue = q[2]; Etat.ambres = q[3]; Etat.sauver()
+			j.titre(); if n == "parties": j.parties()
+			await images(40); await photo(n); for q in range(1, 5): Etat.sur(q, Etat.oublier)
+			Etat.place = 1; continue
 		if n == "titre" or n == "commandes":
 			if n == "commandes": j.commandes()
 			await images(40); await photo(n); continue

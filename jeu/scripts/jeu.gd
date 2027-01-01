@@ -69,20 +69,38 @@ func _abri(d: Dictionary) -> void: # chez un gardien deja soigne, on reprendra d
 	var a: Array = d.get("abri", [])
 	if not a.is_empty() and Etat.fait(a[0]) and Vector2(Etat.pos.x, Etat.pos.z).distance_to(a[1]) < a[2]: Etat.region = a[3]; Etat.pos = a[4]
 func titre() -> void:
-	hud.lignes = []; hud.apres = Callable(); hud.chrono = 0.0; hud.voile = 0.0; joue = false; get_tree().paused = false; charger("vallee", Vector3(-0.6, 0, 20.5)); heros.corps.rotation.y = 0.1; heros.bloque = true; heros.visible = true; var l := [["Nouvelle partie", recommencer if Etat.existe() else nouvelle]]
-	if Etat.existe(): l.push_front(["Continuer", continuer])
+	hud.lignes = []; hud.apres = Callable(); hud.chrono = 0.0; hud.voile = 0.0; joue = false; get_tree().paused = false; charger("vallee", Vector3(-0.6, 0, 20.5)); heros.corps.rotation.y = 0.1; heros.bloque = true; heros.visible = true; var l := [["Nouvelle partie", recommencer]]
+	if not Etat.prises().is_empty(): l.push_front(["Continuer", continuer]); l.append(["Mes parties", parties])
 	l.append(["Commandes", commandes]); if vr == null: l.append(["Plein écran", plein])
 	if vr and Etat.finesse == 0: l.append(_image())
 	l.append(["Quitter", quitter]); hud.ouvrir_menu("", l, "titre"); Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
-func recommencer() -> void: hud.ouvrir_menu("Recommencer efface ta partie. Tu es sûr ?", [["Non, je garde ma partie", titre], ["Oui, tout recommencer", nouvelle]])
-func nouvelle() -> void:
-	Etat.neuf(); charger("vallee"); fermer(); joue = true
+func recommencer() -> void: # une place libre : on commence tout de suite, les autres parties ne bougent pas
+	if Etat.libre() > 0: nouvelle(Etat.libre()); return
+	var l := []
+	for p: int in Etat.prises(): l.append([_resume(p), _sur.bind("Cette partie sera effacée. Tu es sûr ?", "Oui, commencer une nouvelle partie", nouvelle.bind(p), recommencer)])
+	l.append(["Retour", titre]); hud.ouvrir_menu("Les quatre places sont prises. Laquelle remplacer ?", l); hud.sel = l.size() - 1
+func _sur(question: String, oui: String, faire: Callable, non: Callable) -> void: hud.ouvrir_menu(question, [["Non, je garde ma partie", non], [oui, faire]])
+func _resume(p: int) -> String:
+	var d := Etat.apercu(p); if d.is_empty(): return "Partie %d : abîmée" % p
+	var n := int(d.joue) if d.get("joue") is float else 0
+	return "Partie %d : " % p + str(Monde.donnees(d.region).nom) + ", %d h %02d" % [n / 3600, n / 60 % 60] + ", %d ambres" % int(d.ambres)
+func parties() -> void:
+	var l := []
+	for p: int in Etat.prises(): l.append([_resume(p), _partie.bind(p)])
+	if l.is_empty(): titre(); return
+	l.append(["Retour", titre]); hud.ouvrir_menu("Mes parties", l); hud.sel = maxi(Etat.prises().find(Etat.derniere()), 0)
+func _partie(p: int) -> void: hud.ouvrir_menu(_resume(p), [["Jouer", reprendre.bind(p)], ["Effacer cette partie", _sur.bind("Effacer cette partie pour toujours ?", "Oui, l'effacer", _effacer.bind(p), parties)], ["Retour", parties]])
+func _effacer(p: int) -> void: Etat.sur(p, Etat.oublier); parties()
+func nouvelle(p := 1) -> void:
+	Etat.place = p; Etat.neuf(); charger("vallee"); fermer(); joue = true
 	hud.parler("Ougo", ["Aïe, ma tête… J'ai dormi au fond de mon trou, moi ?", "Tiens, ma main droite est toute rouge. De l'ocre ? Et elle brille !", "Ce bloc de pierre a une main dessinée dessus. Et si je le touchais ?"])
-func continuer() -> void:
+func continuer() -> void: reprendre(Etat.derniere())
+func reprendre(p: int) -> void:
+	Etat.place = p
 	if Etat.charger():
 		_abri(Monde.donnees(Etat.region)); charger(Etat.region, Etat.pos); fermer(); joue = true
 		if Etat.secouru != "": hud.toast({"secours": "Ta dernière sauvegarde était abîmée. J'ai repris celle d'avant.", "repare": "Ta sauvegarde était abîmée. J'ai repris ce qui restait."}[Etat.secouru])
-	else: hud.ouvrir_menu("Ta partie est illisible. Rien n'a été effacé.", [["Revenir au titre", titre], ["Commencer une nouvelle partie", recommencer]])
+	else: hud.ouvrir_menu("Ta partie est illisible. Rien n'a été effacé.", [["Revenir au titre", titre], ["Commencer une nouvelle partie", recommencer], ["Mes parties", parties]])
 func fermer() -> void:
 	hud.ecran = ""; get_tree().paused = false; heros.bloque = not hud.lignes.is_empty(); heros.e.coups.clear(); if vr == null and not auto: Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 func pause() -> void:

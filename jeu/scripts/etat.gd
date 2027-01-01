@@ -59,17 +59,38 @@ func mains() -> int:
 
 # ------------------------------------------------------------ la sauvegarde : ecrite a cote, relue, puis mise en place ; l'avant-derniere reste en secours
 var secouru := ""             # ce que la derniere lecture a du faire : "", "secours" (la precedente), "repare" (des morceaux manquaient)
-func _a_cote(quoi: String) -> String: return fichier.get_basename() + "." + quoi + ".json"
+const PLACES := 4             # quatre parties cote a cote ; la premiere garde le nom d'avant : les vieilles parties sont toujours la
+var place := 1
+func ici() -> String: return fichier if place == 1 else "%s_%d.json" % [fichier.get_basename(), place]
+func _a_cote(quoi: String) -> String: return ici().get_basename() + "." + quoi + ".json"
+func sur(p: int, quoi: Callable) -> Variant: # regarde une autre place, puis revient
+	var avant := place; place = p; var r: Variant = quoi.call(); place = avant; return r
+func prises() -> Array: return range(1, PLACES + 1).filter(func(p: int) -> bool: return sur(p, existe))
+func libre() -> int: # 0 : tout est pris
+	for p in range(1, PLACES + 1): if not sur(p, existe): return p
+	return 0
+func apercu(p: int) -> Dictionary: # ce que dit le fichier d'une place, sans y toucher ; vide s'il est illisible
+	return sur(p, func() -> Dictionary:
+		for f in [ici(), _a_cote("neuve"), _a_cote("secours")]: var d := _lire(f); if _saine(d): return d
+		return {})
+func derniere() -> int: # la partie jouee en dernier
+	var mieux := place; var quand := -1.0
+	for p: int in prises():
+		var q := float(sur(p, _quand)); if q > quand or (q == quand and p == place): quand = q; mieux = p
+	return mieux
+func _quand() -> float:
+	var d := apercu(place); if _nombre(d.get("quand")): return d.quand
+	return float(FileAccess.get_modified_time(ici())) if FileAccess.file_exists(ici()) else 0.0
 func sauver() -> bool:
 	var neuve := _a_cote("neuve"); var f := FileAccess.open(neuve, FileAccess.WRITE); if f == null: return false
-	f.store_string(JSON.stringify({"v": 1, "connus": connus, "favoris": favoris, "choisi": choisi, "ocre_max": ocre_max, "vie_max": vie_max, "vie": vie, "ambres": ambres, "faits": faits, "region": region, "pos": [pos.x, pos.y, pos.z], "joue": joue})); f.close()
+	f.store_string(JSON.stringify({"v": 1, "connus": connus, "favoris": favoris, "choisi": choisi, "ocre_max": ocre_max, "vie_max": vie_max, "vie": vie, "ambres": ambres, "faits": faits, "region": region, "pos": [pos.x, pos.y, pos.z], "joue": joue, "quand": Time.get_unix_time_from_system()})); f.close()
 	if not _saine(_lire(neuve)): return false   # disque plein, ecriture coupee : l'ancienne partie ne bouge pas
-	var avait := _saine(_lire(fichier)); if avait and DirAccess.rename_absolute(fichier, _a_cote("secours")) != OK: return false
-	if DirAccess.rename_absolute(neuve, fichier) == OK: return true
-	if avait: DirAccess.copy_absolute(_a_cote("secours"), fichier)   # la mise en place a rate : la partie d'avant reprend sa place
+	var avait := _saine(_lire(ici())); if avait and DirAccess.rename_absolute(ici(), _a_cote("secours")) != OK: return false
+	if DirAccess.rename_absolute(neuve, ici()) == OK: return true
+	if avait: DirAccess.copy_absolute(_a_cote("secours"), ici())   # la mise en place a rate : la partie d'avant reprend sa place
 	return false
-func existe() -> bool: return FileAccess.file_exists(fichier) or FileAccess.file_exists(_a_cote("secours")) or _saine(_lire(_a_cote("neuve")))
-func oublier() -> void: for f in [fichier, _a_cote("secours"), _a_cote("neuve"), _a_cote("abimee")]: if FileAccess.file_exists(f): DirAccess.remove_absolute(f)
+func existe() -> bool: return FileAccess.file_exists(ici()) or FileAccess.file_exists(_a_cote("secours")) or _saine(_lire(_a_cote("neuve")))
+func oublier() -> void: for f in [ici(), _a_cote("secours"), _a_cote("neuve"), _a_cote("abimee")]: if FileAccess.file_exists(f): DirAccess.remove_absolute(f)
 func _lire(f: String) -> Dictionary:
 	if not FileAccess.file_exists(f): return {}
 	var j := JSON.new(); return j.data if j.parse(FileAccess.get_file_as_string(f)) == OK and j.data is Dictionary else {}
@@ -79,9 +100,9 @@ func _place(x: Variant) -> bool: return x is Array and x.size() == 3 and x.all(f
 func _saine(d: Dictionary) -> bool:
 	return d.get("connus") is Array and d.get("faits") is Dictionary and _terre(d.get("region")) and _place(d.get("pos")) and ["choisi", "ocre_max", "vie_max", "vie", "ambres"].all(func(k: String) -> bool: return _nombre(d.get(k)))
 func charger() -> bool: # la partie, sinon la precedente, sinon ce qu'on peut sauver du fichier abime
-	secouru = ""; var d := _lire(fichier); if not FileAccess.file_exists(fichier): d = _lire(_a_cote("neuve"))   # coupure juste avant la mise en place : la plus recente est encore a cote
+	secouru = ""; var d := _lire(ici()); if not FileAccess.file_exists(ici()): d = _lire(_a_cote("neuve"))   # coupure juste avant la mise en place : la plus recente est encore a cote
 	if not _saine(d):
-		if FileAccess.file_exists(fichier): DirAccess.copy_absolute(fichier, _a_cote("abimee"))   # gardee a part : rien n'est jete
+		if FileAccess.file_exists(ici()): DirAccess.copy_absolute(ici(), _a_cote("abimee"))   # gardee a part : rien n'est jete
 		var s := _lire(_a_cote("secours"))
 		if _saine(s): d = s; secouru = "secours"
 		elif d.get("connus") is Array and d.get("faits") is Dictionary: secouru = "repare"

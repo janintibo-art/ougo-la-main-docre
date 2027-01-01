@@ -235,7 +235,7 @@ func _titre(S: Vector2) -> void: # OUGO, trace a la main
 	txt(c + Vector2(0, 158), "La Main d'Ocre", 54, OCRE, HORIZONTAL_ALIGNMENT_CENTER, -1, 16, Color("#fff3dc"))
 func ouvrir_menu(titre: String, l: Array, genre := "menu") -> void: menu = {"titre": titre, "l": l}; sel = 0; ecran = genre
 func _menu(S: Vector2) -> void:
-	var l: Array = menu.l; var n := l.size(); var pas := minf(66.0, (S.y - 190.0) / maxi(n, 1)); var y := S.y * (0.53 if ecran == "titre" else 0.5) - (0.0 if ecran == "titre" else n * pas / 2.0)
+	var l: Array = menu.l; var n := l.size(); var pas := minf(66.0, (S.y * 0.46 if ecran == "titre" else S.y - 190.0) / maxi(n, 1)); var y := S.y * (0.53 if ecran == "titre" else 0.5) - (0.0 if ecran == "titre" else n * pas / 2.0)
 	if ecran == "menu": draw_rect(Rect2(Vector2.ZERO, S), Color(0.16, 0.05, 0.14, 0.45)); txt(Vector2(S.x / 2, y - 46), menu.titre, 46, Color("#fff3dc"), HORIZONTAL_ALIGNMENT_CENTER, -1, 14, ENCRE)
 	for i in n:
 		var s: String = l[i][0].call() if l[i][0] is Callable else l[i][0]; var w := maxf(330.0, police.get_string_size(s, 0, -1, 29).x + 70); var r := Rect2(S.x / 2 - w / 2, y + i * pas, w, pas - 12); zones.append(r)

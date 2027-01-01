@@ -22,11 +22,21 @@ vec3 effacer(vec3 c, vec3 p, float n, float trait_) {
 	return mix(c, papier, b);
 }
 float bruit_monde(vec3 p) { return texture(traits, p.xz * 0.021).g; }
+bool pres_blanc(vec3 p) { // assez pres d'une page blanche ou du bord du monde pour que effacer() change quelque chose ?
+	return max(abs(p.x), abs(p.z)) > bord_monde - 4.6 || (blanc_a.w > 0.0 && distance(p.xz, blanc_a.xz) < blanc_a.w + 2.8) || (blanc_b.w > 0.0 && distance(p.xz, blanc_b.xz) < blanc_b.w + 2.8) || (blanc_c.w > 0.0 && distance(p.xz, blanc_c.xz) < blanc_c.w + 2.8);
+}
+vec3 effacer_pres(vec3 c, vec3 p, float trait_) { return pres_blanc(p) ? effacer(c, p, textureLod(traits, p.xz * 0.021, 0.0).g, trait_) : c; }   // loin des pages blanches, rien a lire ni a calculer
+#if CURRENT_RENDERER == RENDERER_MOBILE
+// La version reduite a lire, calculee une fois pour toutes les lectures. textureGrad ferait pareil, mais il coute tres cher a la carte graphique du casque
+float recul(vec3 p) { vec3 x = dFdx(p); vec3 y = dFdy(p); return 0.5 * log2(max(dot(x, x), dot(y, y)) + 1e-9) + 8.4; }   // 9 pour une image de 512 points, moins un peu : plus net
+#endif
 vec4 triplan(sampler2D t, vec3 p, vec3 n, float e) {
 #if CURRENT_RENDERER == RENDERER_MOBILE
-	vec3 a = abs(n); vec3 q = p * e; vec3 gx = dFdx(q); vec3 gy = dFdy(q);   // casque seul : une lecture au lieu de trois, du cote ou la surface regarde
-	if (a.y >= a.x && a.y >= a.z) return textureGrad(t, q.xz, gx.xz, gy.xz);
-	return a.x > a.z ? textureGrad(t, q.zy, gx.zy, gy.zy) : textureGrad(t, q.xy, gx.xy, gy.xy);
+#ifdef SANS_TEXTURE
+	return vec4(0.5);
+#endif
+	vec3 a = abs(n); vec3 q = p * e;   // casque seul : une lecture au lieu de trois, du cote ou la surface regarde
+	return textureLod(t, a.y >= a.x && a.y >= a.z ? q.xz : a.x > a.z ? q.zy : q.xy, recul(p) + log2(e));
 #else
 	vec3 w = pow(abs(n), vec3(4.0)); w /= (w.x + w.y + w.z);
 	return texture(t, p.zy * e) * w.x + texture(t, p.xz * e) * w.y + texture(t, p.xy * e) * w.z;

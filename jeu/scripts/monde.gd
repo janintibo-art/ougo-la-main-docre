@@ -14,7 +14,7 @@ static func donnees(n: String) -> Dictionary: return load("res://scripts/regions
 func construire(n: String) -> void:
 	nom = n; region = load("res://scripts/regions/%s.gd" % n); d = region.donnees(); eau = d.eau; lave = d.get("lave", false); voiles = d.get("voiles", false); nues = d.get("nues", false); lagon = d.get("lagon", false); if nues: goutte = Color("#ffe3ec")
 	if lave: goutte = Color("#ff9a5a")
-	dense = Etat.finesse == 1 and d.get("dense", false); if dense or (jeu and jeu.vr and jeu.vr.reel and Etat.finesse == 1): get_viewport().msaa_3d = Viewport.MSAA_2X if dense else Viewport.MSAA_4X
+	dense = Etat.finesse == 1; if dense or (jeu and jeu.vr and jeu.vr.reel and Etat.finesse == 1): get_viewport().msaa_3d = Viewport.MSAA_2X if dense else Viewport.MSAA_4X
 	cuit = load("res://mondes/%s.res" % n); pal = Palettes.TOUT[d.get("palette", "jour")]
 	_ciel(); _sol(); _decor()
 	var i := 0
@@ -66,7 +66,7 @@ func _sol() -> void:
 	Palettes.regler(mt, pal.sol)
 	var corps := StaticBody3D.new(); corps.collision_layer = 1; corps.collision_mask = 0; add_child(corps); terre = corps
 	for a in cuit.morceaux:
-		var mi := MeshInstance3D.new(); mi.mesh = a; mi.material_override = mt; add_child(mi); var c := CollisionShape3D.new(); c.shape = a.create_trimesh_shape(); corps.add_child(c)
+		var mi := MeshInstance3D.new(); mi.mesh = a; mi.material_override = mt; mi.lod_bias = 1.0 if Etat.finesse == 2 else 0.5; add_child(mi); var c := CollisionShape3D.new(); c.shape = a.create_trimesh_shape(); corps.add_child(c)
 	if d.get("sombre", false): # le plafond des grottes, pour Ougo seulement
 		var pl := StaticBody3D.new(); pl.collision_layer = 16; pl.collision_mask = 0; add_child(pl); var cp := CollisionShape3D.new(); var sp := BoxShape3D.new(); sp.size = Vector3(cuit.taille, 4, cuit.taille); cp.shape = sp; cp.position.y = float(d.get("plafond", 5.7)) + 2.0; pl.add_child(cp)
 	var b: float = minf(d.bord + 1.5, cuit.taille / 2 - 1.0) # murs invisibles au bord du monde
@@ -214,18 +214,42 @@ func _process(dt: float) -> void:
 func _encre_pres(g: GeometryInstance3D, vent_: float, brille: float) -> void: # terre chargee : ces plantes perdent leur trait d'encre au loin
 	if not dense: return
 	g.set_meta("encre", g.material_override); g.set_meta("nu", Modele.mat(vent_, brille, 0.0)); g.add_to_group("encres")
+const AUTOUR: Array[Vector3] = [Vector3(1, 0, 0), Vector3(-1, 0, 0), Vector3(0, 1, 0), Vector3(0, -1, 0), Vector3(0, 0, 1), Vector3(0, 0, -1), Vector3(0.58, 0.58, 0.58), Vector3(-0.58, 0.58, 0.58), Vector3(0.58, -0.58, 0.58), Vector3(-0.58, -0.58, 0.58), Vector3(0.58, 0.58, -0.58), Vector3(-0.58, 0.58, -0.58), Vector3(0.58, -0.58, -0.58), Vector3(-0.58, -0.58, -0.58)]
+func _cache(b: AABB, t: Transform3D, me: Mesh, rais: Array[PackedVector3Array], o: Vector3, u: Vector3, bas: float) -> bool: # cette piece cache-t-elle Ougo, ou touche-t-elle presque la vue ?
+	var pres := b.grow(4.6).has_point(o); var devant := b.grow(1.5).intersects_segment(o, u) != null
+	if not pres and not devant: return false
+	var tm := me.generate_triangle_mesh(); if tm == null: return true
+	var i := t.affine_inverse()
+	if devant: for r in rais: var d1 := tm.intersect_segment(i * r[0], i * r[1]); if not d1.is_empty() and (t * (d1.position as Vector3)).y > bas: return true
+	if pres: for v in AUTOUR: if not tm.intersect_segment(i * o, i * (o + v * 4.6)).is_empty(): return true
+	return false
 func ouvrir() -> void: # les feuillages tout pres de la vue, ou entre elle et Ougo, recoivent la matiere qui s'ouvre ; tous les autres restent pleins
 	var c: Camera3D = jeu.vr.cam if jeu.vr else jeu.cam
 	if c == null: return
-	var o := c.global_position; var u := heros.global_position + Vector3.UP * 0.9; var non: bool = jeu.premiere_personne
+	var o := c.global_position; var u := heros.global_position + Vector3.UP * 0.9; var non: bool = jeu.premiere_personne; var ms := Time.get_ticks_msec()
+	# la matiere trouee coute si cher qu'on ne se contente pas des boites : on lance des rayons, vers Ougo et tout autour de la vue
+	var rais: Array[PackedVector3Array] = []; var l := u - o
+	if not non and l.length() > 1.5:
+		var n := l.normalized(); var x := n.cross(Vector3.UP if absf(n.y) < 0.95 else Vector3.RIGHT).normalized(); var y := x.cross(n); var fin := u - n * 0.8; rais.append(PackedVector3Array([o, fin]))
+		for q in 12: var a := q * TAU / 6.0 + (0.5 if q > 5 else 0.0); var e := (x * cos(a) + y * sin(a)) * (1.45 if q > 5 else 0.75); rais.append(PackedVector3Array([o + e * 0.3, fin + e]))
+	var bas := u.y - 0.8
 	for g: GeometryInstance3D in get_tree().get_nodes_in_group("ouvrables"):
-		var b: AABB
-		if g is MultiMeshInstance3D: # il ne bouge pas : sa boite est gardee
-			if not g.has_meta("boite"): g.set_meta("boite", g.global_transform * g.get_aabb())
-			b = g.get_meta("boite")
-		else: b = g.global_transform * g.get_aabb()
-		var m: Material = g.get_meta("ouvre" if not non and (b.grow(6.0).has_point(o) or b.grow(3.0).intersects_segment(o, u)) else "plein")
-		if g.material_override != m and (g.material_override == g.get_meta("ouvre") or g.material_override == g.get_meta("plein")): g.material_override = m
+		if g.material_override != g.get_meta("ouvre") and g.material_override != g.get_meta("plein"): continue
+		var ouvert := false
+		if not non:
+			if g is MultiMeshInstance3D: # il ne bouge pas : ses boites sont gardees
+				if not g.has_meta("pieces"):
+					var mm: MultiMesh = g.multimesh; var l2 := []; for q in mm.instance_count: var t: Transform3D = g.global_transform * mm.get_instance_transform(q); l2.append([t * mm.mesh.get_aabb(), t])
+					g.set_meta("pieces", l2)
+				for q: Array in g.get_meta("pieces"): if _cache(q[0], q[1], g.multimesh.mesh, rais, o, u, bas): ouvert = true; break
+			elif g is MeshInstance3D and g.is_visible_in_tree(): ouvert = _cache(g.global_transform * g.get_aabb(), g.global_transform, g.mesh, rais, o, u, bas)
+		if ouvert: g.set_meta("vu", ms)
+		elif not non and ms - int(g.get_meta("vu", -9999)) < 400: ouvert = true   # il reste ouvert un instant : sinon il clignoterait au bord
+		var m: Material = g.get_meta("ouvre" if ouvert else "plein"); if g.material_override != m: g.material_override = m
+	if Engine.get_process_frames() % 12 == 0:
+		for la: OmniLight3D in get_tree().get_nodes_in_group("lampes"): # une lampe a zero couterait autant qu'une lampe allumee
+			if la.visible and la.light_energy < 0.01: la.visible = false; la.set_meta("vide", true)
+			elif la.has_meta("vide") and (la.visible or la.light_energy >= 0.01): la.visible = true; la.remove_meta("vide")
 	if dense and Engine.get_process_frames() % 12 == 0:
 		for g: GeometryInstance3D in get_tree().get_nodes_in_group("encres"): # le trait d'encre des plantes basses, seulement pres de la vue
 			if not g.has_meta("boite"): g.set_meta("boite", g.global_transform * g.get_aabb())

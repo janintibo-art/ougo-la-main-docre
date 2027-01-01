@@ -70,7 +70,7 @@ var choeur: Array = []; var chef: Mecanisme; var air: Array = []; var ecoute := 
 const CHOEUR := [Color("#ff6f7d"), Color("#ffc93c"), Color("#4fe0a0"), Color("#6aa8ff")]
 const MELODIE := [0, 2, 1, 3, 2]
 func _briller() -> void: Modele.param(corps, "pale", 1.0 - k); Modele.param(corps.get_node("chapeau"), "allume", 0.75 * k); Modele.param(corps.get_node("points"), "allume", 0.9 * k); lumiere.visible = k > 0.02; lumiere.light_energy = 2.2 * k; corps.get_node("dort").visible = k < 0.5; corps.get_node("eveil").visible = k >= 0.5
-func _lum(c: Color, y: float, r: float) -> void: lumiere = OmniLight3D.new(); lumiere.position.y = y; lumiere.light_color = c; lumiere.light_energy = 1.5; lumiere.omni_range = r; add_child(lumiere)
+func _lum(c: Color, y: float, r: float) -> void: lumiere = OmniLight3D.new(); lumiere.position.y = y; lumiere.light_color = c; lumiere.light_energy = 1.5; lumiere.omni_range = r; add_child(lumiere); Modele.lampe(lumiere, m)
 var marque: Node3D
 func _marque(y: float) -> void: # main blanche qui flotte : « on peut memoriser »
 	marque = Modele.creer("main", 0.0, 0.02); marque.scale = Vector3.ONE * 0.38; marque.position.y = y; Modele.param(marque, "couleur", Color("#ff6a3c")); add_child(marque)

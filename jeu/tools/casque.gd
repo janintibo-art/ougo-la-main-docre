@@ -1,10 +1,15 @@
 extends Node
-const TAILLES := [0.85, 1.0, 1.2, 1.35]
-const LIEUX := [["vallee", Vector3(1.5, 0, 21), 0.25], ["foret", Vector3(-19, 7.6, 11), -0.9], ["foret", Vector3(-12, 0, 15), 0.5], ["plateau", Vector3(6, 0.2, 40), 0.1], ["toundra", Vector3(1.5, 0, 25), 0.3], ["falaises", Vector3(12, 0, 34), 0.2], ["desert", Vector3(1, 0, 9), 0.2]]
+const CHOSES := ["tel quel", "sans lampes", "sans ombres", "sans contours", "sans herbes ni feuillages", "simple:peinture.gdshader", "simple:terrain.gdshader", "bords 3"]
+const LIEUX := [["vallee", Vector3(1.5, 0, 21), 0.25], ["foret", Vector3(-19, 7.6, 11), -0.9], ["toundra", Vector3(1.5, 0, 25), 0.3], ["foret", Vector3(-12, 0, 15), 0.5], ["foret", Vector3(-28, 16.7, -50), -0.6], ["marais", Vector3(22, 0, 12), 0.3], ["plateau", Vector3(6, 0.2, 40), 0.1], ["volcan", Vector3(1, 0, -12), 0.3], ["falaises", Vector3(12, 0, 34), 0.2], ["desert", Vector3(1, 0, 9), 0.2], ["archipel", Vector3(0, 1, -66), 3.2], ["coeur", Vector3(0, 0.2, 10), 0.0]]
 const AILLEURS := [["foret", Vector3(-28, 16.7, -50), -0.6], ["marais", Vector3(22, 0, 12), 0.3], ["plateau", Vector3(6, 0.2, 40), 0.1], ["toundra", Vector3(1.5, 0, 25), 0.3], ["volcan", Vector3(1, 0, -12), 0.3], ["falaises", Vector3(12, 0, 34), 0.2], ["desert", Vector3(1, 0, 9), 0.2], ["archipel", Vector3(0, 1, -66), 3.2], ["coeur", Vector3(0, 0.2, 10), 0.0]]
 # Mesure dans un vrai casque (outils/casque.sh) : au village puis en foret, on enleve une chose a la fois et on note le temps de la carte graphique et du processeur.
 # Resultats : lignes MESURE du journal, et user://mesures.txt
 var j: Jeu; var v: Vr; var x: Object; var ecr: Viewport; var L: Array[String] = []; var env: Environment; var mats: Array = []; var passes := {}; var seuls := Array(OS.get_environment("SEULS").split(",", false))
+var fixe: Variant = null   # la vue mesuree : toujours la meme, que le casque soit porte, pose ou de travers
+func _process(_dt: float) -> void:
+	if fixe == null: return
+	v.global_transform = (fixe as Transform3D) * v.cam.transform.affine_inverse(); v.voile.visible = false
+	v.page = v.cam.transform; v.page.origin /= v.world_scale; v.page = v.page * Transform3D(Basis(), Vector3(0, -0.22, -1.45)); if v.couche: v.couche.transform = v.page
 func dire(s: String) -> void: print("MESURE ", s); L.append(s)
 func _materiaux() -> void:
 	mats.clear(); passes.clear()
@@ -17,22 +22,65 @@ var nus := {}; var brut: Texture2D
 func _nu(m: ShaderMaterial) -> ShaderMaterial:
 	if not nus.has(m): nus[m] = m.duplicate(); nus[m].next_pass = null
 	return nus[m]
-func _fov(n: int) -> void: if x: x.foveation_dynamic = false; x.foveation_level = n
+var liss := 2; var simple: Shader; var vrais := {}
+var copies := {}
+func _variante(mot: String, oui: bool) -> void: # le meme dessin, avec un morceau en moins (#define en tete)
+	for m: ShaderMaterial in mats:
+		if oui:
+			vrais[m] = m.shader; var c: String = m.shader.code; if "lumiere.gdshaderinc" not in c and "peinture.gdshaderinc" not in c: continue
+			if not copies.has([m.shader, mot]): var s := Shader.new(); s.code = c.replace("shader_type spatial;", "shader_type spatial;\n#define " + mot + "\n"); copies[[m.shader, mot]] = s
+			m.shader = copies[[m.shader, mot]]
+		elif vrais.has(m): m.shader = vrais[m]
+func _simple(oui: bool, seul := "") -> void:
+	if simple == null: simple = Shader.new(); simple.code = "shader_type spatial; render_mode specular_disabled; void fragment() { ALBEDO = COLOR.rgb; ROUGHNESS = 1.0; }"
+	for m: ShaderMaterial in mats:
+		if oui and (seul == "" or m.shader.resource_path.get_file() == seul): vrais[m] = m.shader; m.shader = simple
+		elif not oui and vrais.has(m): m.shader = vrais[m]; vrais.erase(m)
+func _fov(n: int) -> void: if x: ecr.vrs_mode = Viewport.VRS_XR if n > 0 else Viewport.VRS_DISABLED; x.foveation_dynamic = false; x.foveation_level = n
 func regler(c: String, oui: bool) -> void:
 	if c.begins_with("image 1") and c.ends_with("x"): # taille de l'image et lissage
 		if x: x.render_target_size_multiplier = float(c.substr(6, 4)) if oui else 1.0
 		ecr.msaa_3d = Viewport.MSAA_2X if c.ends_with("2x") and oui else Viewport.MSAA_4X; return
+	if c.begins_with("simple:"): _simple(oui, c.substr(7)); return
+	if c == "sol avant":
+		for m: ShaderMaterial in mats: if m.shader.resource_path.ends_with("terrain.gdshader"): m.render_priority = 0 if oui else 50
+		return
+	if c == "sol plein":
+		for n in j.monde.get_children(): if n is MeshInstance3D and n.mesh in j.monde.cuit.morceaux: n.lod_bias = 100.0 if oui else 0.5
+		return
+	if c == "sans lampes":
+		for l: Light3D in j.find_children("*", "OmniLight3D", true, false):
+			if oui and l.visible: l.visible = false; l.set_meta("cache_mesure", true)
+			elif not oui and l.has_meta("cache_mesure"): l.visible = true; l.remove_meta("cache_mesure")
+		return
+	if c == "ombres dures": RenderingServer.directional_soft_shadow_filter_set_quality(RenderingServer.SHADOW_QUALITY_HARD if oui else RenderingServer.SHADOW_QUALITY_SOFT_VERY_LOW); return
+	if c == "sans brume": j.monde.env.fog_enabled = not oui; return
+	if c == "sans transparents":
+		for n in j.find_children("*", "GeometryInstance3D", true, false):
+			if oui and n.visible and ((n.material_override is StandardMaterial3D and n.material_override.transparency != 0) or (n.material_override is ShaderMaterial and "ALPHA" in n.material_override.shader.code)): n.visible = false; n.set_meta("cache_mesure", true)
+			elif not oui and n.has_meta("cache_mesure"): n.visible = true; n.remove_meta("cache_mesure")
+		return
 	if c == "texture brute":
 		if oui: var im: Image = load("res://images/traits.png").get_image(); im.clear_mipmaps(); brut = ImageTexture.create_from_image(im)
 		for m in mats: if m.get_shader_parameter("traits"): m.set_shader_parameter("traits", brut if oui else load("res://images/traits.png"))
 		return
 	match c:
-		"bords 1": _fov(1 if oui else 0)
-		"bords 3": _fov(3 if oui else 0)
-		"bords 2": _fov(2 if oui else 0)
-		"lissage 2x": ecr.msaa_3d = Viewport.MSAA_2X if oui else Viewport.MSAA_4X
+		"bords 1": _fov(1 if oui else 2)
+		"bords 3": _fov(3 if oui else 2)
+		"bords 0": _fov(0 if oui else 2)
+		"lissage 2x": ecr.msaa_3d = (Viewport.MSAA_2X if oui else liss) as Viewport.MSAA
+		"lissage 4x": ecr.msaa_3d = (Viewport.MSAA_4X if oui else liss) as Viewport.MSAA
+		"sans lissage": ecr.msaa_3d = (Viewport.MSAA_DISABLED if oui else liss) as Viewport.MSAA
+		"matieres simples": _simple(oui)
+		"sans lumiere peinte": _variante("SANS_LUMIERE", oui)
+		"sans texture": _variante("SANS_TEXTURE", oui)
+		"couleur, bords 2, 2x": for k in ["sans reglage de couleur", "bords 2", "lissage 2x"]: regler(k, oui)
+		"couleur, bords 3, 2x": for k in ["sans reglage de couleur", "bords 3", "lissage 2x"]: regler(k, oui)
 		"sans ombres": j.monde.soleil.shadow_enabled = not oui
-		"sans panneau": v.ecran.visible = not oui; j.hud.set_process(not oui)
+		"sans panneau":
+			if v.couche: v.couche.visible = not oui
+			else: v.ecran.visible = not oui
+			j.hud.set_process(not oui)
 		"panneau 8 points": v.ecran.material_override.set_shader_parameter("points", 8 if oui else 4)
 		"sans reglage de couleur": env.adjustment_enabled = not oui
 		"sans contours": for m in mats: m.next_pass = null if oui else passes[m]
@@ -61,7 +109,7 @@ func regler(c: String, oui: bool) -> void:
 				if oui and g.material_override.next_pass and (g.global_transform * g.get_aabb()).grow(25.0).has_point(j.heros.global_position) == false: g.set_meta("avant", g.material_override); g.material_override = _nu(g.material_override)
 				elif not oui and g.has_meta("avant"): g.material_override = g.get_meta("avant"); g.remove_meta("avant")
 func _ready() -> void:
-	Etat.fichier = "user://mesure_partie.json"; AudioServer.set_bus_mute(0, true); process_mode = PROCESS_MODE_ALWAYS
+	Etat.fichier = "user://mesure_partie.json"; AudioServer.set_bus_mute(0, true); process_mode = PROCESS_MODE_ALWAYS; process_priority = 50
 	j = load("res://jeu.tscn").instantiate(); add_child(j); v = j.vr; ecr = get_viewport(); x = XRServer.find_interface("OpenXR") if v and v.reel else null
 	if x: x.render_target_size_multiplier = 1.0; if x.has_method("set_gpu_level"): x.set_gpu_level(2); x.set_cpu_level(2)
 	for q in Empreintes.TOUT: Etat.apprendre(q)
@@ -69,21 +117,12 @@ func _ready() -> void:
 	for i in 90: await get_tree().process_frame
 	if OS.get_environment("DETAIL") != "": await detail(); get_tree().quit(); return
 	dire("casque %s, image %s, finesse %d" % [OS.get_model_name(), x.get_render_target_size() if x else ecr.get_visible_rect().size, Etat.finesse])
-	# La taille de l'image ne redescend pas bien en cours de route : on fait donc le tour des lieux une taille apres l'autre, de la plus petite a la plus grande
-	for t in TAILLES:
-		if x: x.render_target_size_multiplier = t
-		for lieu in LIEUX:
-			j.charger(lieu[0], lieu[1]); j.joue = true; j.hud.ecran = ""; j.hud.lignes = []; j.heros.bloque = true; v.cap = lieu[2]; v.recentrer(); env = j.monde.env
-			await attendre(1.5); _materiaux(); _fov(0); ecr.msaa_3d = Viewport.MSAA_2X if lieu[0] == "foret" else Viewport.MSAA_4X
-			await mesurer("%s %.2f %s" % [lieu[0], t, x.get_render_target_size() if x else ecr.get_visible_rect().size])
-	# a l'oeil : trois images numerotees, au village. Celui qui porte le casque dit laquelle est la plus nette
-	var fil: Object = Engine.get_singleton("OpenXRFbCompositionLayerSettingsExtension") if Engine.has_singleton("OpenXRFbCompositionLayerSettingsExtension") else null
-	var e := Label.new(); e.position = Vector2(500, 300); e.add_theme_font_size_override("font_size", 90); e.add_theme_color_override("font_outline_color", Color.BLACK); e.add_theme_constant_override("outline_size", 20); v.vue.add_child(e)
-	j.charger("vallee", Vector3(1.5, 0, 21)); j.joue = true; j.hud.ecran = ""; j.hud.lignes = []; j.heros.bloque = true; v.cap = 0.25; v.recentrer(); ecr.msaa_3d = Viewport.MSAA_4X
-	for q in [[1, 1.0, 0], [2, 1.2, 0], [3, 1.2, 2]]:
-		if x: x.render_target_size_multiplier = q[1]
-		if fil: fil.set("projection_layer_sharpening_mode", q[2])
-		e.text = "IMAGE %d" % q[0]; await mesurer("oeil %d, taille %.2f, accentuation %d" % q); await attendre(9.0)
+	for lieu in LIEUX: # une chose a la fois, a taille d'image fixe
+		j.charger(lieu[0], lieu[1]); j.joue = true; j.hud.ecran = ""; j.hud.lignes = []; j.heros.bloque = true; v.cap = lieu[2]; v.recentrer(); env = j.monde.env; fixe = null
+		await attendre(0.4); v.set_process(false); var h: Vector3 = j.heros.global_position; var oeil := h + Vector3(sin(lieu[2]), 0, cos(lieu[2])) * 5.6 + Vector3.UP * 4.4; fixe = Transform3D(Basis(), oeil).looking_at(h + Vector3.UP * 1.2)
+		await attendre(1.1); _materiaux(); _fov(2); liss = Viewport.MSAA_2X; ecr.msaa_3d = liss as Viewport.MSAA; dire("--- " + lieu[0])
+		print("MESURE ouverts ", get_tree().get_nodes_in_group("ouvrables").filter(func(g: GeometryInstance3D) -> bool: return g.material_override == g.get_meta("ouvre")).size())
+		for c in (CHOSES if lieu in LIEUX.slice(0, 3) else ["tel quel"]): if seuls.is_empty() or c in seuls: await mesurer(c)
 	var f := FileAccess.open("user://mesures.txt", FileAccess.WRITE); f.store_string("\n".join(L)); f.close(); print("MESURE FINIE"); get_tree().quit()
 func detail() -> void: # sur le PC : ce que chaque modele ajoute, en triangles, dans la vue la plus lourde (DETAIL=1)
 	j.charger("foret", Vector3(-19, 7.6, 11)); j.joue = true; j.hud.ecran = ""; j.heros.bloque = true; v.cap = float(OS.get_environment("DETAIL")); v.recentrer(); await attendre(2.0)
@@ -116,7 +155,7 @@ func attendre(s: float) -> void:
 	while Time.get_ticks_msec() - t0 < s * 1000.0: await get_tree().process_frame
 func mesurer(c: String) -> void:
 	regler(c, true); await attendre(0.7); print("MESURE debut ", c); var r := ecr.get_viewport_rid(); var h := v.vue.get_viewport_rid(); var n := 0; var g := 0.0; var gh := 0.0; var p := 0.0; var t0 := Time.get_ticks_usec(); var pr := 0.0; var ph := 0.0; var tp := 0.0
-	while Time.get_ticks_usec() - t0 < 3000000:
+	while Time.get_ticks_usec() - t0 < 2000000:
 		await get_tree().process_frame; n += 1; g += RenderingServer.viewport_get_measured_render_time_gpu(r); gh += RenderingServer.viewport_get_measured_render_time_gpu(h); p += RenderingServer.viewport_get_measured_render_time_cpu(r) + RenderingServer.viewport_get_measured_render_time_cpu(h) + RenderingServer.get_frame_setup_time_cpu()
 	pr = Performance.get_monitor(Performance.TIME_PROCESS) * 1000.0; ph = Performance.get_monitor(Performance.TIME_PHYSICS_PROCESS) * 1000.0; var s := (Time.get_ticks_usec() - t0) / 1000000.0
 	dire("%-34s %5.1f images/s, carte %5.2f ms + panneau %5.2f, dessin %5.2f ms, scripts %5.2f (pire), physique %5.2f (pire), %d appels, %d k triangles" % [c, n / s, g / n, gh / n, p / n, pr, ph, RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME), RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME) / 1000])

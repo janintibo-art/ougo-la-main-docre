@@ -21,5 +21,5 @@ if grep "uses-permission" $J/apk_badge.txt | grep -vq "org.khronos.openxr.permis
 for l in libgodot_android libopenxr_loader libgodotopenxrvendors; do contient "lib/arm64-v8a/$l.so" $J/apk_liste.txt "moteur : $l"; done
 for m in jeu/mondes/*.res; do contient "assets/mondes/$(basename "$m")$" $J/apk_liste.txt "terre : $(basename "$m" .res)"; done
 N=$(grep -c "shader_cache/.*\.vulkan\.cache" $J/apk_liste.txt); [ "$N" -ge 30 ]; bon $? "$N shaders prepares d'avance (30 au moins)"
-S=$(stat -c %s "$A"); [ "$S" -gt 60000000 ] && [ "$S" -lt 250000000 ]; bon $? "taille : $((S / 1000000)) Mo"
+S=$(stat -c %s "$A"); [ "$S" -gt 60000000 ] && [ "$S" -lt 400000000 ]; bon $? "taille : $((S / 1000000)) Mo"   # la boutique de Meta accepte 1 Go
 if [ $RATE = 0 ]; then echo "APK TOUT BON version=$V code=$CODE"; else echo "ECHEC du controle de l'APK"; exit 1; fi

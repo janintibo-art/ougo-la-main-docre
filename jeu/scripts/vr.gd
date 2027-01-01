@@ -3,7 +3,7 @@ class_name Vr extends XROrigin3D
 const MAQUETTE := 5.0
 var jeu; var hud: Hud; var reel := false; var cam: XRCamera3D; var G: XRController3D; var D: XRController3D
 var vue: SubViewport; var ecran: MeshInstance3D; var rayon: MeshInstance3D; var cible: MeshInstance3D; var outils: Array[Node3D] = []
-var cap := 0.0; var ancre := Vector3.ZERO; var tete0 := Vector3(0, 1.6, 0); var cap0 := 0.0; var avant := {}; var cran := false; var cran_y := false; var nav := 0.0; var voile: MeshInstance3D; var noir := 0.0; var tunnel := 0.0; var haut := 0.0; var recentre := 3; var t := 0.0; var accroche := false; var tourne := false
+var cap := 0.0; var ancre := Vector3.ZERO; var tete0 := Vector3(0, 1.6, 0); var cap0 := 0.0; var avant := {}; var cran := false; var cran_y := false; var nav := 0.0; var voile: MeshInstance3D; var noir := 0.0; var tunnel := 0.0; var recentre := 3; var t := 0.0; var accroche := false; var tourne := false
 func _ready() -> void:
 	process_mode = PROCESS_MODE_ALWAYS; process_priority = 10; cam = XRCamera3D.new(); cam.near = 0.05; cam.far = 500; add_child(cam)
 	G = XRController3D.new(); G.tracker = "left_hand"; G.pose = "aim"; D = XRController3D.new(); D.tracker = "right_hand"; D.pose = "aim"; add_child(G); add_child(D)
@@ -39,7 +39,34 @@ func _voulu() -> Vector3:
 	var h: Vector3 = jeu.heros.global_position
 	var mo: Objet = jeu.heros.monture if is_instance_valid(jeu.heros.monture) else null
 	if jeu.premiere_personne: return h + Vector3.UP * (1.05 if mo is ObjetDesert else 1.15) + (mo.ecorce.global_basis.z * 0.9 if mo and mo.ecorce else Vector3.ZERO)   # accroche au scarabee, on recule pour ne pas avoir le nez dessus
-	return h + Vector3(sin(cap), 0, cos(cap)) * 5.6 + Vector3.UP * (4.4 + haut)
+	return h + _recul(h, Vector3(sin(cap), 0, cos(cap)))
+var portes: Array = []; var portes_de: Object = null
+func _mur(x: float, z: float) -> float: # le relief, et les grandes portes, qui sont posees dans un creux de la falaise : la vue ne passe pas derriere
+	var y: float = jeu.monde.hauteur(x, z)
+	if portes_de != jeu.monde:
+		portes_de = jeu.monde; portes = []
+		for o in jeu.monde.d.objets: if o.g == "passage": var a: float = o.get("a", 0.0); portes.append([o.p, Vector2(sin(a), cos(a)), float(o.get("s", 1.0)), jeu.monde.hauteur(o.p.x + sin(a), o.p.y + cos(a))])
+	for p: Array in portes:
+		var e: Vector2 = Vector2(x, z) - p[0]; if absf(e.x) > 7.0 or absf(e.y) > 7.0: continue
+		var f := e.dot(p[1]); if f < 0.45 * p[2] and f > -4.0 and absf(e.dot(Vector2(p[1].y, -p[1].x))) < 2.5 * p[2]: y = maxf(y, p[3] + 5.0 * p[2])
+	return y
+func _recul(h: Vector3, dir: Vector3) -> Vector3: # ou se met la vue de la maquette. Une petite butte derriere Ougo : elle monte un peu. Un mur : elle se rapproche de lui, sans jamais grimper dessus
+	var pr: PackedFloat32Array = []
+	for i in 17: pr.append(_mur(h.x + dir.x * (i + 1) * 0.36, h.z + dir.z * (i + 1) * 0.36) - h.y)
+	for r: float in [0.0, 0.5, 1.0, 1.5]: if _libre(pr, 5.6, 4.4 + r): return dir * 5.6 + Vector3.UP * (4.4 + r)
+	var d := 5.4
+	while d > 0.3:
+		var e := lerpf(2.1, 4.4, d / 5.6); if _libre(pr, d, e): return dir * d + Vector3.UP * e
+		d -= 0.2
+	return dir * 0.2 + Vector3.UP * 2.2
+func _libre(pr: PackedFloat32Array, d: float, e: float) -> bool: # rien entre la tete d'Ougo et la vue posee a d metres derriere lui, e plus haut
+	for i in pr.size():
+		var x := (i + 1) * 0.36; if x > d + 0.45: return true
+		if pr[i] + 0.4 > lerpf(1.3, e, minf(x / d, 1.0)): return false
+	return true
+func _cache(p: Vector3, h: Vector3) -> bool: # le decor est entre Ougo et la vue
+	for i in range(3, 9): var q := (h + Vector3.UP * 1.3).lerp(p, i / 8.0); if _mur(q.x, q.z) + 0.15 > q.y: return true
+	return false
 var voulu0 := Vector3.ZERO; var couche: OpenXRCompositionLayerQuad; var page := Transform3D.IDENTITY; var page_suit := true   # la page des textes, dans la piece (en metres)
 func _placer(p: Vector3) -> void: # la tete recentree doit se trouver en p, tournee vers cap
 	basis = Basis(Vector3.UP, cap - cap0); global_position = p - basis * (tete0 * world_scale)
@@ -48,21 +75,18 @@ func _process(dt: float) -> void:
 	if jeu.heros == null: return
 	var h: Heros = jeu.heros; var menu: bool = hud.ecran != ""
 	if recentre > 0:
-		recentre -= 1; tete0 = cam.position / world_scale; cap0 = cam.basis.get_euler().y; ancre = _voulu(); haut = 0.0
-	# relief devant la vue : on monte au-dessus
-	var p := h.global_position + Vector3(sin(cap), 0, cos(cap)) * 5.6; var sol: float = maxf(jeu.monde.hauteur(p.x, p.z), jeu.monde.hauteur((p.x + h.global_position.x) / 2, (p.z + h.global_position.z) / 2) - 1.0) - h.global_position.y
-	haut = lerpf(haut, clampf(sol + 1.6 - 4.4, 0.0, 6.0), 1 - exp(-2.5 * dt))
+		recentre -= 1; tete0 = cam.position / world_scale; cap0 = cam.basis.get_euler().y; ancre = _voulu()
 	var v := _voulu(); var ancre0 := ancre; var emporte := h.lance != Vector3.ZERO or h.porte > 0.0
 	tunnel = move_toward(tunnel, 0.0 if menu or not Etat.reglages.vr_halo else (1.0 if jeu.premiere_personne and (emporte or tourne) else (0.6 if tourne else 0.0)), dt * 4.0)
 	if jeu.premiere_personne and h.lance != Vector3.ZERO and not menu and not Etat.reglages.vr_doux: noir = 1.0   # confort : on ferme les yeux pendant le bond
 	elif jeu.premiere_personne and ancre.distance_to(v) > 2.0: ancre = v; noir = 1.0
 	elif jeu.premiere_personne: ancre = Vector3(v.x, lerpf(ancre.y, v.y, 1 - exp(-12 * dt)), v.z) if absf(ancre.y - v.y) < 3.0 else v
-	elif Etat.reglages.vr_doux: ancre = ancre.lerp(v, 1 - exp(-3.2 * dt)) if ancre.distance_to(v) < 14.0 else v
+	elif Etat.reglages.vr_doux: ancre = ancre.lerp(v, 1 - exp(-((22.0 if tourne else 5.0) if _cache(ancre, h.global_position) else 3.2) * dt)) if ancre.distance_to(v) < 14.0 else v
 	elif emporte: # en traineau, des sauts longs, qui se posent en avant d'Ougo : la vue ne clignote pas, et il reste sous les yeux
 		var vue := -Vector3(sin(cap), 0, cos(cap)); var e := ancre - v; var f := e.dot(vue)
 		if f > 3.4 or f < -8.0 or (e * Vector3(1, 0, 1) - vue * f).length() > 4.6 or absf(e.y) > 4.6: # on anticipe sa course ; s'il ne fait que monter, on le rejoint
 			var u := (v - voulu0) * Vector3(1, 0, 1); var s := u.normalized() * 8.0 if u.length() > 1.5 * dt else Vector3.ZERO; var fs := s.dot(vue); ancre = v + vue * minf(fs, 1.5) + (s - vue * fs).limit_length(4.0); noir = 1.0
-	elif ancre.distance_to(v) > 3.4: ancre = v; noir = 1.0
+	elif ancre.distance_to(v) > (0.5 if _cache(ancre, h.global_position) else 3.4): ancre = v; noir = 1.0
 	voulu0 = v
 	var ac: bool = jeu.premiere_personne and is_instance_valid(h.monture) and h.monture.ecorce != null
 	if ac != accroche: accroche = ac; ancre = v; noir = 1.0   # le scarabee s'agrippe ou lache : la vue bouge d'un coup, les yeux fermes

@@ -7,6 +7,7 @@ func _ready() -> void:
 		var t: XRPositionalTracker = XRPositionalTracker.new() if n[0] == "head" else XRControllerTracker.new(); t.name = n[0]; t.type = n[1]; XRServer.add_tracker(t); tr[n[0]] = t
 	_tete(); _mains(Vector3(0, -0.3, -1)); j = load("res://jeu.tscn").instantiate(); add_child(j); v = j.vr; await images(30)
 	verif("casque pris en compte, menu titre", v != null and j.hud.ecran == "titre"); await photo("vr_titre")
+	if "etroit" in OS.get_cmdline_user_args(): await cliquer(0); await images(20); await _etroit(); _fin(); return
 	if "coeur" in OS.get_cmdline_user_args(): await cliquer(0); await images(20); await _coeur(); _fin(); return
 	if "plateau" in OS.get_cmdline_user_args(): await cliquer(0); await images(20); await _plateau(); _fin(); return
 	if "archipel" in OS.get_cmdline_user_args(): await cliquer(0); await images(20); await _archipel(); _fin(); return
@@ -83,7 +84,7 @@ func _ready() -> void:
 	j.charger("toundra", Vector3(-4, 0, 30)); h = j.heros; h.bloque = false; v.cap = 0.0; regard = 0.0; _tete(); v.recentrer(); await images(40); Etat.choisi = Etat.connus.find("chouette"); viser(Vector3(-4, 0.0, 28.4)); await images(12); verif("rond d'arrivee de la chouette", h.anneau.visible and h.anneau.global_position.distance_to(h.pose_pos) > 6.0)
 	entree("right_hand", "trigger", 1.0); await images(4); entree("right_hand", "trigger", 0.0); await images(20); entree("right_hand", "grip", 1.0); await images(4); entree("right_hand", "grip", 0.0); await images(6); entree("left_hand", "grip", 1.0); await images(4); entree("left_hand", "grip", 0.0); var y0 := h.global_position.y; await images(170); ecart = (v.cam.global_position - v._voulu()).length()
 	verif("chouette : la vue vole avec Ougo (%.1f m plus haut, %.2f m d'ecart)" % [h.global_position.y - y0, ecart], h.global_position.y - y0 > 2.0 and ecart < 0.6); await photo("vr_chouette"); await images(260); verif("puis il se pose %s lie %s sol %s" % [h.global_position, h.lie, h.au_sol], h.au_sol and h.lie == null)
-	await _volcan(); await _desert(); await _falaises(); await _archipel(); await _plateau(); await _coeur(); _fin()
+	await _volcan(); await _desert(); await _falaises(); await _archipel(); await _plateau(); await _coeur(); await _etroit(); _fin()
 func _fin() -> void:
 	print("== VR %s" % ("TOUT BON" if rates == 0 else "%d ECHECS" % rates)); get_tree().quit(0 if rates == 0 else 1)
 func _volcan() -> void:
@@ -170,3 +171,28 @@ func bouton(n: String, a: String) -> void: entree(n, a, true); await images(3); 
 func cliquer(i: int) -> void:
 	for k in 40: var r: Rect2 = j.hud.zones[i]; var c := r.get_center(); viser(v.ecran.global_transform * Vector3((c.x / 1600 - 0.5) * 1.6, (0.5 - c.y / 900) * 0.9, 0)); await images(1)
 	verif("laser sur le bouton", j.hud.sel == i); entree("right_hand", "trigger", 1.0); await images(3); entree("right_hand", "trigger", 0.0); await images(3)
+func _etroit() -> void: # devant chaque porte, le dos a la falaise : la vue ne grimpe pas sur le mur, et Ougo reste visible
+	if j.premiere_personne: await bouton("left_hand", "by_button")
+	j.hud.ecran = ""; get_tree().paused = false; var n := 0; var rate := []; var pire := 0.0; var pres := 99.0
+	for f in DirAccess.get_files_at("res://scripts/regions"):
+		if not f.ends_with(".gd"): continue
+		var reg := f.get_basename(); j.charger(reg); j.hud.lignes = []; j.hud.apres = Callable()
+		for o in j.monde.d.objets:
+			if o.g != "passage": continue
+			var a: float = o.get("a", 0.0)
+			for k in [[1.5, 0.0], [3.0, 1.2], [3.0, -1.2]]:
+				var q := Vector3(o.p.x + sin(a) * k[0] + cos(a) * k[1], 0, o.p.y + cos(a) * k[0] - sin(a) * k[1]); q.y = j.monde.hauteur(q.x, q.z); j.heros.global_position = q
+				for i in 24:
+					v.cap = i * TAU / 24; var c := v._voulu(); n += 1; pire = maxf(pire, c.y - q.y); pres = minf(pres, Vector2(c.x - q.x, c.z - q.z).length())
+					if v._mur(c.x, c.z) + 0.2 > c.y or v._cache(c, q): rate.append([reg, o.id, i])
+	verif("devant les portes, dans tous les sens : %d vues, au plus %.1f m au-dessus d'Ougo, au plus pres %.1f m, %d cachees %s" % [n, pire, pres, rate.size(), rate.slice(0, 6)], n > 1000 and pire < 6.0 and rate.size() <= 3)
+	var po: Dictionary = {}; j.charger("foret"); for o in j.monde.d.objets: if o.g == "passage" and o.id == "porte_mere": po = o
+	for mode in [["continu", true], ["par sauts", false]]: # le tour complet, au stick, devant la porte de l'Arbre-Mere
+		j.charger("foret", Vector3(po.p.x + 0.6, 0, po.p.y + 1.6)); j.hud.lignes = []; var h := j.heros; h.bloque = false; Etat.reglages.vr_doux = mode[1]; Etat.reglages.vr_tourne = mode[1]; v.cap = 0.0; v.recentrer(); await images(60); var haut_ := 0.0; var cachees := 0; var suite := 0; var long := 0
+		for i in 420:
+			if mode[1]: entree("right_hand", "primary", Vector2(0.9, 0))
+			else: entree("right_hand", "primary", Vector2(1.0 if i % 30 < 8 else 0.0, 0))
+			await images(1); var c := v.ancre; haut_ = maxf(haut_, c.y - h.global_position.y); var k := v._cache(c, h.global_position) or v._mur(c.x, c.z) + 0.1 > c.y; cachees += int(k); suite = suite + 1 if k else 0; long = maxi(long, suite)
+			if i in [90, 200, 310] and mode[1]: incl = -0.5; _tete(); await images(2); await photo("vr_etroit%d" % i); incl = 0.0; _tete()
+		entree("right_hand", "primary", Vector2.ZERO); await images(20); verif("tour %s devant la porte : au plus %.1f m de haut, cache %d images sur 420, %d de suite" % [mode[0], haut_, cachees, long], haut_ < 6.0 and long <= 20)
+	Etat.reglages.vr_doux = true; Etat.reglages.vr_tourne = false

@@ -142,7 +142,8 @@ func _devaler(dt: float) -> void:
 		elif de < -0.72: # de plein fouet
 			if v0 > 4.0: Sons.jouer("coup", global_position); m.secousse(0.35); m.eclaboussure(global_position + a * 0.6 + Vector3.UP * 0.4, Color("#eef4ff"), 12)
 			if p.has_method("choc"): p.choc(self)
-			vit = 0.0
+			var vp: float = m.vers_piste(); vit = v0 * 0.55 if vp < INF and v0 > 4.0 else 0.0   # sur la longue piste, il rebondit et repart dans le bon sens
+			if vit > 0.0: cap = vp + PI; global_position += nk * 0.1
 		else: var g := (a - nk * de); g.y = 0.0; cap = lerp_angle(cap, atan2(g.x, g.z), minf(1.0, dt * 14.0)); vit *= 1.0 - 0.6 * dt   # il frotte le bord et le suit
 		break
 	for b in get_tree().get_nodes_in_group("ennemis"): if vit > 3.0 and b.global_position.distance_to(global_position) < 1.5: b.toucher(2, global_position)

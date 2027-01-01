@@ -205,6 +205,7 @@ func _glissade() -> void: # la grande descente, conduite au stick : la vue tourn
 			sombre = v.noir > 0.5; var og: Vector3 = v.cam.global_basis.inverse() * (h.global_position - v.cam.global_position); if not q[1] and (og.z > -0.8 or absf(atan2(og.x, -og.z)) > PI / 4): perdu += 1
 			travers += int(absf(wrapf(c.vers() - v.cam.global_basis.get_euler().y, -PI, PI)) > PI / 4)
 			if clic and c.s > clic[0]: await photo("vr_glisse%d%d_%d" % [int(q[1]), int(q[2]), clic.pop_front()])
+		if h.monture != tl: print("   . descendu en %s, piste %s, au talus %.1f, traineau %s" % [h.global_position, r.point(c.s), r.talus(c.s) + 2.8, is_instance_valid(tl)])
 		entree("left_hand", "primary", Vector2.ZERO); verif("glissade, %s : %d m, %d anneaux, %d eclipses, Ougo hors de vue %d images et de travers %d sur %d" % [q[0], c.s, c.pris, eclipses, perdu, travers, n], c.s >= minf(q[3], r.arrivee - 1.0) and c.pris >= (36 if q[3] > 999.0 else 9) and perdu < n / 20 and travers < n / 20)
 	Etat.reglages.vr_tourne = false; await images(200); if j.premiere_personne: await bouton("left_hand", "by_button")
 func _courir() -> void: # clic du stick gauche

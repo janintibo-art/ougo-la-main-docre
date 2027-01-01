@@ -1,4 +1,4 @@
-**Version 1.1.7**, Ougo sait courir. L'aventure est complète, avec ses dix terres.
+**Version 1.1.8**, on voit le monde de plus haut dans la peau d'Ougo. L'aventure est complète, avec ses dix terres.
 
 **Un jeu d'aventure et d'énigmes, pour PC Windows, PC VR, Quest 2 et Quest 3.** Ougo est un petit homme préhistorique. Sa main d'ocre se souvient des choses qu'elle touche, et il les repeint où il veut pour résoudre les énigmes.
 
@@ -9,6 +9,11 @@
 - `OUGO-Quest.apk` : pour un Quest 2, un Quest 3 ou un Quest 3S, sans PC. À installer avec SideQuest. Il s'installe par-dessus la version d'avant, en gardant la partie.
 
 Un seul fichier suffit, et ceux du PC ne s'installent pas. Les commandes sont dans le menu « Commandes » du jeu. Une partie commencée avec une version d'avant continue dans celle-ci.
+
+**Nouveau dans la 1.1.8**
+
+- En VR, dans la peau d'Ougo, les yeux sont plus hauts et on paraît moins petit. Dans le menu pause, « Taille dans sa peau » propose petite, moyenne ou grande.
+- Changer de vue depuis le menu pause ne montre plus l'intérieur de la tête d'Ougo.
 
 **Nouveau dans la 1.1.7**
 

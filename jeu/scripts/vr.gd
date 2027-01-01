@@ -32,13 +32,25 @@ func _cadence(x: Object) -> void: # un pas de physique par image du casque, sino
 	if Etat.finesse < 2 and reel and x.get_display_refresh_rate() > 72.5: x.set_display_refresh_rate(72.0)   # casque seul : une image toutes les 14 ms
 	if Etat.finesse < 2 and reel and x.has_method("set_gpu_level"): x.set_gpu_level(2); x.set_cpu_level(2)   # la carte du casque a sa bonne vitesse tout le temps, sans attendre que l'image traine
 	nettete(); var f: float = x.get_display_refresh_rate(); if f >= 60.0: Engine.physics_ticks_per_second = clampi(roundi(f), 60, 144)
-func changer_vue() -> void: jeu.premiere_personne = not jeu.premiere_personne; world_scale = 0.8 if jeu.premiere_personne else MAQUETTE; noir = 1.0; recentre = 3; voile.visible = true; voile.scale = Vector3.ONE * world_scale; voile.material_override.set_shader_parameter("noir", 1.0)
+func changer_vue() -> void: jeu.premiere_personne = not jeu.premiere_personne; _echelle(); voile.visible = true; voile.scale = Vector3.ONE * world_scale; voile.material_override.set_shader_parameter("noir", 1.0)
+func _echelle() -> void:
+	world_scale = 0.8 + 0.35 * float(Etat.reglages.vr_taille) if jeu.premiere_personne else MAQUETTE; noir = 1.0; recentre = 3
+	if jeu.heros: jeu.heros.corps.visible = not jeu.premiere_personne   # meme en pause : sinon on voit l'interieur de sa tete
+func changer_taille() -> void: # petite : les yeux d'Ougo ; moyenne, grande : on regarde le monde de plus haut
+	Etat.reglages.vr_taille = {0.0: 0.5, 0.5: 1.0}.get(snappedf(Etat.reglages.vr_taille, 0.5), 0.0); Etat.garder_reglages(); if jeu.premiere_personne: _echelle()
+func oeil() -> float: # la hauteur des yeux dans sa peau, sous les plafonds bas, et sous l'eau quand il y est
+	var h: Heros = jeu.heros; var e := 1.15 + 0.7 * float(Etat.reglages.vr_taille); var p := h.global_position
+	if e > 1.15:
+		var q := PhysicsRayQueryParameters3D.create(p + Vector3.UP * 0.65, p + Vector3.UP * (e + 0.2), 1); q.exclude = [h.get_rid()]; var x := get_world_3d().direct_space_state.intersect_ray(q)
+		if x: e = maxf(1.15, x.position.y - p.y - 0.2)
+		if h.sous: e = minf(e, maxf(1.15, jeu.monde.eau - 0.25 - p.y))
+	return e
 func _front(c: XRController3D, b: String, analog := false) -> bool:
 	var v: bool = c.get_float(b) > 0.55 if analog else c.is_button_pressed(b); var k := str(c.tracker) + b; var f: bool = v and not avant.get(k, false); avant[k] = v if not analog else (v or (avant.get(k, false) and c.get_float(b) > 0.35)); return f
 func _voulu() -> Vector3:
 	var h: Vector3 = jeu.heros.global_position
 	var mo: Objet = jeu.heros.monture if is_instance_valid(jeu.heros.monture) else null
-	if jeu.premiere_personne: return h + Vector3.UP * (1.05 if mo is ObjetDesert else 1.15) + (mo.ecorce.global_basis.z * 0.9 if mo and mo.ecorce else Vector3.ZERO)   # accroche au scarabee, on recule pour ne pas avoir le nez dessus
+	if jeu.premiere_personne: return h + Vector3.UP * (1.05 if mo is ObjetDesert else oeil()) + (mo.ecorce.global_basis.z * 0.9 if mo and mo.ecorce else Vector3.ZERO)   # accroche au scarabee, on recule pour ne pas avoir le nez dessus
 	return h + _recul(h, Vector3(sin(cap), 0, cos(cap)))
 func _recul(h: Vector3, dir: Vector3) -> Vector3: # ou se met la vue de la maquette. Une petite butte derriere Ougo : elle monte un peu. Un mur : elle se rapproche de lui, sans jamais grimper dessus
 	var pr: PackedFloat32Array = []

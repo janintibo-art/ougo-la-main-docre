@@ -420,7 +420,7 @@ func lacher() -> void:
 	lie = null; inverse = false; liane.visible = false
 func appel() -> bool: return cible_liane != null and is_instance_valid(cible_liane) and not bloque and not (monture or canne or plane) and (cible_liane.is_in_group("vole") or cible_liane.get("id") == "boulet")   # ce qu'on propose d'attraper
 func _main() -> Vector3:
-	if m.jeu.premiere_personne: return global_position + Vector3.UP * 0.62 + devant().cross(Vector3.UP) * 0.42 + devant() * 0.2   # elle part de la main droite, pas du milieu de la vue
+	if m.jeu.premiere_personne: return global_position + Vector3.UP * (0.54 * m.jeu.vr.oeil() if m.jeu.vr else 0.62) + devant().cross(Vector3.UP) * 0.42 + devant() * 0.2   # elle part de la main droite, pas du milieu de la vue
 	return global_position + Vector3.UP * 0.7 + devant() * 0.3
 func _liane() -> void:
 	cible_liane = null if lie else _cherche_liane()

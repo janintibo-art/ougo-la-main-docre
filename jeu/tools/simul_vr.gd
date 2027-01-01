@@ -8,6 +8,7 @@ func _ready() -> void:
 	_tete(); _mains(Vector3(0, -0.3, -1)); j = load("res://jeu.tscn").instantiate(); add_child(j); v = j.vr; await images(30)
 	verif("casque pris en compte, menu titre", v != null and j.hud.ecran == "titre"); await photo("vr_titre")
 	if "courir" in OS.get_cmdline_user_args(): await cliquer(0); await images(20); await _courir(); _fin(); return
+	if "taille" in OS.get_cmdline_user_args(): await cliquer(0); await images(20); await _taille(); _fin(); return
 	if "etroit" in OS.get_cmdline_user_args(): await cliquer(0); await images(20); await _etroit(); _fin(); return
 	if "coeur" in OS.get_cmdline_user_args(): await cliquer(0); await images(20); await _coeur(); _fin(); return
 	if "plateau" in OS.get_cmdline_user_args(): await cliquer(0); await images(20); await _plateau(); _fin(); return
@@ -46,20 +47,20 @@ func _ready() -> void:
 	verif("stick droit en haut ou en bas : une empreinte a chaque coup %s" % [vus], vus[0] != 0 and vus[1] != vus[0] and vus[2] == vus[0]); Etat.choisi = 0
 	j.charger("vallee", Vector3(1.0, 0, 21.5)); h = j.heros; h.bloque = false; v.cap = 0.25; v.recentrer(); await images(60); viser(h.global_position + Vector3(1.5, 0, -2.5)); await images(20); await photo("vr_village")
 	j.charger("vallee", Vector3(46.0, 0, -42.0)); h = j.heros; h.bloque = false; v.cap = 0.0; v.recentrer(); await images(80); verif("la libellule est montree (perles et anneau)", h.appel() and h.repere.visible); await photo("vr_libellule"); j.charger("vallee", Vector3(1.0, 0, 21.5)); h = j.heros; h.bloque = false; v.cap = 0.25; v.recentrer(); await images(60)
-	await bouton("left_hand", "by_button"); incl = -0.12; _tete(); await images(60); verif("dans la peau d'Ougo : yeux a %.2f m" % (v.cam.global_position.y - h.global_position.y), j.premiere_personne and absf(v.cam.global_position.y - h.global_position.y - 1.15) < 0.1 and Vector2(v.cam.global_position.x - h.global_position.x, v.cam.global_position.z - h.global_position.z).length() < 0.2); verif("Ougo cache pour ne pas gener", not h.corps.visible); viser(h.global_position + Vector3(0, 0, -4)); await images(20); await photo("vr_premiere")
+	await bouton("left_hand", "by_button"); incl = -0.12; _tete(); await images(60); verif("dans la peau d'Ougo : yeux a %.2f m" % (v.cam.global_position.y - h.global_position.y), j.premiere_personne and absf(v.cam.global_position.y - h.global_position.y - v.oeil()) < 0.1 and Vector2(v.cam.global_position.x - h.global_position.x, v.cam.global_position.z - h.global_position.z).length() < 0.2); verif("Ougo cache pour ne pas gener", not h.corps.visible); viser(h.global_position + Vector3(0, 0, -4)); await images(20); await photo("vr_premiere")
 	await bouton("left_hand", "by_button"); await images(20); Etat.reglages.vr_doux = false; var a0 := v.ancre; h.global_position += Vector3(-2, 0, 0); await images(10); verif("camera par sauts : immobile sur un petit trajet", v.ancre.distance_to(a0) < 0.3); h.global_position += Vector3(-3, 0, 0); await images(3); verif("puis elle rejoint Ougo d'un coup", v.ancre.distance_to(a0) > 4.0); Etat.reglages.vr_doux = true
 	# le marais : Ougo porte par le nenuphar, puis lance par la grenouille, vus de l'interieur
 	Etat.reglages.vr_doux = true; if not j.premiere_personne: await bouton("left_hand", "by_button")
 	j.charger("marais", Vector3(43.5, -0.4, 7.7)); h = j.heros; h.bloque = false; v.cap = PI / 2; j.monde.creer_copie("filant", Vector3(43.5, j.monde.eau, 7.7), -PI / 2); v.recentrer(); await images(150)
-	verif("nenuphar : la vue suit Ougo (%.1f m parcourus)" % (43.5 - h.global_position.x), h.global_position.x < 42.5 and (v.cam.global_position - h.global_position - Vector3.UP * 1.15).length() < 0.35); await photo("vr_nenuphar")
+	verif("nenuphar : la vue suit Ougo (%.1f m parcourus)" % (43.5 - h.global_position.x), h.global_position.x < 42.5 and (v.cam.global_position - h.global_position - Vector3.UP * v.oeil()).length() < 0.35); await photo("vr_nenuphar")
 	j.charger("marais", Vector3(-6.6, 0, 38.4)); h = j.heros; h.bloque = false; v.recentrer(); await images(20); Etat.apprendre("grenouille"); Etat.choisi = Etat.connus.find("grenouille"); viser(Vector3(-8.0, 0.02, 38.9)); await images(12); verif("rond d'arrivee de la grenouille", h.anneau.visible and h.anneau.global_position.distance_to(h.pose_pos) > 5.0)
-	var o := j.monde.creer_copie("grenouille", h.global_position, atan2(-10.9, 3.6)); h.global_position += Vector3.UP * 1.3; await images(40); var ecart := (v.cam.global_position - h.global_position - Vector3.UP * 1.15).length(); verif("grenouille : la vue suit le bond (%.2f m d'ecart)" % ecart, h.global_position.x < -8.5 and ecart < 1.2 and o != null); await photo("vr_grenouille")
+	var o := j.monde.creer_copie("grenouille", h.global_position, atan2(-10.9, 3.6)); h.global_position += Vector3.UP * 1.3; await images(40); var ecart := (v.cam.global_position - h.global_position - Vector3.UP * v.oeil()).length(); verif("grenouille : la vue suit le bond (%.2f m d'ecart)" % ecart, h.global_position.x < -8.5 and ecart < 1.2 and o != null); await photo("vr_grenouille")
 	await images(120); await bouton("left_hand", "by_button"); j.charger("marais", Vector3(22, 0, 13.5)); h = j.heros; h.bloque = false; v.cap = 0.3; v.recentrer(); await images(60); verif("maquette du marais", not j.premiere_personne and h.corps.visible); await photo("vr_marais")
 	# la foret : le pont au laser, la graine qui monte, le scarabee vu de l'interieur
 	Etat.neuf(); Etat.apprendre("lianepont"); Etat.apprendre("graine"); Etat.apprendre("scarabee"); Etat.choisi = 0; j.charger("foret", Vector3(-48.4, 0, 14)); h = j.heros; h.bloque = false; h.corps.rotation.y = 0.0; v.cap = PI / 2 + 0.3; v.recentrer(); await images(60)
 	viser(Vector3(-39, 0, 14)); await images(12); verif("pont propose sous le laser", h.pose_ok and h.travee.size() == 2 and h.fantome.visible); entree("right_hand", "trigger", 1.0); await images(4); entree("right_hand", "trigger", 0.0); await images(30); verif("pont peint vers la rive visee", h.copies.size() == 1 and h.copies[0] is Pont and absf(h.copies[0].b.z - 14.0) < 0.8 and h.copies[0].b.x > -41.0); await photo("vr_pont")
 	j.charger("foret", Vector3(-12, 0, 15)); h = j.heros; h.bloque = false; v.cap = 0.5; v.recentrer(); await images(60); await photo("vr_foret")
-	await bouton("left_hand", "by_button"); j.charger("foret", Vector3(-10, 0, -22)); h = j.heros; h.bloque = false; v.cap = 0.6; v.recentrer(); await images(30); var gr: Objet = j.monde.creer_copie("graine", h.global_position, 0.0); h.copies.append(gr); h.global_position += Vector3.UP * 0.6; await images(260); ecart = (v.cam.global_position - h.global_position - Vector3.UP * 1.15).length(); verif("graine : la vue monte avec Ougo (%.1f m, %.2f m d'ecart)" % [h.global_position.y, ecart], h.global_position.y > 2.6 and ecart < 0.3)
+	await bouton("left_hand", "by_button"); j.charger("foret", Vector3(-10, 0, -22)); h = j.heros; h.bloque = false; v.cap = 0.6; v.recentrer(); await images(30); var gr: Objet = j.monde.creer_copie("graine", h.global_position, 0.0); h.copies.append(gr); h.global_position += Vector3.UP * 0.6; await images(260); ecart = (v.cam.global_position - h.global_position - Vector3.UP * v.oeil()).length(); verif("graine : la vue monte avec Ougo (%.1f m, %.2f m d'ecart)" % [h.global_position.y, ecart], h.global_position.y > 2.6 and ecart < 0.3)
 	j.charger("foret", Vector3(6, 0, 44)); h = j.heros; h.bloque = false; v.cap = PI + 0.5; v.recentrer(); await images(30); h.copies.append(j.monde.creer_pont(Vector3(6, 0, 44.8), Vector3(6, 0, 51.2))); await images(10); var sc: Objet = j.monde.creer_copie("scarabee", Vector3(6, 0.2, 48.2), 0.0); h.copies.append(sc); await images(20); h.global_position = sc.global_position + Vector3.UP; await images(30); suivre()
 	for i in 500: if h.monture == null or h.global_position.y < 2.4: await images(1)
 	ecart = (v.cam.global_position - v._voulu()).length(); verif("scarabee : la vue suit l'escalade (%.1f m, %.2f m d'ecart, tunnel %.1f)" % [h.global_position.y, ecart, v.tunnel], h.global_position.y > 2.0 and ecart < 0.45 and v.tunnel > 0.9); await photo("vr_scarabee")
@@ -85,7 +86,7 @@ func _ready() -> void:
 	j.charger("toundra", Vector3(-4, 0, 30)); h = j.heros; h.bloque = false; v.cap = 0.0; regard = 0.0; _tete(); v.recentrer(); await images(40); Etat.choisi = Etat.connus.find("chouette"); viser(Vector3(-4, 0.0, 28.4)); await images(12); verif("rond d'arrivee de la chouette", h.anneau.visible and h.anneau.global_position.distance_to(h.pose_pos) > 6.0)
 	entree("right_hand", "trigger", 1.0); await images(4); entree("right_hand", "trigger", 0.0); await images(20); entree("right_hand", "grip", 1.0); await images(4); entree("right_hand", "grip", 0.0); await images(6); entree("left_hand", "grip", 1.0); await images(4); entree("left_hand", "grip", 0.0); var y0 := h.global_position.y; await images(170); ecart = (v.cam.global_position - v._voulu()).length()
 	verif("chouette : la vue vole avec Ougo (%.1f m plus haut, %.2f m d'ecart)" % [h.global_position.y - y0, ecart], h.global_position.y - y0 > 2.0 and ecart < 0.6); await photo("vr_chouette"); await images(260); verif("puis il se pose %s lie %s sol %s" % [h.global_position, h.lie, h.au_sol], h.au_sol and h.lie == null)
-	await _volcan(); await _desert(); await _falaises(); await _archipel(); await _plateau(); await _coeur(); await _etroit(); await _courir(); _fin()
+	await _volcan(); await _desert(); await _falaises(); await _archipel(); await _plateau(); await _coeur(); await _etroit(); await _courir(); await _taille(); _fin()
 func _fin() -> void:
 	print("== VR %s" % ("TOUT BON" if rates == 0 else "%d ECHECS" % rates)); get_tree().quit(0 if rates == 0 else 1)
 func _volcan() -> void:
@@ -172,6 +173,24 @@ func bouton(n: String, a: String) -> void: entree(n, a, true); await images(3); 
 func cliquer(i: int) -> void:
 	for k in 40: var r: Rect2 = j.hud.zones[i]; var c := r.get_center(); viser(v.ecran.global_transform * Vector3((c.x / 1600 - 0.5) * 1.6, (0.5 - c.y / 900) * 0.9, 0)); await images(1)
 	verif("laser sur le bouton", j.hud.sel == i); entree("right_hand", "trigger", 1.0); await images(3); entree("right_hand", "trigger", 0.0); await images(3)
+func _taille() -> void: # dans sa peau : trois hauteurs d'yeux, jamais dans un plafond
+	j.hud.ecran = ""; get_tree().paused = false; j.charger("vallee", Vector3(1.0, 0, 21.5)); j.hud.lignes = []; j.hud.apres = Callable(); var h := j.heros; h.bloque = false; if j.premiere_personne: j.premiere_personne = false; v._echelle()
+	await images(30); j.pause(); v.changer_vue(); verif("change de vue en pause : Ougo cache tout de suite", not h.corps.visible); j.fermer(); Etat.reglages.vr_taille = 1.0; v.changer_taille(); v.changer_taille(); incl = -0.12; _tete()
+	for i in 3: # moyenne, grande, petite
+		await images(60); var y := v.cam.global_position.y - h.global_position.y; var attendu: float = [1.5, 1.85, 1.15][i]; verif("taille %d : yeux a %.2f m, sol ressenti a %.2f m" % [i, y, y / v.world_scale], absf(y - attendu) < 0.1); v.cap = 0.25; await images(30); await photo("vr_taille%d" % i); v.changer_taille()
+	var n := 0; var bas := 0; var dedans := []; var bille := SphereShape3D.new(); bille.radius = 0.1
+	for f in DirAccess.get_files_at("res://scripts/regions"):
+		if not f.ends_with(".gd"): continue
+		var reg := f.get_basename(); j.charger(reg); j.hud.lignes = []; j.hud.apres = Callable(); h = j.heros; h.process_mode = Node.PROCESS_MODE_DISABLED; await images(3)
+		for o in j.monde.d.objets:
+			if not o.g in ["passage", "porte", "pnj", "ambre", "panneau"]: continue
+			var a: float = o.get("a", 0.0); var q := Vector3(o.p.x + sin(a) * 1.3, 0, o.p.y + cos(a) * 1.3); q.y = j.monde.hauteur(q.x, q.z); h.global_position = q; h.force_update_transform()
+			var libre := PhysicsShapeQueryParameters3D.new(); libre.shape = bille; libre.collision_mask = 1; libre.exclude = [h.get_rid()]; var e_ := j.get_world_3d().direct_space_state
+			libre.transform.origin = q + Vector3.UP * 1.15; if not e_.intersect_shape(libre, 1).is_empty(): continue   # Ougo lui-meme n'y tient pas
+			for k: float in [0.5, 1.0]:
+				Etat.reglages.vr_taille = k; var y := v.oeil(); n += 1; bas += int(y < 1.14 + 0.7 * k); libre.transform.origin = q + Vector3.UP * y; if not e_.intersect_shape(libre, 1).is_empty() or j.monde.mur(q.x, q.z) > q.y + y: dedans.append([reg, o.g, k, snappedf(y, 0.01)])
+	Etat.reglages.vr_taille = 0.5; verif("%d endroits : %d plafonds bas, %d fois les yeux dans le decor %s" % [n, bas, dedans.size(), dedans.slice(0, 5)], n > 300 and dedans.is_empty())
+	if j.premiere_personne: j.premiere_personne = false; v._echelle()
 func _courir() -> void: # clic du stick gauche
 	j.hud.ecran = ""; get_tree().paused = false; j.charger("vallee", Vector3(-5, 0, 20)); j.hud.lignes = []; j.hud.apres = Callable(); var h := j.heros; h.bloque = false; await images(30)
 	entree("left_hand", "primary", Vector2(0, 1)); await images(20); verif("stick : il marche (%.1f)" % Vector2(h.velocity.x, h.velocity.z).length(), not h.court and Vector2(h.velocity.x, h.velocity.z).length() > 3.0)

@@ -115,7 +115,7 @@ func _devaler(dt: float) -> void:
 	t += dt; var h: Heros = m.heros
 	if h.monture != self: var v := velocity; _garer(); velocity = v; return
 	var c := KinematicCollision3D.new(); var sol := is_on_floor(); var n := get_floor_normal() if sol else Vector3.UP
-	saute = maxf(0.0, saute - dt); floor_snap_length = 0.45 if saute <= 0.0 else 0.0
+	var colle: bool = sol and saute <= 0.0 and m.colle(global_position); saute = maxf(0.0, saute - dt); floor_snap_length = 1.3 if colle else 0.45 if saute <= 0.0 else 0.0
 	if not sol and saute <= 0.0 and test_move(global_transform, Vector3.DOWN * 0.16, c) and c.get_normal().y > 0.6: sol = true; n = c.get_normal()
 	var d := h.e.dir.limit_length(1.0) if not h.bloque else Vector2.ZERO; var frein := 0.0
 	if d.length() > 0.2: # on penche vers ou l'on veut aller ; en arriere, on freine
@@ -123,11 +123,12 @@ func _devaler(dt: float) -> void:
 		if absf(ecart) > 2.3: frein = 10.0
 		else: cap += clampf(ecart * 1.6, -1.0, 1.0) * (1.9 if sol else 0.5) * dt
 	var a := Vector3(sin(cap), 0, cos(cap)); var v0 := vit; var pente := (a - n * a.dot(n)).normalized().y * vit if sol else 0.0
-	if sol and saute <= 0.0 and vit > 5.0 and montee - pente > 1.2: saute = 0.22; velocity = Vector3(a.x * vit, montee, a.z * vit); sol = false; floor_snap_length = 0.0   # le sol se derobe : il decolle avec son elan
+	if sol and not colle and saute <= 0.0 and vit > 5.0 and montee - pente > 1.2: saute = 0.22; velocity = Vector3(a.x * vit, montee, a.z * vit); sol = false; floor_snap_length = 0.0   # le sol se derobe : il decolle avec son elan
 	montee = pente if sol else 0.0
 	if sol:
+		if air > 0.35 and m.d.has("croisiere"): vit = clampf(maxf(vit, velocity.dot((a - n * a.dot(n)).normalized()) * 0.95), 0.0, m.d.vite)   # il retombe dans la pente : sa chute devient de la vitesse
 		if air > 0.35: Sons.jouer("pouf", global_position, 0.8); m.eclaboussure(global_position, Color("#eef4ff"), 12); m.secousse(0.15)
-		air = 0.0; var glace: bool = m.sur_glace(global_position); vit += Heros.G * 0.9 * (n.x * a.x + n.z * a.z) * dt; vit = clampf(move_toward(vit, 0.0, ((0.25 if glace else 1.5) + frein + (45.0 if m.mare_sous(global_position) else 0.0)) * dt), 0.0, m.d.get("vite", VITE)); v0 = vit
+		air = 0.0; var glace: bool = m.sur_glace(global_position); vit += Heros.G * 0.9 * (n.x * a.x + n.z * a.z) * dt; vit = clampf(move_toward(vit, 0.0, ((0.25 if glace else 1.5) + frein + maxf(0.0, vit - m.d.get("croisiere", 99.0)) * m.d.get("frein", 0.0) + (45.0 if m.mare_sous(global_position) else 0.0)) * dt), 0.0, m.d.get("vite", VITE)); v0 = vit
 		velocity = (a - n * a.dot(n)).normalized() * vit + Vector3.DOWN * 0.6
 	else: air += dt; velocity = Vector3(a.x * vit, maxf(velocity.y - 13.0 * dt, -20.0), a.z * vit)
 	var p0 := global_position; move_and_slide()

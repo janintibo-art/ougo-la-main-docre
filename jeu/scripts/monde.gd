@@ -63,7 +63,7 @@ func _neiger(n: int) -> void: # quelques flocons, toujours autour d'Ougo
 	var s := SphereMesh.new(); s.radius = 0.045; s.height = 0.09; s.radial_segments = 6; s.rings = 3; var mt := StandardMaterial3D.new(); mt.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED; mt.albedo_color = Color("#ffffff"); s.material = mt; neige.mesh = s; neige.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; add_child(neige)
 func _sol() -> void:
 	var mt := ShaderMaterial.new(); mt.shader = preload("res://shaders/terrain.gdshader"); mt.set_shader_parameter("traits", preload("res://images/traits.png"))
-	Palettes.regler(mt, pal.sol)
+	Palettes.regler(mt, pal.sol); mt.set_shader_parameter("raide", d.get("raide", 0.0))
 	var corps := StaticBody3D.new(); corps.collision_layer = 1; corps.collision_mask = 0; add_child(corps); terre = corps
 	for a in cuit.morceaux:
 		var mi := MeshInstance3D.new(); mi.mesh = a; mi.material_override = mt; mi.lod_bias = 1.0 if Etat.finesse == 2 else 0.5; add_child(mi); var c := CollisionShape3D.new(); c.shape = a.create_trimesh_shape(); corps.add_child(c)
@@ -174,6 +174,8 @@ func mur(x: float, z: float) -> float: # ce que la vue ne traverse pas : le reli
 		var e: Vector2 = Vector2(x, z) - p[0]; if absf(e.x) > 7.0 or absf(e.y) > 7.0: continue
 		var f := e.dot(p[1]); if f < 0.45 * p[2] and f > -4.0 and absf(e.dot(Vector2(p[1].y, -p[1].x))) < 2.5 * p[2]: y = maxf(y, p[3] + 5.0 * p[2])
 	return y
+func colle(p: Vector3) -> bool: # une pente abrupte ou le traineau garde le contact, au lieu de s'envoler a son bord
+	var x := get_tree().get_first_node_in_group("glisse") as MecaGlisse; return x != null and x.colle(p)
 func vers_piste() -> float: # en traineau sur la Tres Grande Glissade, la vue tourne avec la piste
 	var x := get_tree().get_first_node_in_group("glisse") as MecaGlisse; return x.vers() if x and heros else INF
 func barre(pied: Vector3, vue: Vector3, marge := 0.45) -> bool: # une porte fermee, une grille, un tronc geant entre la tete d'Ougo et la vue. Un poteau ou un petit arbre ne compte pas

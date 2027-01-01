@@ -30,17 +30,24 @@ func _physics_process(dt: float) -> void:
 	if rang < total():
 		var q: Array = r.anneaux[rang]
 		if h.monture and (h.global_position + Vector3.UP * 0.7).distance_to(q[1]) < (2.5 if q[2] else 1.95):
-			rang += 1; pris += 1; suite += 1; h.monture.vit = minf(h.monture.vit + ELAN, m.d.vite); Sons.jouer("ambre", h.global_position, 1.0, 1.0 + 0.05 * mini(suite, 14)); m.eclaboussure(q[1], CIEL if q[2] else OR, 12)
+			rang += 1; pris += 1; suite += 1; h.monture.vit = maxf(h.monture.vit, minf(h.monture.vit + ELAN, m.d.croisiere)); Sons.jouer("ambre", h.global_position, 1.0, 1.0 + 0.05 * mini(suite, 14)); m.eclaboussure(q[1], CIEL if q[2] else OR, 12)
 	_montrer(); m.hud.compte = "%d / %d" % [pris, total()]
 	if s >= r.arrivee: _arrivee()
 func vers() -> float: # l'angle de la vue qui regarde la piste un peu plus loin ; INF quand il n'y a rien a suivre
 	if not m.heros.monture or s < 0.0 or s > r.arrivee + 12.0: return INF
 	var a: Vector2 = r.plat(s + 14.0) - r.plat(s + 2.0); return atan2(-a.x, -a.y)
+func raideur(x: float) -> float: return atan((r.talus(x - 4.0) - r.talus(x + 4.0)) / 8.0)   # l'angle de la pente, positif en descente
+func colle(p: Vector3) -> bool:
+	if Vector2(p.x, p.z).distance_to(r.plat(s)) > 7.0: return false
+	if s < 46.0: return true
+	for q in r.RAIDES: if q[3] and s > q[0] - 6.0 and s < q[0] + q[1] + 6.0: return true
+	return false
+func raideur_ici() -> float: return raideur(s)
 func _montrer() -> void:
 	for i in VUS:
 		var x := ronds[i]; var n := rang + i; x.visible = rang >= 0 and n < total()
 		if not x.visible: continue
-		var q: Array = r.anneaux[n]; var a: Vector2 = r.plat(q[0] + 1.0) - r.plat(q[0] - 1.0); x.global_position = q[1]; x.global_basis = Basis(Vector3.UP, atan2(a.x, a.y)) * Basis(Vector3.RIGHT, PI / 2.0) * Basis.from_scale(Vector3.ONE * ((1.3 if q[2] else 1.0) * (1.0 + (0.06 * sin(t * 6.0) if i == 0 else 0.0)))); x.material_override = _teinte(q[2])
+		var q: Array = r.anneaux[n]; var a: Vector2 = r.plat(q[0] + 1.0) - r.plat(q[0] - 1.0); x.global_position = q[1]; x.global_basis = Basis(Vector3.UP, atan2(a.x, a.y)) * Basis(Vector3.RIGHT, PI / 2.0 + (0.0 if q[2] else raideur(q[0]))) * Basis.from_scale(Vector3.ONE * ((1.3 if q[2] else 1.0) * (1.0 + (0.06 * sin(t * 6.0) if i == 0 else 0.0)))); x.material_override = _teinte(q[2])
 static var teintes := {}
 static func _teinte(ciel: bool) -> Material:
 	if not teintes.has(ciel): teintes[ciel] = BulleBlanche.uni(CIEL if ciel else OR)

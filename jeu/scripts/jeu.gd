@@ -4,7 +4,7 @@ var monde: Monde; var heros: Heros; var hud: Hud; var vr: Vr = null; var couche:
 var joue := false; var secousse := 0.0; var occupe := false; var manette := false; var auto := false
 var premiere_personne := false:
 	set(v): premiere_personne = v; RenderingServer.global_shader_parameter_set("arbres_pres", 0.0 if v else 4.5)   # dans la peau d'Ougo, les feuillages restent pleins
-var suit := 0.0; var lacet := 0.0; var tangage := -0.62; var recul := 9.0; var pivot := Vector3.ZERO; var recul_vu := 9.0; var hausse := 0.0; var leve := 0.0; var t := 0.0; var stick_nav := 0.0
+const CHAMP := 52.0; var suit := 0.0; var raide := 0.0; var lacet := 0.0; var tangage := -0.62; var recul := 9.0; var pivot := Vector3.ZERO; var recul_vu := 9.0; var hausse := 0.0; var leve := 0.0; var t := 0.0; var stick_nav := 0.0
 
 func _ready() -> void:
 	process_mode = PROCESS_MODE_ALWAYS; auto = get_parent() != get_tree().root or OS.get_cmdline_user_args().has("controle") or OS.get_cmdline_user_args().has("faux_casque")
@@ -14,7 +14,7 @@ func _ready() -> void:
 		vr = Vr.new(); vr.jeu = self; vr.reel = casque; vr.hud = hud; add_child(vr); hud.vr = true
 		if casque: get_viewport().use_xr = true; DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED); Engine.physics_ticks_per_second = 90
 	else:
-		cam = Camera3D.new(); cam.fov = 52; cam.far = 400; cam.near = 0.1; add_child(cam); cam.make_current(); couche = CanvasLayer.new(); add_child(couche); couche.add_child(hud)
+		cam = Camera3D.new(); cam.fov = CHAMP; cam.far = 400; cam.near = 0.1; add_child(cam); cam.make_current(); couche = CanvasLayer.new(); add_child(couche); couche.add_child(hud)
 	titre()
 	if OS.has_feature("vr") and vr == null: hud.toast("Aucun casque trouvé : le jeu s'ouvre à l'écran.")
 	if OS.get_cmdline_user_args().has("controle"): _controle()
@@ -232,7 +232,9 @@ func _camera(dt: float) -> void:
 	leve = move_toward(leve, pres, dt * 0.9); var ls := smoothstep(0.0, 1.0, leve); var penche := lerpf(tangage, maxf(tangage, -0.3), ls)
 	var vp := monde.vers_piste() if not titre_ else INF; suit = move_toward(suit, 1.0 if vp < INF else 0.0, dt * 1.2)
 	if vp < INF: lacet = lerp_angle(lacet, vp, 1.0 - exp(-3.2 * dt))
-	penche = lerpf(penche, -0.36, smoothstep(0.0, 1.0, suit))
+	if vp < INF: raide = lerpf(raide, (get_tree().get_first_node_in_group("glisse") as MecaGlisse).raideur_ici(), 1.0 - exp(-4.0 * dt)); cam.fov = lerpf(cam.fov, CHAMP + clampf(heros.monture.vit - 15.0, 0.0, 12.0) * 1.3, 1.0 - exp(-3.0 * dt))   # plus c'est raide, plus la vue plonge ; plus il va vite, plus elle s'ouvre
+	elif suit > 0.0: cam.fov = lerpf(CHAMP, cam.fov, suit)
+	penche = lerpf(penche, -0.36 - 0.8 * maxf(0.0, raide), smoothstep(0.0, 1.0, suit))
 	var but := heros.global_position + Vector3.UP * 1.1; pivot = Vector3(lerpf(pivot.x, but.x, 1 - exp(-14 * dt)), lerpf(pivot.y, but.y, 1 - exp(-6 * dt)), lerpf(pivot.z, but.z, 1 - exp(-14 * dt)))
 	var dir := Vector3(sin(lacet) * cos(penche), -sin(penche), cos(lacet) * cos(penche)); var loin := recul + 4.0 * maxf(hausse, ls); var l := loin
 	# ni dans la falaise, ni derriere elle : on se rapproche

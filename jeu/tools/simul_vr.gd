@@ -197,7 +197,7 @@ func _glissade() -> void: # la grande descente, conduite au stick : la vue tourn
 	for q in [["maquette, par crans", false, false, 2000.0], ["maquette, en continu", false, true, 330.0], ["dans sa peau, par crans", true, false, 330.0], ["dans sa peau, en continu", true, true, 330.0]]:
 		if j.premiere_personne != q[1]: await bouton("left_hand", "by_button")
 		Etat.reglages.vr_tourne = q[2]; j.charger("glissade"); j.hud.lignes = []; j.hud.apres = Callable(); var h := j.heros; h.bloque = false; var r: GDScript = j.monde.region; var d: Vector3 = r.point(0.0); v.cap = -PI / 2; regard = 0.0; incl = -0.1; _tete(); v.recentrer(); await images(30)
-		var tl: Objet = j.monde.creer_copie("traineau", d, PI / 2); h.copies.append(tl); await images(20); h.global_position = tl.global_position + Vector3.UP * 0.5; await images(50); var c: MecaGlisse = get_tree().get_first_node_in_group("glisse"); var n := 0; var perdu := 0; var travers := 0; var eclipses := 0; var sombre := false; var clic := [60.0, 272.0, 310.0]
+		var tl: Objet = j.monde.creer_copie("traineau", d, PI / 2); h.copies.append(tl); await images(20); h.global_position = tl.global_position + Vector3.UP * 0.5; await images(50); var c: MecaGlisse = get_tree().get_first_node_in_group("glisse"); var n := 0; var perdu := 0; var travers := 0; var eclipses := 0; var sombre := false; var clic := [20.0, 126.0, 312.0]
 		while n < 9000 and h.monture == tl and c.s < minf(q[3], r.arrivee - 1.0):
 			var but: Vector3 = r.point(minf(c.s + 9.0, r.bout)); if c.rang >= 0 and c.rang < c.total() and r.anneaux[c.rang][0] - c.s < 16.0: but = r.anneaux[c.rang][1]
 			var w := Vector2(but.x - h.global_position.x, but.z - h.global_position.z).normalized().rotated(v.cam.global_basis.get_euler().y); entree("left_hand", "primary", Vector2(w.x, -w.y)); await images(1); n += 1
@@ -205,7 +205,7 @@ func _glissade() -> void: # la grande descente, conduite au stick : la vue tourn
 			sombre = v.noir > 0.5; var og: Vector3 = v.cam.global_basis.inverse() * (h.global_position - v.cam.global_position); if not q[1] and (og.z > -0.8 or absf(atan2(og.x, -og.z)) > PI / 4): perdu += 1
 			travers += int(absf(wrapf(c.vers() - v.cam.global_basis.get_euler().y, -PI, PI)) > PI / 4)
 			if clic and c.s > clic[0]: await photo("vr_glisse%d%d_%d" % [int(q[1]), int(q[2]), clic.pop_front()])
-		entree("left_hand", "primary", Vector2.ZERO); verif("glissade, %s : %d m, %d anneaux, %d eclipses, Ougo hors de vue %d images et de travers %d sur %d" % [q[0], c.s, c.pris, eclipses, perdu, travers, n], c.s >= minf(q[3], r.arrivee - 1.0) and c.pris >= (38 if q[3] > 999.0 else 9) and perdu < n / 20 and travers < n / 20)
+		entree("left_hand", "primary", Vector2.ZERO); verif("glissade, %s : %d m, %d anneaux, %d eclipses, Ougo hors de vue %d images et de travers %d sur %d" % [q[0], c.s, c.pris, eclipses, perdu, travers, n], c.s >= minf(q[3], r.arrivee - 1.0) and c.pris >= (36 if q[3] > 999.0 else 9) and perdu < n / 20 and travers < n / 20)
 	Etat.reglages.vr_tourne = false; await images(200); if j.premiere_personne: await bouton("left_hand", "by_button")
 func _courir() -> void: # clic du stick gauche
 	j.hud.ecran = ""; get_tree().paused = false; j.charger("vallee", Vector3(-5, 0, 20)); j.hud.lignes = []; j.hud.apres = Callable(); var h := j.heros; h.bloque = false; await images(30)

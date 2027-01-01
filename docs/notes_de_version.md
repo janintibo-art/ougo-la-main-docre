@@ -12,7 +12,7 @@ Un seul fichier suffit, et ceux du PC ne s'installent pas. Les commandes sont da
 
 **Nouveau dans la 1.1.9**
 
-- La Très Grande Glissade : plus d'un kilomètre de piste en lacets, huit sauts, des bosses, et quarante-cinq anneaux à viser, dont quatorze en l'air. On y va par une nouvelle porte, au sommet de la Toundra des Mammoutons, tout près du grand traîneau.
+- La Très Grande Glissade : plus d'un kilomètre de piste en lacets, sept pentes abruptes qui lancent la luge à toute vitesse, huit sauts, des bosses, et quarante-trois anneaux à viser, dont seize en l'air. On y va par une nouvelle porte, au sommet de la Toundra des Mammoutons, tout près du grand traîneau.
 - Un anneau raté n'arrête plus la course : on continue, et on compte à l'arrivée. Chaque anneau donne un peu de vitesse.
 - Trois médailles, de bois, d'os et d'ambre. Chacune fait apparaître un œuf à l'arrivée. Une porte remonte tout en haut pour recommencer.
 - La vue tourne toute seule avec la piste, à l'écran comme dans le casque. Dans le casque, elle tourne en continu ou par petits crans, selon le réglage choisi.

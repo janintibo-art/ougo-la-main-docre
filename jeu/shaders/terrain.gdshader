@@ -11,6 +11,7 @@ uniform vec3 roche_b : source_color = vec3(0.96, 0.62, 0.42);
 uniform vec3 roche_c : source_color = vec3(0.55, 0.30, 0.50);
 uniform vec3 vase : source_color = vec3(0.3, 0.35, 0.55);
 uniform float lagon_h = -100.0;   // au-dessous, on est sous l'eau : sable clair, reflets de lumiere
+uniform float raide = 0.0;       // plus c'est haut, plus la neige tient sur les pentes
 uniform float vase_h = -100.0;   // au-dessous, c'est de la vase
 uniform vec3 glace_a : source_color = vec3(0.62, 0.92, 1.0);
 uniform vec3 glace_b : source_color = vec3(0.30, 0.62, 0.95);
@@ -25,7 +26,7 @@ void fragment() {
 	vec2 dx = dFdx(pm.xz); vec2 dy = dFdy(pm.xz);
 #define LIRE(u, e) textureGrad(traits, (u) * (e), dx * (e), dy * (e))
 #endif
-	grain = tr.r; float pente = nm.y + (tr.b - 0.5) * 0.10; vec3 pre = vec3(0.0); vec3 r = vec3(0.0);
+	grain = tr.r; float pente = nm.y + raide + (tr.b - 0.5) * 0.10; vec3 pre = vec3(0.0); vec3 r = vec3(0.0);
 	if (pente > 0.74) { // la prairie seulement ou on la voit, la falaise aussi : c'est le sol qui couvre le plus d'image
 	vec4 tg = LIRE(pm.xz, 0.017); vec4 tf = LIRE(pm.xz, 0.11);
 	// prairie en touches de couleur

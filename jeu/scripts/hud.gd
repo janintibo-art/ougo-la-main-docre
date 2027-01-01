@@ -7,7 +7,7 @@ var jeu; var police: FontVariation; var icones := {}; var t := 0.0
 var lignes: Array = []; var qui := ""; var lettre := 0.0; var apres := Callable()
 var avis := ""; var avis_t := 0.0; var g1 := ""; var g2 := ""; var g_t := 0.0; var g_id := ""; var g_d := 5.0
 var menu := {}; var sel := 0; var zones: Array = []; var ecran := ""   # "", menu, roue, carte
-var chrono := 0.0; var voile := 0.0; var cartes := {}; var vr := false
+var chrono := 0.0; var compte := ""; var degage := false; var voile := 0.0; var cartes := {}; var vr := false
 
 func _ready() -> void:
 	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
@@ -163,14 +163,14 @@ func _jeu(S: Vector2) -> void:
 	_boussole(Vector2(S.x - 84, 156))
 	# empreinte choisie
 	var id := Etat.courant(); var b := Vector2(S.x / 2, S.y - 92)
-	if id != "":
+	if id != "" and not degage:   # en pleine course, rien ne cache la piste
 		for k in [1, -1]:
 			var o := Etat.voisine(k); if o == id or (k == -1 and o == Etat.voisine(1)): continue
 			var r := Rect2(b + Vector2(k * 112 - 36, -26), Vector2(72, 72)); peau(r, Color("#f0cfa0")); draw_texture_rect(icones[o], r.grow(-3), false, Color(1, 1, 1, 0.75))
 		var r2 := Rect2(b - Vector2(62, 66), Vector2(124, 124)); peau(r2, PEAU, 1.4); draw_texture_rect(icones[id], r2.grow(-5), false)
 		for k in Empreintes.TOUT[id].cout: pot(b + Vector2(-46 + k * 26, 48), true)
 		txt(Vector2(S.x / 2, S.y - 12), Empreintes.TOUT[id].nom, 22, ENCRE, HORIZONTAL_ALIGNMENT_CENTER, -1, 8)
-	if Etat.fait("su_liane"): # la liane est toujours la : son dessin et sa touche le rappellent, et brillent quand elle peut accrocher quelque chose
+	if Etat.fait("su_liane") and not degage: # la liane est toujours la : son dessin et sa touche le rappellent, et brillent quand elle peut accrocher quelque chose
 		var prise := h.lie != null or h.cible_liane != null; var c := b + Vector2(232, 10); peau(Rect2(c - Vector2(36, 36), Vector2(72, 72)), Color("#fff3dc") if prise else Color("#f0cfa0")); liane_dessin(c + Vector2(-2, 3), 27.0 * (1.0 + (sin(t * 6.0) * 0.07 if prise else 0.0)), prise)
 		txt(Vector2(c.x, S.y - 12), jeu.touche("liane") + " Liane", 20, ENCRE, HORIZONTAL_ALIGNMENT_CENTER, -1, 8)
 	if lignes.is_empty():
@@ -183,9 +183,10 @@ func _jeu(S: Vector2) -> void:
 		elif h.lie: inv = jeu.touche("inverse") + ("  Redevenir le guide      " if h.inverse else "  Se laisser emmener      ") + jeu.touche("liane") + "  Lâcher"
 		elif h.plane: inv = "Saute de haut en tenant " + jeu.touche("saut") + " pour planer      " + jeu.touche("peindre") + "  Lâcher"
 		elif h.appel(): inv = jeu.touche("liane") + "  Lancer la liane" + (" à la libellule" if h.cible_liane is Mecanisme else ""); _fleche(S, h.cible_liane.global_position)
-		if inv != "": var w := police.get_string_size(inv, 0, -1, 25).x; peau(Rect2(S.x / 2 - w / 2 - 28, ty - 34, w + 56, 52), Color("#fff3dc")); txt(Vector2(S.x / 2, ty + 1), inv, 25, ENCRE, HORIZONTAL_ALIGNMENT_CENTER)
+		if inv != "" and not degage: var w := police.get_string_size(inv, 0, -1, 25).x; peau(Rect2(S.x / 2 - w / 2 - 28, ty - 34, w + 56, 52), Color("#fff3dc")); txt(Vector2(S.x / 2, ty + 1), inv, 25, ENCRE, HORIZONTAL_ALIGNMENT_CENTER)
 	else: _dialogue(S)
 	if chrono > 0.0: var r := Rect2(S.x / 2 - 70, 170, 140, 74); peau(r, JAUNE if chrono > 8.0 else Color("#ff8a6a"), 1.4); txt(Vector2(S.x / 2, 222), str(ceili(chrono)), 44, ENCRE, HORIZONTAL_ALIGNMENT_CENTER)
+	elif compte != "": var r := Rect2(40, 142, 210, 70); peau(r, JAUNE, 1.4); txt(Vector2(145, 191), compte, 42, ENCRE, HORIZONTAL_ALIGNMENT_CENTER)
 	if g_t > 0.0:
 		var a := minf(1.0, minf(g_t, (g_d - g_t) * 5.0 + 0.2)); var w := maxf(police.get_string_size(g1, 0, -1, 36).x, police.get_string_size(g2, 0, -1, 23).x) + (150 if g_id != "" else 0); var r := Rect2(S.x / 2 - w / 2 - 44, 108 - (1 - a) * 40, w + 88, 124); peau(r, PEAU, 1.6)
 		var dx := 0.0
@@ -277,6 +278,11 @@ func _carte(S: Vector2) -> void:
 		for l in dc.mots: txt(f.call(l[0]) + Vector2(0, 26), l[1], 17, ENCRE, HORIZONTAL_ALIGNMENT_CENTER, -1, 6)
 		for l in dc.buts: but_dessin("tache" if l[0].begins_with("co_") else "caillou" if l[0].begins_with("pg_caillou") else "perle" if l[1] == "perle" and dc.get("lagon", false) else "main" if l[0].begins_with("main_") else ("fleur" if l[0].begins_with("fleur_") else ("cristal" if l[0].begins_with("cristal_") else ("patte" if l[0].begins_with("patte_") else ("voix" if l[0].begins_with("voix_") else ("plume" if l[0].begins_with("fa_vent_") else "lampe"))))), f.call(l[1]), Color(l[2]) if Etat.fait(l[0]) else Color("#d8ccd8"), 0.76)
 		var p: Vector2 = f.call(Vector2(jeu.heros.global_position.x, jeu.heros.global_position.z)); rond(p, 12 + sin(t * 6) * 2, ENCRE); rond(p, 8, OCRE)
+	elif jeu.monde.nom == "glissade": # la piste, tracee a la main
+		draw_rect(q, Color("#dfe6fb")); draw_rect(q, ENCRE, false, 4.0); txt(Vector2(q.get_center().x, q.position.y + 30), "N", 28, OCRE, HORIZONTAL_ALIGNMENT_CENTER, -1, 9); var f := func(x: float, z: float) -> Vector2: return q.position + (Vector2(x, z) / 240.0 + Vector2(0.5, 0.5)) * q.size
+		var l := PackedVector2Array(); for c: Vector2 in jeu.monde.region.fil: l.append(f.call(c.x, c.y))
+		draw_polyline(l, ENCRE, 20.0, true); draw_polyline(l, Color("#9fd4ff"), 13.0, true); txt(l[0] + Vector2(0, -22), "Départ", 20, ENCRE, HORIZONTAL_ALIGNMENT_CENTER, -1, 6); txt(l[-1] + Vector2(0, 40), "Arrivée", 20, ENCRE, HORIZONTAL_ALIGNMENT_CENTER, -1, 6)
+		var p: Vector2 = f.call(jeu.heros.global_position.x, jeu.heros.global_position.z); rond(p, 12 + sin(t * 6) * 2, ENCRE); rond(p, 8, OCRE)
 	else: txt(q.get_center(), "Sous la terre, pas de carte.", 24, ENCRE, HORIZONTAL_ALIGNMENT_CENTER)
 	var m := Rect2(r.position + Vector2(710, 90), Vector2(640, 610)); txt(m.position + Vector2(0, -26), "Le monde d'Ougo", 32, OCRE)
 	for i in PLAN.size():

@@ -1,4 +1,4 @@
-**Version 1.1.8**, on voit le monde de plus haut dans la peau d'Ougo. L'aventure est complète, avec ses dix terres.
+**Version 1.1.9**, une très grande course de luge. L'aventure est complète, avec ses dix terres.
 
 **Un jeu d'aventure et d'énigmes, pour PC Windows, PC VR, Quest 2 et Quest 3.** Ougo est un petit homme préhistorique. Sa main d'ocre se souvient des choses qu'elle touche, et il les repeint où il veut pour résoudre les énigmes.
 
@@ -9,6 +9,14 @@
 - `OUGO-Quest.apk` : pour un Quest 2, un Quest 3 ou un Quest 3S, sans PC. À installer avec SideQuest. Il s'installe par-dessus la version d'avant, en gardant la partie.
 
 Un seul fichier suffit, et ceux du PC ne s'installent pas. Les commandes sont dans le menu « Commandes » du jeu. Une partie commencée avec une version d'avant continue dans celle-ci.
+
+**Nouveau dans la 1.1.9**
+
+- La Très Grande Glissade : plus d'un kilomètre de piste en lacets, huit sauts, des bosses, et quarante-cinq anneaux à viser, dont quatorze en l'air. On y va par une nouvelle porte, au sommet de la Toundra des Mammoutons, tout près du grand traîneau.
+- Un anneau raté n'arrête plus la course : on continue, et on compte à l'arrivée. Chaque anneau donne un peu de vitesse.
+- Trois médailles, de bois, d'os et d'ambre. Chacune fait apparaître un œuf à l'arrivée. Une porte remonte tout en haut pour recommencer.
+- La vue tourne toute seule avec la piste, à l'écran comme dans le casque. Dans le casque, elle tourne en continu ou par petits crans, selon le réglage choisi.
+- La Grande Glissade d'avant et le Cristal bleu n'ont pas changé.
 
 **Nouveau dans la 1.1.8**
 

@@ -75,9 +75,14 @@ func _lum(c: Color, y: float, r: float) -> void: lumiere = OmniLight3D.new(); lu
 var marque: Node3D
 func _marque(y: float) -> void: # main blanche qui flotte : « on peut memoriser »
 	marque = Modele.creer("main", 0.0, 0.02); marque.scale = Vector3.ONE * 0.38; marque.position.y = y; Modele.param(marque, "couleur", Color("#ff6a3c")); add_child(marque)
+static func arc(e: float) -> ArrayMesh:
+	var s := SurfaceTool.new(); s.begin(Mesh.PRIMITIVE_TRIANGLES); var b := func(i: int) -> Vector3: var a := PI * i / 20.0; return Vector3(cos(a) * 1.95, sin(a) * 4.15, 0) * e
+	for i in 20: for q in [Vector3.ZERO, b.call(i + 1), b.call(i)]: s.add_vertex(q)
+	return s.commit()
 func _passage() -> void:
 	var e: float = d.get("s", 1.35); corps = Modele.creer("porte"); corps.scale = Vector3.ONE * e; add_child(corps); corps.get_node("panneau").visible = d.mains > 0 or not _conditions(); add_to_group("interactif"); portee = 3.0
 	var noir := MeshInstance3D.new(); var q := QuadMesh.new(); q.size = Vector2(4.6, 4.4) * e / 1.35; noir.mesh = q; noir.position = Vector3(0, 2.1 * e / 1.35, -0.6); var mt := StandardMaterial3D.new(); mt.albedo_color = Color("#170a22"); mt.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED; noir.material_override = mt; add_child(noir)
+	if d.get("arc", false): noir.mesh = arc(e / 1.35); noir.position = Vector3(0, 0, 0.12); mt.cull_mode = BaseMaterial3D.CULL_DISABLED   # posee devant un talus bas : le noir suit les defenses, et le talus ne le coupe pas
 	if d.has("s"): var fond: float = d.get("fond", 0.8); _solide(boite(Vector3(6, 6, fond)), 3.0); coll.position.z = 0.4 - fond * 0.5   # fond : ce qu'il faut pour toucher la falaise, sinon on tombe derriere
 	else: _solide(boite(Vector3(6, 7, 3)), 3.5); coll.position.z = -1.1   # epaisse : pas de fente entre la porte et le massif
 	if d.mains > 0:

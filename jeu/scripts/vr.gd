@@ -126,6 +126,11 @@ func _commandes(dt: float, h: Heros, menu: bool) -> void:
 	elif absf(sd.x) > 0.7 and absf(sd.x) > absf(sd.y):
 		if not cran: cran = true; cap -= signf(sd.x) * PI / 6; ancre = _voulu(); noir = 0.6
 	elif absf(sd.x) < 0.3: cran = false
+	var vp: float = jeu.monde.vers_piste()   # la longue piste tourne : la vue tourne avec elle, en continu ou par crans, comme le stick
+	if vp < INF and not tourne:
+		var e := wrapf(vp - cap, -PI, PI)
+		if Etat.reglages.vr_tourne: var q := clampf(e * 2.6, -1.5, 1.5) * dt; tourne = absf(q) > 0.15 * dt; cap += q; ancre = h.global_position + (ancre - h.global_position).rotated(Vector3.UP, q)
+		elif absf(e) > PI / 7: cap += signf(e) * PI / 6; ancre = _voulu(); noir = 0.6
 	if absf(sd.y) > 0.7 and absf(sd.y) > absf(sd.x):
 		if not cran_y: cran_y = true; Etat.tourner(1 if sd.y < 0 else -1); Sons.jouer("mot", h.global_position)
 	elif absf(sd.y) < 0.3: cran_y = false

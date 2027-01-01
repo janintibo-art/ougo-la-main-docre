@@ -4,7 +4,7 @@ var monde: Monde; var heros: Heros; var hud: Hud; var vr: Vr = null; var couche:
 var joue := false; var secousse := 0.0; var occupe := false; var manette := false; var auto := false
 var premiere_personne := false:
 	set(v): premiere_personne = v; RenderingServer.global_shader_parameter_set("arbres_pres", 0.0 if v else 4.5)   # dans la peau d'Ougo, les feuillages restent pleins
-var lacet := 0.0; var tangage := -0.62; var recul := 9.0; var pivot := Vector3.ZERO; var recul_vu := 9.0; var hausse := 0.0; var leve := 0.0; var t := 0.0; var stick_nav := 0.0
+var suit := 0.0; var lacet := 0.0; var tangage := -0.62; var recul := 9.0; var pivot := Vector3.ZERO; var recul_vu := 9.0; var hausse := 0.0; var leve := 0.0; var t := 0.0; var stick_nav := 0.0
 
 func _ready() -> void:
 	process_mode = PROCESS_MODE_ALWAYS; auto = get_parent() != get_tree().root or OS.get_cmdline_user_args().has("controle") or OS.get_cmdline_user_args().has("faux_casque")
@@ -34,7 +34,7 @@ func oreille() -> Vector3: return get_viewport().get_camera_3d().global_position
 # ------------------------------------------------------------ parties et regions
 func charger(n: String, ou: Variant = null) -> void:
 	if monde: remove_child(monde); monde.free()
-	hud.chrono = 0.0; hud.lignes = []; hud.apres = Callable(); monde = Monde.new(); monde.process_mode = PROCESS_MODE_PAUSABLE; monde.jeu = self; monde.hud = hud; add_child(monde)
+	hud.chrono = 0.0; hud.compte = ""; hud.degage = false; hud.lignes = []; hud.apres = Callable(); monde = Monde.new(); monde.process_mode = PROCESS_MODE_PAUSABLE; monde.jeu = self; monde.hud = hud; add_child(monde)
 	heros = Heros.new(); heros.m = monde; monde.heros = heros; monde.construire(n)
 	var p: Vector3 = ou if ou != null else monde.d.depart
 	for o in monde.d.objets: if o.g == "passage" and not o.has("s") and Vector2(p.x, p.z).distance_to(o.p) < 3.0: p = Vector3(o.p.x + sin(o.get("a", 0.0)) * 3.0, p.y, o.p.y + cos(o.get("a", 0.0)) * 3.0)   # une vieille partie sauvee la ou se dresse maintenant une porte
@@ -230,6 +230,9 @@ func _camera(dt: float) -> void:
 	var lib := get_tree().get_first_node_in_group("libellules") as Node3D; var pres := 0.0   # la grande libellule vole au-dessus de l'ecran : la camera recule et se releve pour la montrer
 	if lib and not titre_ and not heros.inverse: var e := lib.global_position - heros.global_position; if e.y > 1.0 and e.y < 9.0 and Vector2(e.x, e.z).length() < 12.0: pres = 1.0
 	leve = move_toward(leve, pres, dt * 0.9); var ls := smoothstep(0.0, 1.0, leve); var penche := lerpf(tangage, maxf(tangage, -0.3), ls)
+	var vp := monde.vers_piste() if not titre_ else INF; suit = move_toward(suit, 1.0 if vp < INF else 0.0, dt * 1.2)
+	if vp < INF: lacet = lerp_angle(lacet, vp, 1.0 - exp(-3.2 * dt))
+	penche = lerpf(penche, -0.36, smoothstep(0.0, 1.0, suit))
 	var but := heros.global_position + Vector3.UP * 1.1; pivot = Vector3(lerpf(pivot.x, but.x, 1 - exp(-14 * dt)), lerpf(pivot.y, but.y, 1 - exp(-6 * dt)), lerpf(pivot.z, but.z, 1 - exp(-14 * dt)))
 	var dir := Vector3(sin(lacet) * cos(penche), -sin(penche), cos(lacet) * cos(penche)); var loin := recul + 4.0 * maxf(hausse, ls); var l := loin
 	# ni dans la falaise, ni derriere elle : on se rapproche

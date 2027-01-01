@@ -127,7 +127,7 @@ func _devaler(dt: float) -> void:
 	montee = pente if sol else 0.0
 	if sol:
 		if air > 0.35: Sons.jouer("pouf", global_position, 0.8); m.eclaboussure(global_position, Color("#eef4ff"), 12); m.secousse(0.15)
-		air = 0.0; var glace: bool = m.sur_glace(global_position); vit += Heros.G * 0.9 * (n.x * a.x + n.z * a.z) * dt; vit = clampf(move_toward(vit, 0.0, ((0.25 if glace else 1.5) + frein + (45.0 if m.mare_sous(global_position) else 0.0)) * dt), 0.0, VITE); v0 = vit
+		air = 0.0; var glace: bool = m.sur_glace(global_position); vit += Heros.G * 0.9 * (n.x * a.x + n.z * a.z) * dt; vit = clampf(move_toward(vit, 0.0, ((0.25 if glace else 1.5) + frein + (45.0 if m.mare_sous(global_position) else 0.0)) * dt), 0.0, m.d.get("vite", VITE)); v0 = vit
 		velocity = (a - n * a.dot(n)).normalized() * vit + Vector3.DOWN * 0.6
 	else: air += dt; velocity = Vector3(a.x * vit, maxf(velocity.y - 13.0 * dt, -20.0), a.z * vit)
 	var p0 := global_position; move_and_slide()

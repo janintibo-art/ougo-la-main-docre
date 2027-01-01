@@ -1672,3 +1672,31 @@ func e183() -> void: # courir : plus vite au sol, mais jamais plus loin en sauta
 				await tic(1); cours = cours or h.court
 				for f in get_tree().get_nodes_in_group("fine"): casse = casse or f.reste > 0.0
 			verif("%s : %s, la glace fine casse sous lui, en %s" % [essai[0], "il court" if vite else "il marche", h.global_position.snapped(Vector3.ONE * 0.1)], casse and (vite or not cours)); h.e.dir = Vector2.ZERO; h.e.tenir_course = false
+var cliches: Array = []   # CLICHES=80,270 : ou prendre une photo de la descente (avec une fenetre)
+func _piloter(vise: bool, loin := 9999.0) -> Dictionary: # descend toute la piste ; vise : il cherche les anneaux, sinon il reste au milieu
+	var c: MecaGlisse = get_tree().get_first_node_in_group("glisse"); var r: GDScript = j.monde.region; var d := {"s": 0.0, "air": 0, "vmax": 0.0, "pris": 0, "duree": 0.0, "haut": 0.0, "rates": [], "touche": 0}; var vol := false; var rang := -1; var pris := 0; var vmin := 99.0
+	for i in 90 * 130:
+		if h.monture == null or (rang >= 0 and c.rang < 0) or c.s > loin: break
+		if c.rang > rang and rang >= 0 and c.pris == pris: d.rates.append([rang, snappedf(r.anneaux[rang][0], 1.0), r.anneaux[rang][2]])
+		rang = c.rang; pris = c.pris; var p := h.global_position; var but: Vector3 = r.point(minf(c.s + 9.0, r.bout))
+		if vise and rang >= 0 and rang < c.total() and r.anneaux[rang][0] - c.s < 16.0: but = r.anneaux[rang][1]
+		h.e.dir = Vector2(but.x - p.x, but.z - p.z).normalized(); var en_l_air: bool = h.monture.air > 0.3; d.air += int(en_l_air and not vol); vol = en_l_air; d.vmax = maxf(d.vmax, h.monture.vit); d.s = c.s; d.pris = maxi(d.pris, c.pris); d.duree = maxf(d.duree, c.duree)
+		if c.s > 60.0: vmin = minf(vmin, h.monture.vit)
+		if cliches and c.s > cliches[0]: get_viewport().get_texture().get_image().save_jpg("res://../captures/h_s%d.jpg" % cliches[0], 0.9); cliches.pop_front()
+		if OS.has_environment("TRACE") and i % 20 == 0: print("   . s %d p %s vit %.1f air %.1f rang %d pris %d" % [c.s, p.snappedf(0.1), h.monture.vit, h.monture.air, rang, c.pris])
+		await tic(1)
+	d["vmin"] = vmin; h.e.dir = Vector2.ZERO; return d
+func e184() -> void: # la Tres Grande Glissade : on y va du sommet, on vise les anneaux, on remonte
+	await partie("toundra", Vector3(56, 17.6, -61.0), ["bloc", "traineau"], ["vu_givre"]); verif("la porte est au sommet : %s" % meca("porte_glisse").invite(), await aller(56, -63.0, 0.4)); await coup("agir", 160); h = j.heros; verif("on y est : %s" % j.monde.nom, j.monde.nom == "glissade" and h.au_sol)
+	var r: GDScript = j.monde.region; verif("%d m de piste, %d sauts, %d anneaux dont %d en l'air" % [r.bout, r.SAUTS.size(), r.anneaux.size(), r.anneaux.filter(func(a: Array) -> bool: return a[2]).size()], r.bout > 800.0 and r.anneaux.size() >= 25)
+	for q in OS.get_environment("CLICHES").split(",", false): cliches.append(float(q))
+	h.bloque = false; var d0: Vector3 = r.point(2.0); await aller(d0.x - 4.0, d0.z, 0.3); choisir("traineau"); await tourner(d0.x + 9.0, d0.z); verif("il embarque", await embarquer()); var a := await _piloter(true)
+	print("   . ", a); verif("il arrive en bas en visant", a.s >= r.arrivee - 2.0); verif("tous les sauts decollent : %d" % a.air, a.air >= r.SAUTS.size()); verif("presque tous les anneaux : %d" % a.pris, a.pris >= r.anneaux.size() * 9 / 10); verif("la medaille d'ambre", Etat.fait("glisse_ambre") and Etat.fait("glisse_bois")); verif("une vraie course : %.0f s, %.1f m/s au plus" % [a.duree, a.vmax], a.duree > 50.0 and a.duree < 110.0 and a.vmax <= 17.01)
+	await attendre(func() -> bool: return h.monture == null, 9.0); verif("il s'arrete a l'arrivee", h.monture == null and h.global_position.distance_to(r.point(r.bout)) < 24.0 and Etat.vie == 4); await tic(30); var f: Vector3 = r.point(r.bout); h.tout_effacer()
+	for o in [["oeuf_h1", -16.4, -1.6], ["oeuf_h2", -16.8, 1.2], ["oeuf_h3", -16.2, 4.0]]: await aller(f.x - 9.0, f.z + o[2], 0.5); await aller(f.x + o[1] + 1.5, f.z + o[2], 0.3, 4.0); await tourner(f.x + o[1], f.z + o[2]); await coup("agir", 40); verif("oeuf %s" % o[0], Etat.fait(o[0]))
+	await aller(f.x - 9.0, f.z, 0.5); await aller(f.x - 9.0, f.z - 7.0, 0.5); await coup("agir", 170); h = j.heros; verif("on remonte en haut", j.monde.nom == "glissade" and h.global_position.y > r.haut(0.0) - 1.0)
+func e185() -> void: # la meme, sans viser, puis en repartant d'un peu partout : on arrive toujours
+	await partie("glissade", Vector3(-82, 78, -92), ["bloc", "traineau"]); var r: GDScript = j.monde.region; var d0: Vector3 = r.point(2.0); await aller(d0.x - 4.0, d0.z, 0.3); choisir("traineau"); await tourner(d0.x + 9.0, d0.z); await embarquer(); var b := await _piloter(false); print("   . ", b); verif("sans viser, il arrive aussi", b.s >= r.arrivee - 2.0)
+	for s: float in [120.0, 300.0, 428.0, 655.0, 830.0, 1052.0]: # arrete au milieu : on repeint le traineau et on repart
+		if s > r.arrivee - 20.0: continue
+		await partie("glissade", r.point(s) + Vector3.UP * 0.1, ["bloc", "traineau"]); choisir("traineau"); var q: Vector3 = r.point(s + 9.0); await tourner(q.x, q.z); await embarquer(); var c := await _piloter(false, minf(s + 110.0, r.arrivee - 3.0)); verif("reparti de %d m : il va a %d m" % [s, c.s], c.s >= minf(s + 109.0, r.arrivee - 4.0))

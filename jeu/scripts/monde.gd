@@ -34,7 +34,7 @@ func construire(n: String) -> void:
 				continue
 			"boss": boss = {"salamandre": Salamandre, "cerf": Cerf, "mammouth": Mammouth, "ronron": Ronron, "reine": Reine, "auvent": Auvent, "baleine": Baleine, "geants": Geants, "blanc": Blanc}.get(o.id, Boss).new(); boss.m = self; boss.d = o; boss.position = p; add_child(boss); continue
 		if o.g == "ambre": o.id = "ambre_%s_%d" % [n, i]; i += 1
-		var x: Mecanisme = MecaForet.new() if o.g in MecaForet.GENRES else MecaPapier.new() if o.g in MecaPapier.FEUILLES else MecaPlateau.new() if o.g in MecaPlateau.PIERRES else MecaArchipel.new() if o.g in MecaArchipel.COQUES else MecaFalaises.new() if o.g in MecaFalaises.PLUMES else MecaDesert.new() if o.g in MecaDesert.SABLES else (MecaVolcan.new() if o.g in MecaVolcan.TRUCS else (MecaToundra.new() if o.g in MecaToundra.CHOSES else Mecanisme.new())); x.m = self; x.d = o; x.position = p; add_child(x)
+		var x: Mecanisme = MecaGlisse.new() if o.g == "glisse" else MecaForet.new() if o.g in MecaForet.GENRES else MecaPapier.new() if o.g in MecaPapier.FEUILLES else MecaPlateau.new() if o.g in MecaPlateau.PIERRES else MecaArchipel.new() if o.g in MecaArchipel.COQUES else MecaFalaises.new() if o.g in MecaFalaises.PLUMES else MecaDesert.new() if o.g in MecaDesert.SABLES else (MecaVolcan.new() if o.g in MecaVolcan.TRUCS else (MecaToundra.new() if o.g in MecaToundra.CHOSES else Mecanisme.new())); x.m = self; x.d = o; x.position = p; add_child(x)
 	blanc_r = []
 	for k in 3:
 		var b: Array = d.get("blancs", []); var z := Vector4.ZERO
@@ -71,7 +71,7 @@ func _sol() -> void:
 		var pl := StaticBody3D.new(); pl.collision_layer = 16; pl.collision_mask = 0; add_child(pl); var cp := CollisionShape3D.new(); var sp := BoxShape3D.new(); sp.size = Vector3(cuit.taille, 4, cuit.taille); cp.shape = sp; cp.position.y = float(d.get("plafond", 5.7)) + 2.0; pl.add_child(cp)
 	var b: float = minf(d.bord + 1.5, cuit.taille / 2 - 1.0) # murs invisibles au bord du monde
 	for v in [Vector3(b, 0, 0), Vector3(-b, 0, 0), Vector3(0, 0, b), Vector3(0, 0, -b)]:
-		var c := CollisionShape3D.new(); var s := BoxShape3D.new(); s.size = Vector3(1 if v.x != 0 else 2 * b, 60, 1 if v.z != 0 else 2 * b); c.shape = s; c.position = v; corps.add_child(c)
+		var c := CollisionShape3D.new(); var s := BoxShape3D.new(); s.size = Vector3(1 if v.x != 0 else 2 * b, d.get("mur", 60.0), 1 if v.z != 0 else 2 * b); c.shape = s; c.position = v; corps.add_child(c)
 	var e := MeshInstance3D.new(); nappe = e; var pm := PlaneMesh.new(); pm.size = Vector2.ONE * cuit.taille; e.mesh = pm; e.position.y = eau; var me := ShaderMaterial.new(); nappe_mat = me; me.shader = preload("res://shaders/eau.gdshader"); if d.has("eau_claire"): var sh := Shader.new(); sh.code = me.shader.code.replace("	ALBEDO = effacer", "	ALPHA = FRONT_FACING ? %.2f : 1.0;\n	ALBEDO = effacer" % d.eau_claire); me.shader = sh   # on voit la baleine a travers
 	me.set_shader_parameter("traits", preload("res://images/traits.png")); me.set_shader_parameter("hauteurs", cuit.texture()); me.set_shader_parameter("taille", cuit.taille); me.set_shader_parameter("niveau", eau); e.material_override = me; add_child(e)
 	if not pal.eau.is_empty(): me.set_shader_parameter("clair", Color(pal.eau[0])); me.set_shader_parameter("fonce", Color(pal.eau[1]))
@@ -174,6 +174,8 @@ func mur(x: float, z: float) -> float: # ce que la vue ne traverse pas : le reli
 		var e: Vector2 = Vector2(x, z) - p[0]; if absf(e.x) > 7.0 or absf(e.y) > 7.0: continue
 		var f := e.dot(p[1]); if f < 0.45 * p[2] and f > -4.0 and absf(e.dot(Vector2(p[1].y, -p[1].x))) < 2.5 * p[2]: y = maxf(y, p[3] + 5.0 * p[2])
 	return y
+func vers_piste() -> float: # en traineau sur la Tres Grande Glissade, la vue tourne avec la piste
+	var x := get_tree().get_first_node_in_group("glisse") as MecaGlisse; return x.vers() if x and heros else INF
 func barre(pied: Vector3, vue: Vector3, marge := 0.45) -> bool: # une porte fermee, une grille, un tronc geant entre la tete d'Ougo et la vue. Un poteau ou un petit arbre ne compte pas
 	var u := pied + Vector3.UP * 1.3; var q := PhysicsRayQueryParameters3D.create(u, vue + (vue - u).normalized() * marge, 1); var non: Array[RID] = []
 	for i in 5:

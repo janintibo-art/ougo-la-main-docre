@@ -1654,3 +1654,21 @@ func e182() -> void: # PC : dos a la falaise ou a une porte, la camera n'entre p
 	verif("%d vues, %d dans la roche %s" % [n, dedans.size(), dedans.slice(0, 4)], n > 400 and dedans.is_empty())
 	verif("%d derriere une porte fermee %s" % [derriere.size(), derriere.slice(0, 4)], derriere.size() <= 2)
 	verif("%d fois ou la tete d'Ougo sort de l'image %s" % [dehors.size(), dehors.slice(0, 4)], dehors.is_empty())
+func _elan(cours: bool, saute: bool) -> Array: # vite, puis la longueur du saut
+	h.velocity = Vector3.ZERO; h.global_position = Vector3(-5, j.monde.hauteur(-5, 20) + 0.05, 20); await tic(20); h.e.tenir_course = cours; h.e.dir = Vector2(1, 0); await tic(40); var v := Vector2(h.velocity.x, h.velocity.z).length(); var x := h.global_position.x; var y := h.global_position.y
+	if saute: h.e.tenir_saut = true; h.e.coup("saut"); await tic(3); await attendre(func() -> bool: return h.au_sol, 3.0); h.e.tenir_saut = false
+	var r := [v, h.global_position.x - x, h.global_position.y - y]; h.e.dir = Vector2.ZERO; h.e.tenir_course = false; await tic(40); return r
+func e183() -> void: # courir : plus vite au sol, mais jamais plus loin en sautant, ni sur la glace, ni contre le vent
+	await partie("vallee", Vector3(-5, 0, 20), []); h.collision_mask = 1
+	var m: Array = await _elan(false, true); var c: Array = await _elan(true, true)
+	verif("il marche a %.1f, il court a %.1f" % [m[0], c[0]], absf(m[0] - 5.6) < 0.15 and absf(c[0] - 8.0) < 0.15)
+	verif("le saut garde sa longueur : %.2f et %.2f (sol %.2f, %.2f)" % [m[1], c[1], m[2], c[2]], m[1] > 2.5 and absf(m[1] - c[1]) < 0.3)
+	j.auto = false; h.e.dir = Vector2.ZERO; await manette(JOY_BUTTON_LEFT_STICK); verif("clic du stick : il court", h.e.courir); await manette(JOY_BUTTON_LEFT_STICK); verif("encore un clic : il marche", not h.e.courir); j.auto = true
+	h.e.dir = Vector2(1, 0); h.e.courir = true; await tic(20); verif("il court tant qu'il avance", h.court and h.e.courir); h.e.dir = Vector2.ZERO; await tic(40); verif("il s'arrete : il repartira en marchant", not h.court and not h.e.courir)
+	for essai in [["toundra", Vector2(-42, 8.6), Vector2(-42, -6)]]: # la glace fine casse toujours sous lui
+		for vite: bool in [false, true]:
+			await partie(essai[0], Vector3(essai[1].x, 0, essai[1].y), []); var casse := false; var cours := false; h.e.tenir_course = vite; h.e.dir = (essai[2] - essai[1]).normalized()
+			for i in 130:
+				await tic(1); cours = cours or h.court
+				for f in get_tree().get_nodes_in_group("fine"): casse = casse or f.reste > 0.0
+			verif("%s : %s, la glace fine casse sous lui, en %s" % [essai[0], "il court" if vite else "il marche", h.global_position.snapped(Vector3.ONE * 0.1)], casse and (vite or not cours)); h.e.dir = Vector2.ZERO; h.e.tenir_course = false

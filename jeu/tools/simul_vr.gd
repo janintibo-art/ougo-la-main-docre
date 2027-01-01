@@ -7,6 +7,7 @@ func _ready() -> void:
 		var t: XRPositionalTracker = XRPositionalTracker.new() if n[0] == "head" else XRControllerTracker.new(); t.name = n[0]; t.type = n[1]; XRServer.add_tracker(t); tr[n[0]] = t
 	_tete(); _mains(Vector3(0, -0.3, -1)); j = load("res://jeu.tscn").instantiate(); add_child(j); v = j.vr; await images(30)
 	verif("casque pris en compte, menu titre", v != null and j.hud.ecran == "titre"); await photo("vr_titre")
+	if "courir" in OS.get_cmdline_user_args(): await cliquer(0); await images(20); await _courir(); _fin(); return
 	if "etroit" in OS.get_cmdline_user_args(): await cliquer(0); await images(20); await _etroit(); _fin(); return
 	if "coeur" in OS.get_cmdline_user_args(): await cliquer(0); await images(20); await _coeur(); _fin(); return
 	if "plateau" in OS.get_cmdline_user_args(): await cliquer(0); await images(20); await _plateau(); _fin(); return
@@ -84,7 +85,7 @@ func _ready() -> void:
 	j.charger("toundra", Vector3(-4, 0, 30)); h = j.heros; h.bloque = false; v.cap = 0.0; regard = 0.0; _tete(); v.recentrer(); await images(40); Etat.choisi = Etat.connus.find("chouette"); viser(Vector3(-4, 0.0, 28.4)); await images(12); verif("rond d'arrivee de la chouette", h.anneau.visible and h.anneau.global_position.distance_to(h.pose_pos) > 6.0)
 	entree("right_hand", "trigger", 1.0); await images(4); entree("right_hand", "trigger", 0.0); await images(20); entree("right_hand", "grip", 1.0); await images(4); entree("right_hand", "grip", 0.0); await images(6); entree("left_hand", "grip", 1.0); await images(4); entree("left_hand", "grip", 0.0); var y0 := h.global_position.y; await images(170); ecart = (v.cam.global_position - v._voulu()).length()
 	verif("chouette : la vue vole avec Ougo (%.1f m plus haut, %.2f m d'ecart)" % [h.global_position.y - y0, ecart], h.global_position.y - y0 > 2.0 and ecart < 0.6); await photo("vr_chouette"); await images(260); verif("puis il se pose %s lie %s sol %s" % [h.global_position, h.lie, h.au_sol], h.au_sol and h.lie == null)
-	await _volcan(); await _desert(); await _falaises(); await _archipel(); await _plateau(); await _coeur(); await _etroit(); _fin()
+	await _volcan(); await _desert(); await _falaises(); await _archipel(); await _plateau(); await _coeur(); await _etroit(); await _courir(); _fin()
 func _fin() -> void:
 	print("== VR %s" % ("TOUT BON" if rates == 0 else "%d ECHECS" % rates)); get_tree().quit(0 if rates == 0 else 1)
 func _volcan() -> void:
@@ -171,6 +172,11 @@ func bouton(n: String, a: String) -> void: entree(n, a, true); await images(3); 
 func cliquer(i: int) -> void:
 	for k in 40: var r: Rect2 = j.hud.zones[i]; var c := r.get_center(); viser(v.ecran.global_transform * Vector3((c.x / 1600 - 0.5) * 1.6, (0.5 - c.y / 900) * 0.9, 0)); await images(1)
 	verif("laser sur le bouton", j.hud.sel == i); entree("right_hand", "trigger", 1.0); await images(3); entree("right_hand", "trigger", 0.0); await images(3)
+func _courir() -> void: # clic du stick gauche
+	j.hud.ecran = ""; get_tree().paused = false; j.charger("vallee", Vector3(-5, 0, 20)); j.hud.lignes = []; j.hud.apres = Callable(); var h := j.heros; h.bloque = false; await images(30)
+	entree("left_hand", "primary", Vector2(0, 1)); await images(20); verif("stick : il marche (%.1f)" % Vector2(h.velocity.x, h.velocity.z).length(), not h.court and Vector2(h.velocity.x, h.velocity.z).length() > 3.0)
+	await bouton("left_hand", "primary_click"); await images(8); verif("clic du stick : il court (%.1f)" % Vector2(h.velocity.x, h.velocity.z).length(), h.court and Vector2(h.velocity.x, h.velocity.z).length() > 7.0)
+	entree("left_hand", "primary", Vector2.ZERO); await images(60); verif("il s'arrete, et remarchera", not h.court and not h.e.courir)
 func _etroit() -> void: # devant chaque porte, le dos a la falaise : la vue ne grimpe pas sur le mur, et Ougo reste visible
 	if j.premiere_personne: await bouton("left_hand", "by_button")
 	j.hud.ecran = ""; get_tree().paused = false; var n := 0; var rate := []; var pire := 0.0; var pres := 99.0

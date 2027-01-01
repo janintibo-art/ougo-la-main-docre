@@ -121,9 +121,9 @@ func _notification(q: int) -> void: # la croix de la fenetre, ou Alt+F4
 	if q in [NOTIFICATION_WM_CLOSE_REQUEST, NOTIFICATION_APPLICATION_PAUSED] and joue: garder()   # la seconde : casque retire, ou retour a son menu
 func commandes() -> void:
 	var l: Array
-	if vr: l = ["Stick gauche : marcher     Stick droit : tourner, changer d'empreinte", "A : sauter     B : agir, toucher, parler", "Gâchette droite : peindre à l'endroit visé     Prise droite : lancer ou lâcher la liane", "Gâchette gauche : tout effacer     Prise gauche : se laisser emmener par la liane", "X : empreintes     Y : maquette ou dans la peau d'Ougo     Menu : pause"]
-	elif manette: l = ["Stick gauche : marcher     Stick droit : tourner la caméra", "A : sauter     X : agir, toucher, parler", "Y : peindre     LB et RB : changer d'empreinte     Croix haut : toutes", "RT : lancer ou lâcher la liane     LT : se laisser emmener     B : tout effacer", "Back : carte     Start : pause"]
-	else: l = ["ZQSD ou flèches : marcher     Souris : tourner la caméra", "Espace : sauter     E : agir, toucher, parler", "Clic gauche : peindre     Molette : changer d'empreinte     Tab : toutes", "Clic droit : lancer ou lâcher la liane     F : se laisser emmener     R : tout effacer", "M : carte     Échap : pause     La manette marche aussi"]
+	if vr: l = ["Stick gauche : marcher     Stick droit : tourner, changer d'empreinte", "Clic du stick gauche : courir     A : sauter     B : agir, toucher, parler", "Gâchette droite : peindre à l'endroit visé     Prise droite : lancer ou lâcher la liane", "Gâchette gauche : tout effacer     Prise gauche : se laisser emmener par la liane", "X : empreintes     Y : maquette ou dans la peau d'Ougo     Menu : pause"]
+	elif manette: l = ["Stick gauche : marcher     Stick droit : tourner la caméra", "Clic du stick gauche : courir     A : sauter     X : agir, toucher, parler", "Y : peindre     LB et RB : changer d'empreinte     Croix haut : toutes", "RT : lancer ou lâcher la liane     LT : se laisser emmener     B : tout effacer", "Back : carte     Start : pause"]
+	else: l = ["ZQSD ou flèches : marcher     Maj : courir     Souris : tourner la caméra", "Espace : sauter     E : agir, toucher, parler", "Clic gauche : peindre     Molette : changer d'empreinte     Tab : toutes", "Clic droit : lancer ou lâcher la liane     F : se laisser emmener     R : tout effacer", "M : carte     Échap : pause     La manette marche aussi"]
 	var r: Array = []
 	for s in l: r.append([s, func() -> void: pass])
 	r.append(["Fait avec Godot Engine : godotengine.org/license", func() -> void: pass])
@@ -159,8 +159,8 @@ func objectif() -> String: return monde.region.objectif(monde)
 const NOMS := {"agir": ["E", "X", "B"], "saut": ["Espace", "A", "A"], "peindre": ["Clic", "Y", "Gâchette"], "liane": ["Clic droit", "RT", "Prise droite"], "inverse": ["F", "LT", "Prise gauche"], "favori": ["Clic droit", "X", "Prise droite"], "changer": ["Molette", "LB et RB", "Stick droit"]}
 func touche(n: String) -> String: return "[" + NOMS[n][2 if vr else (1 if manette else 0)] + "]"
 func _touches() -> void:
-	var c := {"haut": [KEY_W, KEY_UP], "bas": [KEY_S, KEY_DOWN], "gauche": [KEY_A, KEY_LEFT], "droite": [KEY_D, KEY_RIGHT], "saut": [KEY_SPACE], "agir": [KEY_E], "effacer": [KEY_R], "inverse": [KEY_F], "roue": [KEY_TAB], "carte": [KEY_M], "pause": [KEY_ESCAPE], "valider": [KEY_ENTER], "suivant": [KEY_C], "precedent": [KEY_X], "peindre": [], "liane": []}
-	var j := {"saut": JOY_BUTTON_A, "agir": JOY_BUTTON_X, "peindre": JOY_BUTTON_Y, "effacer": JOY_BUTTON_B, "suivant": JOY_BUTTON_RIGHT_SHOULDER, "precedent": JOY_BUTTON_LEFT_SHOULDER, "roue": JOY_BUTTON_DPAD_UP, "carte": JOY_BUTTON_BACK, "pause": JOY_BUTTON_START}
+	var c := {"haut": [KEY_W, KEY_UP], "bas": [KEY_S, KEY_DOWN], "gauche": [KEY_A, KEY_LEFT], "droite": [KEY_D, KEY_RIGHT], "saut": [KEY_SPACE], "agir": [KEY_E], "effacer": [KEY_R], "inverse": [KEY_F], "roue": [KEY_TAB], "carte": [KEY_M], "pause": [KEY_ESCAPE], "valider": [KEY_ENTER], "suivant": [KEY_C], "precedent": [KEY_X], "peindre": [], "liane": [], "courir": []}
+	var j := {"saut": JOY_BUTTON_A, "agir": JOY_BUTTON_X, "peindre": JOY_BUTTON_Y, "effacer": JOY_BUTTON_B, "suivant": JOY_BUTTON_RIGHT_SHOULDER, "precedent": JOY_BUTTON_LEFT_SHOULDER, "roue": JOY_BUTTON_DPAD_UP, "carte": JOY_BUTTON_BACK, "pause": JOY_BUTTON_START, "courir": JOY_BUTTON_LEFT_STICK}
 	var s := {"peindre": MOUSE_BUTTON_LEFT, "liane": MOUSE_BUTTON_RIGHT, "suivant": MOUSE_BUTTON_WHEEL_DOWN, "precedent": MOUSE_BUTTON_WHEEL_UP}
 	var x := {"gauche": [JOY_AXIS_LEFT_X, -1.0], "droite": [JOY_AXIS_LEFT_X, 1.0], "haut": [JOY_AXIS_LEFT_Y, -1.0], "bas": [JOY_AXIS_LEFT_Y, 1.0], "liane": [JOY_AXIS_TRIGGER_RIGHT, 1.0], "inverse": [JOY_AXIS_TRIGGER_LEFT, 1.0]}
 	for a in c:
@@ -203,6 +203,7 @@ func _input(ev: InputEvent) -> void:
 	if not hud.lignes.is_empty():
 		for a in ["saut", "agir", "valider", "peindre"]: if ev.is_action_pressed(a): hud.suite(); return
 	for a in ["saut", "agir", "peindre", "effacer", "liane", "inverse"]: if ev.is_action_pressed(a): heros.e.coup(a)
+	if ev.is_action_pressed("courir"): heros.basculer()
 	commun(ev.is_action_pressed("suivant"), ev.is_action_pressed("precedent"), ev.is_action_pressed("roue"), ev.is_action_pressed("carte"), ev.is_action_pressed("pause"))
 func commun(suiv: bool, prec: bool, roue: bool, carte: bool, pau: bool) -> void:
 	if suiv: Etat.tourner(1)
@@ -217,7 +218,7 @@ func _process(dt: float) -> void:
 	if heros: var o := heros.global_position; RenderingServer.global_shader_parameter_set("ougo", Vector4(o.x, o.y + 0.9, o.z, 1.5 if joue and not premiere_personne else 0.0))   # un trou s'ouvre dans l'arbre qui cache Ougo
 	if vr == null: _camera(dt)
 	if vr or auto or not joue: return
-	var d := Input.get_vector("gauche", "droite", "haut", "bas"); d = d.rotated(-lacet); heros.e.dir = d; heros.e.tenir_saut = Input.is_action_pressed("saut")
+	var d := Input.get_vector("gauche", "droite", "haut", "bas"); d = d.rotated(-lacet); heros.e.dir = d; heros.e.tenir_saut = Input.is_action_pressed("saut"); heros.e.tenir_course = Input.is_physical_key_pressed(KEY_SHIFT)
 	var r := Input.get_vector("vue_gauche", "vue_droite", "vue_haut", "vue_bas", 0.18)   # le stick droit de n'importe quelle manette
 	if r != Vector2.ZERO and hud.ecran == "": lacet -= r.x * dt * 2.8; tangage = clampf(tangage - r.y * dt * 1.8, -1.35, 0.1)
 func _camera(dt: float) -> void:

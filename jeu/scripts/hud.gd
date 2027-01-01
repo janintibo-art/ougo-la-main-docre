@@ -66,7 +66,7 @@ func rond(c: Vector2, r: float, k: Color) -> void: # un rond lisse, tire d'une i
 		im.generate_mipmaps(); disque = ImageTexture.create_from_image(im)
 	var g := r * 64.0 / 62.0; draw_texture_rect(disque, Rect2(c - Vector2(g, g), Vector2(g, g) * 2.0), false, k)
 func txt(p: Vector2, s: String, n: int, c := ENCRE, al := HORIZONTAL_ALIGNMENT_LEFT, l := -1.0, bord := 0, cb := PEAU) -> void:
-	if al == HORIZONTAL_ALIGNMENT_CENTER and l < 0: l = 1200.0; p.x -= 600.0
+	if al == HORIZONTAL_ALIGNMENT_CENTER and l < 0: l = 1560.0; p.x -= 780.0
 	if bord > 0: draw_string_outline(police, p, s, al, l, n, bord, cb)
 	draw_string(police, p, s, al, l, n, c)
 func peau(r: Rect2, c := PEAU, g := 1.0, bord := ENCRE) -> void: # morceau de peau tendue, bords irreguliers

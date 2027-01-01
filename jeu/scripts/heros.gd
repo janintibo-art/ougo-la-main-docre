@@ -1,5 +1,6 @@
 class_name Heros extends CharacterBody3D
 const G := 22.0
+const PAS := 5.6; const COURSE := 8.0   # seulement au sol : un saut garde la longueur pour laquelle les trous sont faits
 const ELAN := 9.0; const SAUT_GRENOUILLE := 11.0   # la grenouille lance a neuf ou dix pas
 const SANS_POSE := ["ptero", "luciole"]             # peintes sur Ougo, sans choisir l'endroit
 var m                          # le monde
@@ -7,7 +8,7 @@ var e := Entree.new()
 var corps: Node3D; var P := {}
 var bloque := false            # dialogue, menu, recompense
 var sur := Vector3.ZERO; var sur_haut := Vector3.ZERO; var t_sur := 0.0; var lance := Vector3.ZERO; var porte := 0.0; var anneau: MeshInstance3D
-var invincible := 0.0; var t := 0.0; var marche := 0.0; var geste := 0.0
+var court := false; var t_arret := 0.0; var invincible := 0.0; var t := 0.0; var marche := 0.0; var geste := 0.0
 var copies: Array = []         # empreintes peintes en ce moment
 var lie: Node3D = null; var ecart := Vector3.ZERO; var inverse := false
 var plane: Node3D = null       # pteroplume tenu
@@ -37,6 +38,8 @@ func _physics_process(dt: float) -> void:
 	if not is_instance_valid(plane): plane = null
 	var d := e.dir.limit_length(1.0)
 	if bloque: d = Vector2.ZERO; e.coups.clear()
+	var courait := court; court = false; t_arret = 0.0 if d.length() > 0.3 else t_arret + dt
+	if t_arret > 0.25: e.courir = false   # il s'arrete : il repartira en marchant
 	var vit := 7.4 if plane and not au_sol else (5.6 if lie == null else 4.2)
 	if not is_instance_valid(monture) or (monture and (monture.mort or not monture.tient())): monture = null
 	if monture is ObjetDesert: _blotti(dt); return
@@ -54,6 +57,8 @@ func _physics_process(dt: float) -> void:
 		if souffle.length() > 3.0 and velocity.length() > 4.0: porte = 0.2   # casque : les bords de la vue se ferment quand le vent l'emporte
 		var acc := ((7.0 if d.length() > 0.1 or souffle != Vector3.ZERO else 2.6) if glisse else 50.0) if au_sol else 24.0
 		if glisse: var n := get_floor_normal(); if Vector2(n.x, n.z).length() > 0.09: velocity.x += n.x * G * 0.9 * dt; velocity.z += n.z * G * 0.9 * dt; if velocity.length() > 4.0: porte = 0.2   # la pente gelee l'emporte
+		court = _peut_courir(d); if court: vit = COURSE
+		elif courait: _au_pas()   # il quitte le sol, ou arrive sur la glace ou dans le vent : l'elan de la course s'arrete la
 		if lance != Vector3.ZERO: velocity.x = lance.x + d.x * 0.8; velocity.z = lance.z + d.y * 0.8
 		else: velocity.x = move_toward(velocity.x, d.x * vit + souffle.x, acc * dt); velocity.z = move_toward(velocity.z, d.y * vit + souffle.z, acc * dt)
 		velocity.y -= G * dt * (0.28 if sous else 1.0); if sous: velocity.y = maxf(velocity.y, -2.6)
@@ -63,7 +68,9 @@ func _physics_process(dt: float) -> void:
 		if velocity.y < -26.0: velocity.y = -26.0
 	if e.prendre("saut"):
 		if inverse: var tenu: bool = au_sol or lie.is_in_group("vole"); lacher(); velocity.y = 6.0 if tenu else velocity.y
-		elif au_sol or t_air < 0.12: calme = 0.0; velocity.y = 5.2 if sous else 7.6 if not dans_sable else 6.3; t_air = 1.0; au_sol = false; Sons.jouer("saut", global_position)
+		elif au_sol or t_air < 0.12:
+			if court: _au_pas()
+			calme = 0.0; velocity.y = 5.2 if sous else 7.6 if not dans_sable else 6.3; t_air = 1.0; au_sol = false; Sons.jouer("saut", global_position)
 	if not e.tenir_saut and not sous and velocity.y > 3.0 and velocity.y < 7.6 and not inverse and lance == Vector3.ZERO: velocity.y -= G * dt * 0.8
 	chute = velocity.y
 	sur_nuage = maxf(0.0, sur_nuage - dt); platform_on_leave = CharacterBody3D.PLATFORM_ON_LEAVE_DO_NOTHING if sur_nuage > 0.0 else CharacterBody3D.PLATFORM_ON_LEAVE_ADD_VELOCITY   # le nuage qui monte n'ajoute rien au saut
@@ -100,6 +107,13 @@ func _physics_process(dt: float) -> void:
 	_liane()
 
 # ------------------------------------------------------------ le sable qui danse, et le berceau
+func basculer() -> void: e.courir = not e.courir; t_arret = 0.0   # un clic a l'arret compte aussi, s'il part aussitot
+func _peut_courir(d: Vector2) -> bool: # ni dans le vent, ni sur la glace, ni charge : la course ne remplace aucune empreinte
+	if not (e.courir or e.tenir_course) or d.length() < 0.5 or t_air >= 0.05 or lance != Vector3.ZERO: return false
+	if lie or plane or glisse or sous or dans_sable or souffle != Vector3.ZERO: return false
+	return true
+func _au_pas() -> void:
+	var v := Vector2(velocity.x, velocity.z).limit_length(PAS); velocity.x = v.x; velocity.z = v.y; court = false
 var dans_sable := false; var enlise := 0.0; var profond := 0.0
 func _sur_sable(dt: float) -> void: # mou, lent ; au bout de deux secondes il recrache Ougo sur la derniere place dure
 	var x: MecaDesert = m.mare_sous(global_position); dans_sable = false
@@ -506,9 +520,10 @@ func _anime(dt: float, d: float) -> void:
 	if geste > 0.0: P.brasD.rotation.x = -1.6; P.brasD.rotation.z = sin(geste * 22.0) * 0.7
 	else: P.brasD.rotation.z = 0.0
 	P.tete.position = P.tete.get_meta("p") + Vector3(0, absf(sin(marche)) * 0.045 * clampf(v / 5.0, 0, 1) + r, 0); P.tete.rotation.z = s * 0.05; P.corps.position = P.corps.get_meta("p") + Vector3(0, absf(sin(marche)) * 0.03 * clampf(v / 5.0, 0, 1), 0)
-	corps.rotation.x = lerpf(corps.rotation.x, 0.5 if plane and not au_sol else (1.35 if glisse and v > 7.0 else d * 0.10), 0.12)   # sur une pente gelee, il finit sur le ventre
+	corps.rotation.x = lerpf(corps.rotation.x, 0.5 if plane and not au_sol else (1.35 if glisse and v > 7.0 else (0.30 if court else d * 0.10)), 0.12)   # sur une pente gelee, il finit sur le ventre
 	corps.visible = (invincible <= 0.0 or fmod(invincible, 0.2) > 0.08) and not m.jeu.premiere_personne
 	if au_sol and v > 1.0:
 		pas_t += v * dt
-		if pas_t > (1.5 if not glisse else 3.0): pas_t = 0.0; Sons.jouer("glisse" if glisse else "pas", global_position, 0.35)
+		if pas_t > (3.0 if glisse else (2.1 if court else 1.5)): pas_t = 0.0; if court: m.eclaboussure(global_position, Color("#efe3c8"), 3)
+		if pas_t == 0.0: Sons.jouer("glisse" if glisse else "pas", global_position, 0.35)
 	if plane: plane.global_position = global_position + Vector3.UP * 1.55; plane.rotation.y = corps.rotation.y; plane.vol = not au_sol

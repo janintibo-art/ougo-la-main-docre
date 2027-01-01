@@ -71,6 +71,7 @@ Le jeu a été essayé sur un vrai Quest 2, où il fonctionne bien. Le Quest 3 e
 |---|---|---|---|
 | Marcher | ZQSD ou flèches | stick gauche | stick gauche |
 | Tourner la caméra | souris | stick droit, dans tous les sens | stick droit, par crans ou en continu (au choix dans le menu pause) |
+| Courir | Maj | clic du stick gauche | clic du stick gauche |
 | Sauter | Espace | A | A |
 | Toucher, parler, ouvrir | E | X | B |
 | Peindre | clic gauche | Y | gâchette droite, à l'endroit visé |

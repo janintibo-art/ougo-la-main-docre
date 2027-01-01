@@ -67,7 +67,7 @@ func _process(dt: float) -> void:
 	if recentre > 0:
 		recentre -= 1; tete0 = cam.position / world_scale; cap0 = cam.basis.get_euler().y; ancre = _voulu()
 	var v := _voulu(); var ancre0 := ancre; var emporte := h.lance != Vector3.ZERO or h.porte > 0.0
-	tunnel = move_toward(tunnel, 0.0 if menu or not Etat.reglages.vr_halo else (1.0 if jeu.premiere_personne and (emporte or tourne) else (0.6 if tourne else 0.0)), dt * 4.0)
+	tunnel = move_toward(tunnel, 0.0 if menu or not Etat.reglages.vr_halo else (1.0 if jeu.premiere_personne and (emporte or tourne) else (0.6 if tourne or (jeu.premiere_personne and h.court) else 0.0)), dt * 4.0)
 	if jeu.premiere_personne and h.lance != Vector3.ZERO and not menu and not Etat.reglages.vr_doux: noir = 1.0   # confort : on ferme les yeux pendant le bond
 	elif jeu.premiere_personne and ancre.distance_to(v) > 2.0: ancre = v; noir = 1.0
 	elif jeu.premiere_personne: ancre = Vector3(v.x, lerpf(ancre.y, v.y, 1 - exp(-12 * dt)), v.z) if absf(ancre.y - v.y) < 3.0 else v
@@ -92,7 +92,7 @@ func _process(dt: float) -> void:
 	_commandes(dt, h, menu)
 func _commandes(dt: float, h: Heros, menu: bool) -> void:
 	var sg := G.get_vector2("primary"); var sd := D.get_vector2("primary"); if sg.length() < 0.18: sg = Vector2.ZERO
-	var A := _front(D, "ax_button"); var B := _front(D, "by_button"); var X := _front(G, "ax_button"); var Y := _front(G, "by_button"); var tir := _front(D, "trigger", true); var pr := _front(D, "grip", true); var tg := _front(G, "trigger", true); var pg := _front(G, "grip", true); var M := _front(G, "menu_button")
+	var A := _front(D, "ax_button"); var B := _front(D, "by_button"); var X := _front(G, "ax_button"); var Y := _front(G, "by_button"); var tir := _front(D, "trigger", true); var pr := _front(D, "grip", true); var tg := _front(G, "trigger", true); var pg := _front(G, "grip", true); var M := _front(G, "menu_button"); var C := _front(G, "primary_click")
 	rayon.visible = false; cible.visible = false; tourne = false
 	if menu:
 		var pt: Variant = _ecran_vise(); var dessus := false
@@ -117,6 +117,7 @@ func _commandes(dt: float, h: Heros, menu: bool) -> void:
 	if absf(sd.y) > 0.7 and absf(sd.y) > absf(sd.x):
 		if not cran_y: cran_y = true; Etat.tourner(1 if sd.y < 0 else -1); Sons.jouer("mot", h.global_position)
 	elif absf(sd.y) < 0.3: cran_y = false
+	if C: h.basculer(); G.trigger_haptic_pulse("haptic", 0, 0.3, 0.05, 0)
 	if A: h.e.coup("saut")
 	if B: h.e.coup("agir")
 	if tir: h.e.coup("peindre"); D.trigger_haptic_pulse("haptic", 0, 0.5, 0.08, 0)

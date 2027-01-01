@@ -1,4 +1,5 @@
 extends Node
+const LOURD := ["image 1.00 2x", "image 1.20 2x", "image 1.35 2x"]
 const AILLEURS := [["foret", Vector3(-28, 16.7, -50), -0.6], ["marais", Vector3(22, 0, 12), 0.3], ["plateau", Vector3(6, 0.2, 40), 0.1], ["toundra", Vector3(1.5, 0, 25), 0.3], ["volcan", Vector3(1, 0, -12), 0.3], ["falaises", Vector3(12, 0, 34), 0.2], ["desert", Vector3(1, 0, 9), 0.2], ["archipel", Vector3(0, 1, -66), 3.2], ["coeur", Vector3(0, 0.2, 10), 0.0]]
 # Mesure dans un vrai casque (outils/casque.sh) : au village puis en foret, on enleve une chose a la fois et on note le temps de la carte graphique et du processeur.
 # Resultats : lignes MESURE du journal, et user://mesures.txt
@@ -11,15 +12,23 @@ func _materiaux() -> void:
 func _sols() -> Array: return j.monde.find_children("*", "MeshInstance3D", true, false).filter(func(n: MeshInstance3D) -> bool: return n.material_override is ShaderMaterial and n.material_override.shader.resource_path.ends_with("terrain.gdshader") or (n.mesh and n.mesh.get_surface_count() > 0 and n.mesh.surface_get_material(0) is ShaderMaterial and n.mesh.surface_get_material(0).shader.resource_path.ends_with("terrain.gdshader")))
 func _herbes() -> Array: return j.monde.find_children("*", "MultiMeshInstance3D", true, false).filter(func(n: Node) -> bool: return n.has_meta("plante"))
 func _plantes(f: Callable, oui: bool) -> void: for n in _herbes(): if f.call(n.get_meta("plante")): n.visible = oui
-var nus := {}
+var nus := {}; var brut: Texture2D
 func _nu(m: ShaderMaterial) -> ShaderMaterial:
 	if not nus.has(m): nus[m] = m.duplicate(); nus[m].next_pass = null
 	return nus[m]
 func _fov(n: int) -> void: if x: x.foveation_dynamic = false; x.foveation_level = n
 func regler(c: String, oui: bool) -> void:
+	if c.begins_with("image 1") and c.ends_with("x"): # taille de l'image et lissage
+		if x: x.render_target_size_multiplier = float(c.substr(6, 4)) if oui else 1.0
+		ecr.msaa_3d = Viewport.MSAA_2X if c.ends_with("2x") and oui else Viewport.MSAA_4X; return
+	if c == "texture brute":
+		if oui: var im: Image = load("res://images/traits.png").get_image(); im.clear_mipmaps(); brut = ImageTexture.create_from_image(im)
+		for m in mats: if m.get_shader_parameter("traits"): m.set_shader_parameter("traits", brut if oui else load("res://images/traits.png"))
+		return
 	match c:
-		"bords 3": _fov(3 if oui else 1)
-		"bords 2": _fov(2 if oui else 1)
+		"bords 1": _fov(1 if oui else 0)
+		"bords 3": _fov(3 if oui else 0)
+		"bords 2": _fov(2 if oui else 0)
 		"lissage 2x": ecr.msaa_3d = Viewport.MSAA_2X if oui else Viewport.MSAA_4X
 		"sans ombres": j.monde.soleil.shadow_enabled = not oui
 		"sans panneau": v.ecran.visible = not oui; j.hud.set_process(not oui)
@@ -59,9 +68,9 @@ func _ready() -> void:
 	for i in 90: await get_tree().process_frame
 	if OS.get_environment("DETAIL") != "": await detail(); get_tree().quit(); return
 	dire("casque %s, image %s, finesse %d" % [OS.get_model_name(), x.get_render_target_size() if x else ecr.get_visible_rect().size, Etat.finesse])
-	for lieu in [["foret", Vector3(-19, 7.6, 11), 0.5, ["tel quel"]], ["foret", Vector3(-19, 7.6, 11), -0.9, ["tel quel", "sans ombres", "lissage 2x", "tel quel"]], ["foret", Vector3(-19, 7.6, 11), -1.7, ["tel quel"]], ["foret", Vector3(-19, 7.6, 11), -2.6, ["tel quel"]], ["foret", Vector3(-5, 7.6, 9), 1.2, ["tel quel"]], ["foret", Vector3(-5, 7.6, 9), -0.5, ["tel quel"]], ["foret", Vector3(-12, 0, 15), 0.5, ["tel quel"]], ["foret", Vector3(34, 0, -26), 0.2, ["tel quel"]], ["foret", Vector3(-12, 0, 15), -2.0, ["tel quel"]], ["foret", Vector3(4, 0.2, -6), 2.4, ["tel quel"]], ["marais", Vector3(9, 0, -34), 0.0, ["tel quel"]], ["toundra", Vector3(-11, 0, -14), 2.6, ["tel quel"]]]:
+	for lieu in [["vallee", Vector3(1.5, 0, 21), 0.25, ["image 1.00 4x", "texture brute", "bords 1", "image 1.20 2x", "image 1.20 4x", "image 1.35 2x", "image 1.50 2x"]], ["foret", Vector3(-19, 7.6, 11), -0.9, LOURD], ["foret", Vector3(-12, 0, 15), 0.5, LOURD], ["plateau", Vector3(6, 0.2, 40), 0.1, LOURD], ["toundra", Vector3(1.5, 0, 25), 0.3, LOURD], ["falaises", Vector3(12, 0, 34), 0.2, LOURD], ["desert", Vector3(1, 0, 9), 0.2, LOURD]]:
 		j.charger(lieu[0], lieu[1]); j.joue = true; j.hud.ecran = ""; j.hud.lignes = []; j.heros.bloque = true; v.cap = lieu[2]; v.recentrer(); env = j.monde.env
-		await attendre(2.0); _materiaux(); _fov(1); dire("--- %s : %d matieres, %d groupes d'herbes, %d arbres qui s'ouvrent sur %d" % [lieu[0], mats.size(), _herbes().size(), get_tree().get_nodes_in_group("ouvrables").filter(func(g: GeometryInstance3D) -> bool: return g.material_override == g.get_meta("ouvre")).size(), get_tree().get_nodes_in_group("ouvrables").size()])
+		await attendre(2.0); _materiaux(); _fov(0); dire("--- %s : %d matieres, %d groupes d'herbes, %d arbres qui s'ouvrent sur %d" % [lieu[0], mats.size(), _herbes().size(), get_tree().get_nodes_in_group("ouvrables").filter(func(g: GeometryInstance3D) -> bool: return g.material_override == g.get_meta("ouvre")).size(), get_tree().get_nodes_in_group("ouvrables").size()])
 		for c in lieu[3]:
 			if seuls.is_empty() or c in seuls: await mesurer(c)
 	var f := FileAccess.open("user://mesures.txt", FileAccess.WRITE); f.store_string("\n".join(L)); f.close(); print("MESURE FINIE"); get_tree().quit()

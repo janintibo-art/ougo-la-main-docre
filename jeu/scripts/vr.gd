@@ -24,7 +24,7 @@ func _trait(c: Color) -> MeshInstance3D:
 func recentrer() -> void: recentre = 3
 func nettete() -> void: # casque seul. Vue nette : les bords a peine alleges, toujours pareil. Vue rapide : bords tres alleges, et le casque regle leur finesse sans arret
 	var x := XRServer.find_interface("OpenXR"); if not (reel and x and Etat.finesse < 2): return
-	x.foveation_with_subsampled_images = false; var net: bool = Etat.reglages.net or Etat.finesse == 1; x.foveation_dynamic = not net; x.foveation_level = 1 if net else 3   # Quest 3 : toujours net. Mesure : les bords alleges n'y font rien gagner, et ils y dessinent de gros carres
+	x.foveation_with_subsampled_images = false; var net: bool = Etat.reglages.net or Etat.finesse == 1; x.foveation_dynamic = not net; x.foveation_level = 0 if Etat.finesse == 1 else 1 if net else 3   # Quest 3 : toujours net. Mesure : les bords alleges n'y font rien gagner, et ils y dessinent de gros carres
 func _cadence(x: Object) -> void: # un pas de physique par image du casque, sinon le decor tremble a 72 ou 120 Hz
 	if Etat.finesse < 2 and reel and x.get_display_refresh_rate() > 72.5: x.set_display_refresh_rate(72.0)   # casque seul : une image toutes les 14 ms
 	nettete(); var f: float = x.get_display_refresh_rate(); if f >= 60.0: Engine.physics_ticks_per_second = clampi(roundi(f), 60, 144)

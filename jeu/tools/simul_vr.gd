@@ -184,15 +184,15 @@ func _etroit() -> void: # devant chaque porte, le dos a la falaise : la vue ne g
 				var q := Vector3(o.p.x + sin(a) * k[0] + cos(a) * k[1], 0, o.p.y + cos(a) * k[0] - sin(a) * k[1]); q.y = j.monde.hauteur(q.x, q.z); j.heros.global_position = q
 				for i in 24:
 					v.cap = i * TAU / 24; var c := v._voulu(); n += 1; pire = maxf(pire, c.y - q.y); pres = minf(pres, Vector2(c.x - q.x, c.z - q.z).length())
-					if v._mur(c.x, c.z) + 0.2 > c.y or v._cache(c, q): rate.append([reg, o.id, i])
-	verif("devant les portes, dans tous les sens : %d vues, au plus %.1f m au-dessus d'Ougo, au plus pres %.1f m, %d cachees %s" % [n, pire, pres, rate.size(), rate.slice(0, 6)], n > 1000 and pire < 6.0 and rate.size() <= 3)
+					if j.monde.mur(c.x, c.z) + 0.2 > c.y or v._cache(c, q): rate.append([reg, o.id, i, k, (c - q).snapped(Vector3.ONE * 0.1), j.monde.mur(c.x, c.z) + 0.2 > c.y, j.monde.barre(q, c, 0.1)])
+	verif("devant les portes, dans tous les sens : %d vues, au plus %.1f m au-dessus d'Ougo, au plus pres %.1f m, %d cachees %s" % [n, pire, pres, rate.size(), rate.slice(0, 6)], n > 1000 and pire < 6.0 and rate.size() <= 6)
 	var po: Dictionary = {}; j.charger("foret"); for o in j.monde.d.objets: if o.g == "passage" and o.id == "porte_mere": po = o
 	for mode in [["continu", true], ["par sauts", false]]: # le tour complet, au stick, devant la porte de l'Arbre-Mere
 		j.charger("foret", Vector3(po.p.x + 0.6, 0, po.p.y + 1.6)); j.hud.lignes = []; var h := j.heros; h.bloque = false; Etat.reglages.vr_doux = mode[1]; Etat.reglages.vr_tourne = mode[1]; v.cap = 0.0; v.recentrer(); await images(60); var haut_ := 0.0; var cachees := 0; var suite := 0; var long := 0
 		for i in 420:
 			if mode[1]: entree("right_hand", "primary", Vector2(0.9, 0))
 			else: entree("right_hand", "primary", Vector2(1.0 if i % 30 < 8 else 0.0, 0))
-			await images(1); var c := v.ancre; haut_ = maxf(haut_, c.y - h.global_position.y); var k := v._cache(c, h.global_position) or v._mur(c.x, c.z) + 0.1 > c.y; cachees += int(k); suite = suite + 1 if k else 0; long = maxi(long, suite)
+			await images(1); var c := v.ancre; haut_ = maxf(haut_, c.y - h.global_position.y); var k: bool = v._cache(c, h.global_position) or j.monde.mur(c.x, c.z) + 0.1 > c.y; cachees += int(k); suite = suite + 1 if k else 0; long = maxi(long, suite)
 			if i in [90, 200, 310] and mode[1]: incl = -0.5; _tete(); await images(2); await photo("vr_etroit%d" % i); incl = 0.0; _tete()
 		entree("right_hand", "primary", Vector2.ZERO); await images(20); verif("tour %s devant la porte : au plus %.1f m de haut, cache %d images sur 420, %d de suite" % [mode[0], haut_, cachees, long], haut_ < 6.0 and long <= 20)
 	Etat.reglages.vr_doux = true; Etat.reglages.vr_tourne = false

@@ -38,7 +38,7 @@ def boss(L, Q, b):
         for q in range(16): poser(L if q % 2 else Q, tamb(78 if q in (0, 3, 6, 10, 12) else 150, .35, .9 if q in (0, 3, 6, 10, 12) else .22), (m * 4 + q * .25) * b)
         for q in (0, .75, 1.5, 2.5, 3): poser(L, kalimba(F(n), .8, .7), (m * 4 + q) * b); poser(Q, kalimba(F(n + 12), .8, .3), (m * 4 + q) * b)
         for t, k in ((0, 24), (1.5, 27), (2, 26), (3, 22)) if m % 2 else ((0, 31), (1, 29), (2, 27), (3, 24)): poser(Q, flute(F(n + k), b * .8, .26), (m * 4 + t) * b)
-morceau('m_boss', 138, 8, boss)
+# m_boss : remplace par les quatre themes de sons_danses.py
 # terre 2 (a la suite, pour ne pas changer le hasard des sons d'avant)
 def corne(): # grande coquille
     t = T(2.0); f = 98 * (1 + .06 * np.minimum(1, t * 5) - .03 * np.maximum(0, t - 1.4)); p = 2 * np.pi * np.cumsum(f * (1 + .004 * np.sin(2 * np.pi * 5 * t))) / SR; e = np.minimum(1, t * 7) * np.minimum(1, (2.0 - t) * 3)

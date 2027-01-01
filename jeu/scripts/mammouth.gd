@@ -32,7 +32,7 @@ func _physics_process(dt: float) -> void:
 	t += dt; chrono -= dt; var h: Heros = m.heros; var v := Vector3.ZERO; var vers := h.global_position - global_position; vers.y = 0.0; var loin := Vector2(h.global_position.x - centre.x, h.global_position.z - centre.z).length(); var plat := Vector3(global_position.x - centre.x, 0, global_position.z - centre.z)
 	var tourne := 0.0
 	match etat:
-		"dort": if not fini and loin < 14.5: etat = "marche"; chrono = 3.6; Sons.jouer("mammouth", global_position); Sons.musique("boss"); m.hud.toast("Le Mammouth Endormi marche en dormant ! Ses gros pieds sont sur la glace…")
+		"dort": if not fini and loin < 14.5: etat = "marche"; chrono = 3.6; Sons.jouer("mammouth", global_position); Sons.musique("mammouth"); m.hud.toast("Le Mammouth Endormi marche en dormant ! Ses gros pieds sont sur la glace…")
 		"marche": # il vient vers Ougo, les yeux fermes
 			tourne = 1.1; v = _devant() * (1.7 + 0.35 * coups) if plat.dot(_devant()) < 0.0 or plat.length() < 11.5 else Vector3.ZERO
 			if fmod(t, 1.0) < dt: Sons.jouer("dalle", global_position, 0.7, 0.6); m.secousse(0.06)

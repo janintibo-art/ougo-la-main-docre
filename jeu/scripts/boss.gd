@@ -23,7 +23,7 @@ func _physics_process(dt: float) -> void:
 	t += dt; chrono -= dt; var h: Heros = m.heros; var v := Vector3.ZERO; var vers := h.global_position - global_position; vers.y = 0
 	match etat:
 		"dort": 
-			if not fini and vers.length() < 12.5 and h.global_position.z < centre.z + 14.0: etat = "vise"; chrono = 2.0; Sons.jouer("boss", global_position); Sons.musique("boss"); m.hud.toast("L'Auroch Blanc a perdu ses couleurs. Fais-le charger dans une peinture solide !")
+			if not fini and vers.length() < 12.5 and h.global_position.z < centre.z + 14.0: etat = "vise"; chrono = 2.0; Sons.jouer("boss", global_position); Sons.musique("gardien"); m.hud.toast("L'Auroch Blanc a perdu ses couleurs. Fais-le charger dans une peinture solide !")
 		"vise": 
 			corps.rotation.y = lerp_angle(corps.rotation.y, atan2(vers.x, vers.z), dt * 5.0); corps.get_node("jambeAG").rotation.x = sin(t * 16.0) * 0.5; corps.get_node("tete").rotation.x = 0.3
 			if chrono <= 0.0: etat = "charge"; chrono = 2.4; dirc = Vector3(sin(corps.rotation.y), 0, cos(corps.rotation.y)); Sons.jouer("charge", global_position)

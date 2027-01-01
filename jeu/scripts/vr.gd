@@ -56,7 +56,7 @@ func _libre(pr: PackedFloat32Array, d: float, e: float) -> bool: # rien entre la
 	return true
 func _cache(p: Vector3, h: Vector3) -> bool: # le decor est entre Ougo et la vue
 	for i in range(3, 9): var q := (h + Vector3.UP * 1.3).lerp(p, i / 8.0); if jeu.monde.mur(q.x, q.z) + 0.15 > q.y: return true
-	return jeu.monde.barre(h, p)
+	return jeu.monde.barre(h, p, 0.1)
 var voulu0 := Vector3.ZERO; var couche: OpenXRCompositionLayerQuad; var page := Transform3D.IDENTITY; var page_suit := true   # la page des textes, dans la piece (en metres)
 func _placer(p: Vector3) -> void: # la tete recentree doit se trouver en p, tournee vers cap
 	basis = Basis(Vector3.UP, cap - cap0); global_position = p - basis * (tete0 * world_scale)

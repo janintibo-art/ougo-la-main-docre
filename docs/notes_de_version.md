@@ -1,4 +1,4 @@
-**Version 1.1.6**, une vue VR qui reste près d'Ougo dans les endroits étroits. L'aventure est complète, avec ses dix terres.
+**Version 1.1.6**, une caméra qui ne perd plus Ougo et plus de musique. L'aventure est complète, avec ses dix terres.
 
 **Un jeu d'aventure et d'énigmes, pour PC Windows, PC VR, Quest 2 et Quest 3.** Ougo est un petit homme préhistorique. Sa main d'ocre se souvient des choses qu'elle touche, et il les repeint où il veut pour résoudre les énigmes.
 
@@ -10,9 +10,13 @@
 
 Un seul fichier suffit, et ceux du PC ne s'installent pas. Les commandes sont dans le menu « Commandes » du jeu. Une partie commencée avec une version d'avant continue dans celle-ci.
 
-**Corrigé dans la 1.1.6**
+**Nouveau dans la 1.1.6**
 
+- 24 nouveaux morceaux de musique : une danse pour chaque terre, une balade pour chaque grotte, et un thème à lui pour chacun des quatre premiers gardiens.
 - En VR, dans la vue maquette, tourner la caméra près d'une falaise ou d'une porte n'envoie plus la vue en haut du mur. Elle se rapproche d'Ougo, qui reste visible.
+- Sur PC, la caméra n'entre plus dans la roche quand Ougo a le dos au mur.
+- Sur PC et en VR, la vue ne passe plus derrière les portes fermées et les grilles.
+- Les maisons, les lampes géantes, les cages et les gros rochers s'ouvrent en pointillés devant Ougo, comme les arbres.
 
 **Nouveau dans la 1.1.5**
 

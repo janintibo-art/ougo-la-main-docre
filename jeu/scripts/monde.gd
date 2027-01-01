@@ -174,8 +174,8 @@ func mur(x: float, z: float) -> float: # ce que la vue ne traverse pas : le reli
 		var e: Vector2 = Vector2(x, z) - p[0]; if absf(e.x) > 7.0 or absf(e.y) > 7.0: continue
 		var f := e.dot(p[1]); if f < 0.45 * p[2] and f > -4.0 and absf(e.dot(Vector2(p[1].y, -p[1].x))) < 2.5 * p[2]: y = maxf(y, p[3] + 5.0 * p[2])
 	return y
-func barre(pied: Vector3, vue: Vector3) -> bool: # une porte fermee, une grille, un tronc geant entre la tete d'Ougo et la vue. Un poteau ou un petit arbre ne compte pas
-	var u := pied + Vector3.UP * 1.3; var q := PhysicsRayQueryParameters3D.create(u, vue + (vue - u).normalized() * 0.45, 1); var non: Array[RID] = []
+func barre(pied: Vector3, vue: Vector3, marge := 0.45) -> bool: # une porte fermee, une grille, un tronc geant entre la tete d'Ougo et la vue. Un poteau ou un petit arbre ne compte pas
+	var u := pied + Vector3.UP * 1.3; var q := PhysicsRayQueryParameters3D.create(u, vue + (vue - u).normalized() * marge, 1); var non: Array[RID] = []
 	for i in 5:
 		q.exclude = non; var t := get_world_3d().direct_space_state.intersect_ray(q)
 		if t.is_empty(): return false

@@ -28,7 +28,7 @@ func _physics_process(dt: float) -> void:
 	t += dt; chrono -= dt; var h: Heros = m.heros; var v := Vector3.ZERO; var vers := h.global_position - global_position; vers.y = 0; var loin := Vector2(h.global_position.x - centre.x, h.global_position.z - centre.z).length(); var plat := Vector3(global_position.x - centre.x, 0, global_position.z - centre.z)
 	match etat:
 		"dort":
-			if not fini and loin < 14.0: etat = "tourne"; chrono = 3.2; angle = atan2(plat.x, plat.z); Sons.jouer("cerf", global_position); Sons.musique("boss"); m.hud.toast("Le Cerf aux Mille Bois est tout blanc ! Trop haut, trop rapide… Et si on le soulevait ?")
+			if not fini and loin < 14.0: etat = "tourne"; chrono = 3.2; angle = atan2(plat.x, plat.z); Sons.jouer("cerf", global_position); Sons.musique("cerf"); m.hud.toast("Le Cerf aux Mille Bois est tout blanc ! Trop haut, trop rapide… Et si on le soulevait ?")
 		"tourne": # il trotte autour de la clairiere
 			angle += dt * 0.62; var but := centre + Vector3(sin(angle), 0, cos(angle)) * TOUR; v = (but - global_position) * Vector3(1, 0, 1) * 2.0; v = v.limit_length(7.0)
 			if chrono <= 0.0: frappes = coups; etat = "vise" if frappes == 0 else "frappe"; chrono = 1.25 if frappes == 0 else 0.9

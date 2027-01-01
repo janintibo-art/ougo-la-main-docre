@@ -28,7 +28,7 @@ func _physics_process(dt: float) -> void:
 	t += dt; chrono -= dt; var h: Heros = m.heros; var vers := h.global_position - global_position; vers.y = 0; var loin := Vector2(h.global_position.x - centre.x, h.global_position.z - centre.z).length(); var nage := 0.0
 	match etat:
 		"dort":
-			if not fini and loin < 15.5: etat = "nage"; chrono = 2.5; Sons.jouer("boss", global_position, 1.0, 1.25); Sons.musique("boss"); m.hud.toast("La Salamandre est toute blanche ! Dans l'eau, impossible de l'attraper…"); if m.basse: _remonter(h)
+			if not fini and loin < 15.5: etat = "nage"; chrono = 2.5; Sons.jouer("boss", global_position, 1.0, 1.25); Sons.musique("salamandre"); m.hud.toast("La Salamandre est toute blanche ! Dans l'eau, impossible de l'attraper…"); if m.basse: _remonter(h)
 		"nage":
 			nage = 1.0; angle += dt * (0.55 + 0.14 * coups); _placer(dt); corps.rotation.y = lerp_angle(corps.rotation.y, angle + PI / 2, dt * 5.0)
 			if chrono <= 0.0 and loin < 16.6: etat = "vise"; chrono = 0.9; Sons.jouer("croa", global_position, 1.0, 0.6)

@@ -1,6 +1,7 @@
 // Page d'OUGO. Les liens de téléchargement marchent sans ce fichier.
 (() => {
   const DEPOT = "janintibo-art/ougo-la-main-docre";
+  const EN = document.documentElement.lang === "en", RACINE = new URL(".", document.currentScript.src).href;
   const $ = (s, d = document) => d.querySelector(s);
   const $$ = (s, d = document) => [...d.querySelectorAll(s)];
   const calme = matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -55,7 +56,7 @@
   };
   page.onload = () => { effacer(); debut(); };
   const debout = matchMedia("(max-aspect-ratio: 1/1)");
-  const choisir = () => (page.src = debout.matches ? "img/heros_haut_blanc.webp" : "img/heros_blanc.webp");
+  const choisir = () => (page.src = RACINE + (debout.matches ? "img/heros_haut_blanc.webp" : "img/heros_blanc.webp"));
   debout.addEventListener("change", () => { touche = false; choisir(); });
   choisir();
   addEventListener("resize", () => { if (page.naturalWidth && tableau.clientWidth !== L) { effacer(); touche = false; debut(); } });
@@ -73,9 +74,12 @@
     if (!v) return;
     v.assets.forEach((f) => {
       const e = $(`[data-taille="${f.name}"]`);
-      if (e) e.textContent = `Fichier .${f.name.split(".").pop()}, ${Math.round(f.size / 1e6)} Mo`;
+      if (!e) return;
+      const ext = f.name.split(".").pop(), mo = Math.round(f.size / 1e6);
+      e.textContent = EN ? `.${ext} file, ${mo} MB` : `Fichier .${ext}, ${mo} Mo`;
     });
-    const quand = new Date(v.published_at).toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric" });
-    $("#etat").textContent = `Version ${v.tag_name.replace(/^v/, "")}, publiée le ${quand}.`;
+    const quand = new Date(v.published_at).toLocaleDateString(EN ? "en-US" : "fr-FR", { day: "numeric", month: "long", year: "numeric" });
+    const num = v.tag_name.replace(/^v/, "");
+    $("#etat").textContent = EN ? `Version ${num}, released on ${quand}.` : `Version ${num}, publiée le ${quand}.`;
   }).catch(() => {});
 })();

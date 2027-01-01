@@ -1,0 +1,161 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>OUGO, The Ochre Hand: a prehistoric puzzle adventure for Meta Quest and PC</title>
+<meta name="description" content="Touch a thing, remember it, paint it anywhere. OUGO is a prehistoric puzzle adventure for Meta Quest, PC VR and Windows. English version coming to Meta Quest.">
+<meta name="theme-color" content="#ff9d6b">
+<link rel="canonical" href="https://janintibo-art.github.io/ougo-la-main-docre/en/">
+<link rel="alternate" hreflang="fr" href="https://janintibo-art.github.io/ougo-la-main-docre/">
+<link rel="alternate" hreflang="en" href="https://janintibo-art.github.io/ougo-la-main-docre/en/">
+<link rel="alternate" hreflang="x-default" href="https://janintibo-art.github.io/ougo-la-main-docre/en/">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="en_US">
+<meta property="og:locale:alternate" content="fr_FR">
+<meta property="og:title" content="OUGO, The Ochre Hand">
+<meta property="og:description" content="The Blank is erasing the world. Your hand can paint it back. English version coming to Meta Quest.">
+<meta property="og:url" content="https://janintibo-art.github.io/ougo-la-main-docre/en/">
+<meta property="og:image" content="https://janintibo-art.github.io/ougo-la-main-docre/img/partage.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" type="image/svg+xml" href="../img/icone.svg">
+<link rel="apple-touch-icon" href="../img/icone-192.png">
+<link rel="preload" href="../polices/grandstander-latin-800-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../style.css">
+<script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "VideoGame", "name": "OUGO, The Ochre Hand", "alternateName": ["OUGO", "OUGO, la Main d'Ocre", "OUGO, The Ochre Hand"], "url": "https://janintibo-art.github.io/ougo-la-main-docre/en/", "image": "https://janintibo-art.github.io/ougo-la-main-docre/img/partage.jpg", "inLanguage": "fr", "description": "A prehistoric puzzle adventure across ten lands, for PC, PC VR and Meta Quest. The free version is in French. An English version is coming to Meta Quest.", "softwareVersion": "1.1.5", "dateModified": "2027-01-01", "gamePlatform": ["Windows", "PC VR", "Meta Quest 2", "Meta Quest 3", "Meta Quest 3S"], "operatingSystem": "Windows, Meta Horizon OS", "applicationCategory": "GameApplication", "genre": ["Adventure", "Puzzle"], "offers": {"@type": "Offer", "price": "0", "priceCurrency": "EUR"}, "author": {"@type": "Person", "name": "Janintibo Art", "url": "https://janintibo-art.github.io/"}}, {"@type": "VideoObject", "name": "OUGO, The Ochre Hand: trailer", "description": "Ougo touches a thing, remembers it and paints it wherever he likes. Filmed in the game.", "thumbnailUrl": "https://janintibo-art.github.io/ougo-la-main-docre/video/bande-annonce.jpg", "contentUrl": "https://janintibo-art.github.io/ougo-la-main-docre/video/bande-annonce.mp4", "uploadDate": "2026-12-28T12:00:00+01:00", "duration": "PT22S"}]}</script>
+</head>
+<body>
+<a class="saut" href="#anglais">Skip to the English version</a>
+<header class="titre">
+  <div class="tableau">
+    <picture><source media="(max-aspect-ratio: 1/1)" srcset="../img/heros_haut.webp"><img src="../img/heros.webp" alt="Ougo, a little prehistoric man with a red hand, in the middle of his village" width="1920" height="1080" fetchpriority="high"></picture>
+    <canvas id="blanc" aria-hidden="true"></canvas>
+  </div>
+  <nav aria-label="On this page"><a href="#anglais">English version</a><a href="#monde">The lands</a><a href="#vr">In VR</a><a href="#telecharger">Download</a><a href="../" hreflang="fr" lang="fr">Français</a></nav>
+  <h1><svg class="logo" viewBox="30 8 790 206" role="img" aria-label="OUGO"><path d="M188.0 116.0L186.7 131.2L182.8 145.8L176.5 159.3L168.1 171.2L157.8 180.9L146.0 188.1L133.3 192.5L120.0 194.0L106.7 192.5L94.0 188.1L82.2 180.9L71.9 171.2L63.5 159.3L57.2 145.8L53.3 131.2L52.0 116.0L53.3 100.8L57.2 86.1L63.5 72.7L71.9 60.8L82.2 51.1L94.0 43.9L106.7 39.5L120.0 38.0L133.3 39.5L146.0 43.9L157.8 51.1L168.1 60.8L176.5 72.7L182.8 86.1L186.7 100.8ZM794.0 104.3L792.7 119.5L788.8 134.1L782.5 147.6L774.1 159.4L763.8 169.1L752.0 176.3L739.3 180.8L726.0 182.3L712.7 180.8L700.0 176.3L688.2 169.1L677.9 159.4L669.5 147.6L663.2 134.1L659.3 119.5L658.0 104.3L659.3 89.1L663.2 74.4L669.5 60.9L677.9 49.1L688.2 39.4L700.0 32.2L712.7 27.8L726.0 26.3L739.3 27.8L752.0 32.2L763.8 39.4L774.1 49.1L782.5 60.9L788.8 74.4L792.7 89.1ZM248.0 32.0L250.0 134.0L251.1 144.9L254.4 155.4L259.8 165.1L267.0 173.6L275.8 180.6L285.8 185.7L296.7 188.9L308.0 190.0L319.3 188.9L330.2 185.7L340.2 180.6L349.0 173.6L356.2 165.1L361.6 155.4L364.9 144.9L366.0 134.0L366.0 30.0M567.8 56.8L557.3 46.3L545.2 38.5L531.9 33.6L518.1 32.0L504.2 33.6L490.9 38.4L478.8 46.3L468.3 56.7L459.9 69.5L453.9 83.9L450.6 99.4L450.2 115.3L452.5 131.1L457.6 145.9L465.3 159.3L475.1 170.5L486.8 179.3L499.7 185.1L513.4 187.8L527.3 187.3L540.8 183.5L553.4 176.6L564.5 166.9L573.6 154.9L580.4 141.0L584.6 125.7L532.0 124.0" fill="none" stroke="#2b1220" stroke-width="36" stroke-linecap="round" stroke-linejoin="round"/><path d="M188.0 116.0L186.7 131.2L182.8 145.8L176.5 159.3L168.1 171.2L157.8 180.9L146.0 188.1L133.3 192.5L120.0 194.0L106.7 192.5L94.0 188.1L82.2 180.9L71.9 171.2L63.5 159.3L57.2 145.8L53.3 131.2L52.0 116.0L53.3 100.8L57.2 86.1L63.5 72.7L71.9 60.8L82.2 51.1L94.0 43.9L106.7 39.5L120.0 38.0L133.3 39.5L146.0 43.9L157.8 51.1L168.1 60.8L176.5 72.7L182.8 86.1L186.7 100.8ZM794.0 104.3L792.7 119.5L788.8 134.1L782.5 147.6L774.1 159.4L763.8 169.1L752.0 176.3L739.3 180.8L726.0 182.3L712.7 180.8L700.0 176.3L688.2 169.1L677.9 159.4L669.5 147.6L663.2 134.1L659.3 119.5L658.0 104.3L659.3 89.1L663.2 74.4L669.5 60.9L677.9 49.1L688.2 39.4L700.0 32.2L712.7 27.8L726.0 26.3L739.3 27.8L752.0 32.2L763.8 39.4L774.1 49.1L782.5 60.9L788.8 74.4L792.7 89.1ZM248.0 32.0L250.0 134.0L251.1 144.9L254.4 155.4L259.8 165.1L267.0 173.6L275.8 180.6L285.8 185.7L296.7 188.9L308.0 190.0L319.3 188.9L330.2 185.7L340.2 180.6L349.0 173.6L356.2 165.1L361.6 155.4L364.9 144.9L366.0 134.0L366.0 30.0M567.8 56.8L557.3 46.3L545.2 38.5L531.9 33.6L518.1 32.0L504.2 33.6L490.9 38.4L478.8 46.3L468.3 56.7L459.9 69.5L453.9 83.9L450.6 99.4L450.2 115.3L452.5 131.1L457.6 145.9L465.3 159.3L475.1 170.5L486.8 179.3L499.7 185.1L513.4 187.8L527.3 187.3L540.8 183.5L553.4 176.6L564.5 166.9L573.6 154.9L580.4 141.0L584.6 125.7L532.0 124.0" fill="none" stroke="#fff3dc" stroke-width="22" stroke-linecap="round" stroke-linejoin="round"/><path d="M726 124L699.6 113.1M726 124L704.3 90.9M726 124L722.5 80.4M726 124L742.5 87.1M726 124L753.3 110.8" stroke="#2b1220" stroke-width="11.0" stroke-linecap="round"/><circle cx="726" cy="126.3" r="19.3" fill="#2b1220"/><path d="M726 124L704.8 115.2M726 124L708.6 97.4M726 124L723.2 89.0M726 124L739.3 94.3M726 124L748.0 113.4" stroke="#e8501f" stroke-width="8.9" stroke-linecap="round"/><circle cx="726" cy="125.8" r="15.5" fill="#e8501f"/></svg><span>The Ochre Hand</span></h1>
+  <div class="affiche">
+    <p class="accroche">The Blank is erasing the world's colors. Your hand can paint them back.</p>
+    <div class="rangee"><a class="bouton" id="principal" href="#anglais">About the English version</a><button class="lien" id="refaire" hidden>Erase again</button></div>
+    <p class="note">Coming to Meta Quest in English and French.<br>The French version is free to download now</p>
+  </div>
+</header>
+
+<main>
+<section class="annonce" id="anglais">
+  <div class="large">
+    <h2>Coming to Meta Quest in English</h2>
+    <p class="chapo">A version of OUGO in English and French is on its way, and should be available on the Meta Quest store. It is not there yet. The link will be here as soon as it is.</p>
+    <p><a class="lien" href="https://www.facebook.com/janintiboart">Follow the news on Facebook</a></p>
+  </div>
+</section>
+<section id="empreintes">
+  <div class="large">
+    <h2>Touch, remember, repaint</h2>
+    <p class="chapo">Ougo has no sword and no club. His red hand remembers everything it touches, and he can paint a copy wherever he likes, as long as he has ochre left. There are thirty-two prints to learn. Here are eight of them.</p>
+    <ul class="empreintes">
+      <li><img src="../img/i_bloc.webp" alt="" width="280" height="260" loading="lazy"><h3>Stone Block</h3><p>For climbing, or for weighing down a slab.</p></li>
+      <li><img src="../img/i_rondin.webp" alt="" width="280" height="260" loading="lazy"><h3>Log</h3><p>It floats. Put it on water to get across.</p></li>
+      <li><img src="../img/i_tambour.webp" alt="" width="280" height="260" loading="lazy"><h3>Bouncy Drum</h3><p>Jump on it to bounce really high.</p></li>
+      <li><img src="../img/i_feu.webp" alt="" width="280" height="260" loading="lazy"><h3>Campfire</h3><p>It burns brambles and lights braziers.</p></li>
+      <li><img src="../img/i_champilampe.webp" alt="" width="280" height="260" loading="lazy"><h3>Lampshroom</h3><p>It lights up the dark and wakes crystal eyes.</p></li>
+      <li><img src="../img/i_raptounet.webp" alt="" width="280" height="260" loading="lazy"><h3>Raptot</h3><p>A little friend who chases off Scratchlings.</p></li>
+      <li><img src="../img/i_mammouton.webp" alt="" width="280" height="260" loading="lazy"><h3>Mammolamb</h3><p>He charges straight ahead and smashes cracked walls.</p></li>
+      <li><img src="../img/i_ptero.webp" alt="" width="280" height="260" loading="lazy"><h3>Pteroplume</h3><p>Hold it and jump from up high to glide.</p></li>
+    </ul>
+  </div>
+</section>
+
+<section class="nuit" id="video">
+  <div class="large">
+    <h2>Watch the game</h2>
+    <p class="chapo">Everything is filmed in the game, with its own music. The on-screen text is from the French version.</p>
+    <video class="bande" controls playsinline preload="none" poster="../video/bande-annonce.jpg" width="1280" height="720"><source src="../video/bande-annonce.mp4" type="video/mp4"><a href="../video/bande-annonce.mp4">Download the video</a></video>
+  </div>
+</section>
+
+<section id="monde">
+  <div class="large">
+    <h2>Ten lands to wake up</h2>
+    <p class="chapo">The adventure is complete. Each land has its own puzzles, village, prints and a guardian to heal, from Fern Valley to the Heart of the Blank.</p>
+    <ol class="terres">
+      <li><img src="../img/t_vallee.webp" alt="" width="960" height="540" loading="lazy"><h3>Fern Valley</h3><p>Ten puzzles around Ougo's village.</p></li>
+      <li><img src="../img/t_marais.webp" alt="" width="960" height="540" loading="lazy"><h3>Lampshroom Marsh</h3><p>A tide you can control.</p></li>
+      <li><img src="../img/t_foret.webp" alt="" width="960" height="540" loading="lazy"><h3>Dragon-Tree Forest</h3><p>A treetop village and three Great Flowers.</p></li>
+      <li><img src="../img/t_toundra.webp" alt="" width="960" height="540" loading="lazy"><h3>Mammolamb Tundra</h3><p>Ice blocks, sleds and a sleeping Mammoth.</p></li>
+      <li><img src="../img/t_volcan.webp" alt="" width="960" height="540" loading="lazy"><h3>Mount Purrcival</h3><p>A volcano that is also a very big cat.</p></li>
+      <li><img src="../img/t_desert.webp" alt="" width="960" height="540" loading="lazy"><h3>Desert of Singing Bones</h3><p>Sand that dances when something sings.</p></li>
+      <li><img src="../img/t_falaises.webp" alt="" width="960" height="540" loading="lazy"><h3>Pteroplume Cliffs</h3><p>Make your own wind, high above the clouds.</p></li>
+      <li><img src="../img/t_archipel.webp" alt="" width="960" height="540" loading="lazy"><h3>Seashell Isles</h3><p>Puzzles all the way down to the seabed.</p></li>
+      <li><img src="../img/t_plateau.webp" alt="" width="960" height="540" loading="lazy"><h3>Giants' Plateau</h3><p>With every clap of thunder, something moves.</p></li>
+      <li><img src="../img/t_coeur.webp" alt="" width="960" height="540" loading="lazy"><h3>The Heart of the Blank</h3><p>A paper book that nobody has drawn.</p></li>
+    </ol>
+    <h3 class="debuts">First steps in the valley</h3>
+    <div class="scenes">
+      <article><video muted loop playsinline preload="none" poster="../img/riviere.webp" data-src="../video/riviere.mp4" width="1280" height="720" aria-label="The river, filmed in the game"></video><h3>The river</h3><p>Ougo can't swim. But a log floats, and nothing stops you from painting three.</p></article>
+      <article><video muted loop playsinline preload="none" poster="../img/bagarre.webp" data-src="../video/bagarre.mp4" width="1280" height="720" aria-label="The Scratchlings, filmed in the game"></video><h3>The Scratchlings</h3><p>These spiky balls guard their camp. Send in Raptot, he loves it.</p></article>
+      <article><video muted loop playsinline preload="none" poster="../img/plane.webp" data-src="../video/plane.mp4" width="1280" height="720" aria-label="The high plateau, filmed in the game"></video><h3>The high plateau</h3><p>Grab the Pteroplume, leap into the air and aim for the island across the gap.</p></article>
+      <article><video muted loop playsinline preload="none" poster="../img/auroch.webp" data-src="../video/auroch.mp4" width="1280" height="720" aria-label="The Pale Aurochs, filmed in the game"></video><h3>The Pale Aurochs</h3><p>He has lost his colors. Make him charge into a solid painting to give them back.</p></article>
+    </div>
+  </div>
+</section>
+
+<section class="ocre" id="vr">
+  <div class="large">
+    <h2>In VR, pick your size</h2>
+    <p class="chapo">One button switches between the two views, whenever you like.</p>
+    <div class="vues">
+      <figure><img src="../img/vr_maquette.webp" alt="The valley seen from above like a model, with the player's two hands" width="900" height="900" loading="lazy"><figcaption><h3>The world as a model</h3><p>You float above the valley and watch Ougo run in front of you, no taller than your hand.</p></figcaption></figure>
+      <figure><img src="../img/vr_premiere.webp" alt="The village seen from Ougo's height, with a campfire in front" width="900" height="900" loading="lazy"><figcaption><h3>In Ougo's shoes</h3><p>You see through his eyes, and you paint where you aim.</p></figcaption></figure>
+    </div>
+  </div>
+</section>
+
+<section id="nouveautes">
+  <div class="large">
+    <h2>What's new</h2>
+    <p class="chapo">The game is now at version 1.1.5.</p>
+    <div class="neuf">
+      <figure><img src="../img/parties.webp" alt="The French My games menu, with three saved games" width="1200" height="675" loading="lazy"><figcaption>The new “My games” menu, here in the French version.</figcaption></figure>
+      <ul>
+        <li><h3>Four saved games</h3><p>“My games” shows the place, play time and amber beads for each one, so everyone can have their own.</p></li>
+        <li><h3>More varied music</h3><p>Two new pieces for every land and a quiet one for every cave. In between, you hear nature.</p></li>
+        <li><h3>A sharp picture on Quest</h3><p>Without a PC, the picture no longer wobbles. On Quest 3 it is drawn at full size, and the game runs smoother.</p></li>
+        <li><h3>An optional dark halo</h3><p>In VR, the anti-nausea halo can be turned off in the pause menu.</p></li>
+        <li><h3>Your favorite prints</h3><p>Prints are sorted into five families, and quick switching can go through your favorites only.</p></li>
+        <li><h3>The story, to the very end</h3><p>The tenth land, the Heart of the Blank, is open. You can keep exploring afterwards.</p></li>
+      </ul>
+    </div>
+    <p class="suite-notes"><a class="lien" href="https://github.com/janintibo-art/ougo-la-main-docre/releases">Read all the release notes on GitHub (in French)</a></p>
+  </div>
+</section>
+
+<section id="telecharger">
+  <div class="large">
+    <h2>Download the French version</h2>
+    <p class="chapo">These downloads are free, and the game in them is in French only. The buttons always give you the latest version. <span id="etat"></span></p>
+    <div class="versions">
+      <article><h3>On a PC screen</h3><p>With keyboard and mouse, or a gamepad. No installation needed.</p><a class="bouton" href="https://github.com/janintibo-art/ougo-la-main-docre/releases/latest/download/OUGO-PC.exe">Get OUGO for PC</a><p class="note" data-taille="OUGO-PC.exe">.exe file, 266 MB</p></article>
+      <article><h3>With a headset linked to a PC</h3><p>With a Quest, start Quest Link first. No installation needed.</p><a class="bouton" href="https://github.com/janintibo-art/ougo-la-main-docre/releases/latest/download/OUGO-VR.exe">Get OUGO for PC VR</a><p class="note" data-taille="OUGO-VR.exe">.exe file, 266 MB</p></article>
+      <article><h3>On Quest, without a PC</h3><p>For Quest 2, Quest 3 and Quest 3S. Install it with SideQuest.</p><a class="bouton" href="https://github.com/janintibo-art/ougo-la-main-docre/releases/latest/download/OUGO-Quest.apk">Get OUGO for Quest</a><p class="note" data-taille="OUGO-Quest.apk">.apk file, 236 MB</p></article>
+    </div>
+    <div class="infos">
+      <div><h3>If Windows blocks the game</h3><p>In the blue window, choose “More info”, then “Run anyway”. The game has no paid signature, which is why this message appears.</p></div>
+      <div><h3>Got a headset? Tell me about it!</h3><p>The game has been tried on a real Quest 2, where it runs well. Let me know how it goes for you, on <a href="https://www.facebook.com/janintiboart">Facebook</a> or <a href="https://github.com/janintibo-art/ougo-la-main-docre/issues">GitHub</a>.</p></div>
+    </div>
+  </div>
+</section>
+</main>
+
+<footer class="nuit">
+  <div class="large">
+    <h2>More games and apps to discover</h2>
+    <p>Virtual reality, games, music and tools at Janintibo Art (in French).</p>
+    <p class="rangee"><a class="bouton" href="https://janintibo-art.github.io/">See all my apps</a><a class="lien" href="https://www.facebook.com/janintiboart">Follow me on Facebook</a><a class="lien" href="https://github.com/sponsors/janintibo-art">Support my work</a></p>
+    <p class="credits">Characters, models, music, writing and puzzles are original creations by Janintibo Art. Made with <a href="https://godotengine.org/license">Godot Engine</a> (<a href="https://github.com/janintibo-art/ougo-la-main-docre/blob/main/livraison/LICENCES.txt">engine licenses</a>). Grandstander and Figtree fonts, OFL license.</p>
+  </div>
+</footer>
+<script src="../site.js"></script>
+</body>
+</html>
